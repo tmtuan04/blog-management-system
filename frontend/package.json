@@ -9,7 +9,8 @@
     "test": "ng test --watch=false",
     "test:watch": "ng test",
     "lint": "ng lint --fix && prettier --write \"src/**/*.{ts,html,scss}\" --log-level warn",
-    "format:check": "prettier --check \"src/**/*.{ts,html,scss}\""
+    "format:check": "prettier --check \"src/**/*.{ts,html,scss}\"",
+    "i18n:check": "node scripts/check-i18n.mjs"
   },
   "private": true,
   "packageManager": "npm@12.0.2",

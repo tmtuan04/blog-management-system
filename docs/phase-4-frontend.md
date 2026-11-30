@@ -205,7 +205,7 @@ Guard (functional, khai báo trong route):
 - Template dùng pipe: `{{ 'menu.home' | translate }}`, thuộc tính `[placeholder]="'search.placeholder' | translate"`, có tham số `{{ 'admin.posts.count' | translate: { n: total } }}`. Không viết chữ tĩnh thẳng trong template hay trong TypeScript.
 - Danh sách file dịch có sẵn khai báo trong `core/i18n/i18n-files.ts` (`['vi', 'en']`), để không gọi file không tồn tại.
 - Ngôn ngữ dự phòng (thiếu key hoặc chưa có file, UC16): ngôn ngữ mặc định nếu có file, không thì `vi`.
-- `npm run i18n:check` (A1 viết `scripts/check-i18n.mjs`): báo key dùng trong template mà không có trong `vi.json`, key có trong `vi.json` mà thiếu trong `en.json`. Chạy trước mỗi PR.
+- `npm run i18n:check` (A1 viết `scripts/check-i18n.mjs`): báo key dùng trong template mà không có trong `vi.json`, key có trong `vi.json` mà thiếu trong `en.json`. Chạy trước mỗi PR. Script còn báo key thừa trong `en.json`, bản `en` lệch tham số `{{ten}}` với bản `vi`, key có trong `html/i18n/` mà thiếu trong `frontend/`; `-- --unused` liệt kê key chưa dùng. Key ghép lúc chạy (`'admin.status.' + status`) script không thấy: viết đủ các key ra một bảng trong TypeScript (`error.<code>` đã được thêm tự động theo `ApiErrorCode`).
 
 **Ngôn ngữ của nội dung**
 

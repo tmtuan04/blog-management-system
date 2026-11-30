@@ -65,6 +65,7 @@ npm run i18n:check
 
 - `lint` tự sửa file: sau khi chạy xem `git status` có gì đổi thêm không.
 - `build` là build production: lỗi template hoặc vượt budget của `angular.json` đều tính là lỗi.
+- `i18n:check` lỗi: thêm key vào cả `public/i18n/vi.json` và `en.json` (dịch thật, không chép bản `vi`); key có ở `html/i18n/` mà thiếu thì chép sang. Cảnh báo "khác html/i18n" thì hỏi người dùng bản nào đúng, đừng tự chọn.
 
 Soát bằng cách đọc diff, theo `.claude/rules/frontend.md`:
 
