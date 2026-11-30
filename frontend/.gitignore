@@ -39,6 +39,12 @@ testem.log
 /typings
 __screenshots__/
 
+# Playwright (e2e/README.md): phiên đăng nhập có token, kết quả, báo cáo, ảnh chụp cho PR
+/e2e/.auth
+/e2e/.output
+/e2e/.report
+/e2e/screens
+
 # System files
 .DS_Store
 Thumbs.db

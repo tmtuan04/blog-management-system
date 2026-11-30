@@ -63,7 +63,7 @@ Ngày 26/11, phase 3 còn B6 (trang tĩnh UC11, UC18), C3 (kiểm tra tổng) v�
 | Rich text editor | Tiptap (`@tiptap/core`, `@tiptap/starter-kit`, `@tiptap/extension-underline`, `@tiptap/extension-link`, `@tiptap/extension-image`) bọc trong một component tự viết (mục 3.8, Q4) |
 | Font | Google Fonts `Inter`, `Source Serif 4`, nạp trong `index.html` như phase 2 |
 | Chạy dev | `ng serve` cổng 4200, `proxy.conf.json` chuyển `/api` và `/uploads` về `http://localhost:3000` |
-| Test | Test runner mặc định của Angular CLI (`ng test`) |
+| Test | Test runner mặc định của Angular CLI (`ng test`). Test trình duyệt và chụp ảnh cho PR: Playwright, dùng Chrome / Edge cài sẵn (`frontend/e2e/README.md`) |
 | Code style | `angular-eslint` + Prettier, cùng cấu hình Prettier với backend |
 
 Dev dùng proxy để trình duyệt chỉ thấy một origin (`localhost:4200`), giống phase 5 khi Nginx phục vụ cả bản build lẫn `/api`. Nhờ vậy đường dẫn ảnh `uploads/...` và link OAuth `/api/v1/auth/google` chạy giống nhau ở dev và trên máy ảo. `FRONTEND_URL` của backend giữ `http://localhost:4200` (link đặt lại mật khẩu, chuyển hướng OAuth).
@@ -392,8 +392,9 @@ Màn hình khác: test nếu có logic riêng đáng kể (luồng nhiều bư�
 Mỗi PR tự kiểm tra màn của mình với backend thật, dữ liệu vừa seed:
 
 - Mọi trạng thái ở cột "Trạng thái" của phase-2-html.md mục 5 xuất hiện được bằng thao tác thật. Trạng thái khó tạo (loading, lỗi mạng) xem bằng DevTools: Network → throttling "Slow 4G" hoặc "Offline".
-- 360px và desktop, sáng và tối, `vi` và `en`.
+- 360px và desktop, sáng và tối, `vi` và `en`. Ảnh cho PR: thêm màn vào `SCREENS` của `frontend/e2e/screens.e2e.ts` rồi `npm run e2e:screens`.
 - Đúng quyền: mở màn bằng tài khoản không đủ role, và bằng khách.
+- `npm run e2e` qua (Chrome desktop, Chrome 360px, Edge). Màn có luồng quan trọng (đăng nhập, lưu bài, xóa) thì thêm test vào `frontend/e2e/`.
 - Console không có lỗi.
 - Thử hết hạn token: đặt `JWT_ACCESS_TTL=1m` trong `backend/.env` của máy mình (không commit), đợi quá 1 phút rồi thao tác, phải không bị đăng xuất.
 
