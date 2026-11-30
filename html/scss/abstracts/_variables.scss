@@ -26,6 +26,10 @@ $danger: #C94A4A;
 $link-decoration: none;
 $link-hover-decoration: underline;
 
+// Không vẽ mũi tên ::after của .dropdown-toggle: nút mở dropdown tự đặt icon khi cần (VI + bi-chevron-down),
+// nút avatar không có mũi tên. Phase 4: ngbDropdownToggle luôn gắn .dropdown-toggle lên nút.
+$enable-caret: false;
+
 // ---------------------------------------------------------------------------
 // Bo góc (docs mục 3.3): nút, chip, badge dạng pill; thẻ, modal, ô nhập 4px
 // ---------------------------------------------------------------------------

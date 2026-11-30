@@ -232,16 +232,20 @@ Màn có dữ liệu theo ngôn ngữ đọc API bằng `toObservable(language.c
 
 ### 3.6. Layout và route
 
-| Layout | Dùng cho | Từ phase 2 |
-| --- | --- | --- |
-| `public-layout` | Trang đọc, tìm kiếm, trang tĩnh, hồ sơ, 404 | `_templates/public.html`: header (2 biến thể khách / đã đăng nhập thành `@if`), offcanvas mobile, footer |
-| `auth-layout` | Đăng nhập, đăng ký, quên/đặt lại mật khẩu, OAuth callback | `_templates/auth.html` |
-| `admin-layout` | Mọi màn `/admin` trừ màn soạn bài | `_templates/admin.html`: sidebar hiện mục theo role |
-| `editor-layout` | `/admin/posts/new`, `/admin/posts/:id/edit` | `layouts/_editor.scss`, thanh trên tối giản |
+| Layout | Dùng cho | Từ phase 2 | Màn hình con dựng |
+| --- | --- | --- | --- |
+| `public-layout` | Trang đọc, tìm kiếm, trang tĩnh, hồ sơ, 404, 403 | `_templates/public.html`: header (2 biến thể khách / đã đăng nhập thành `@if`), offcanvas mobile, footer | `.site-body` > `main.site-body__main` (+ `aside.site-body__aside`), hoặc `main.not-found` |
+| `auth-layout` | Đăng nhập, đăng ký, quên/đặt lại mật khẩu, OAuth callback | `_templates/auth.html` | `.auth-card` (layout có sẵn `main.auth-layout__main`) |
+| `admin-layout` | Mọi màn `/admin` trừ màn soạn bài | `_templates/admin.html`: sidebar hiện mục theo role | `main.admin-content` (`.admin-page-header` + nội dung), để màn 403/404 tại chỗ thay được cả vùng này |
+| `editor-layout` | `/admin/posts/new`, `/admin/posts/:id/edit` | Thanh trên của `admin/post-create.html`, `layouts/_editor.scss` | Không gắn trên route: màn soạn bài bọc nội dung trong `<app-editor-layout>`, gắn thuộc tính `editorStatus` lên trạng thái bài, `editorActions` lên nút "Xem trước", "Lưu" để chèn vào thanh trên |
 
 Header hiện theo trạng thái phiên (requirements, phase 2 mục 4.1): nút "Viết bài" khi `canWrite`; mục "Trang quản trị" khi `isSuperAdmin`; menu "Giới thiệu" và link footer lấy từ `GET /pages`, trang bị ẩn thì không hiện link (UC11).
 
-Route `**` dùng màn 404. Màn 403 dùng lại khối `.not-found` với mã 403 và key `error.forbidden_*` (A1 thêm key).
+Thẻ host của component do router gắn vào (layout, màn hình) có `display: contents` (cuối `src/styles.scss`), để flex, sticky của class phase 2 chạy như trong `html/`. Sidebar admin dưới lg và menu mobile public mở bằng `NgbOffcanvas` (ng-bootstrap không có offcanvas responsive như `.offcanvas-lg`).
+
+Thứ tự nhóm trong `app.routes.ts` có ý nghĩa: public (giữ route `''`) → auth → admin → `**`. Nhóm `path: ''` nào đứng trước sẽ nhận URL `/`; `**` đặt trong một nhóm thì các nhóm sau không bao giờ khớp.
+
+Route `**` dùng màn 404. Màn 403 dùng lại khối `.not-found` với mã 403 và key `error.forbidden_*`. Cả hai là `ErrorPageComponent` (`features/errors/`), mã lấy từ `data: { code }` của route; dùng tại chỗ (giữ URL) bằng `<app-error-page [code]="404" />`.
 
 Router bật `withComponentInputBinding()` (tham số route vào thẳng `input()` của component), `withInMemoryScrolling({ scrollPositionRestoration: 'top' })`. Mỗi màn đặt `<title>` dạng `Tên trang · Inkwell` qua `TitleStrategy` có dịch: route khai báo key dịch (`title: 'auth.login.title'`), đổi ngôn ngữ thì tự dịch lại. Màn có tiêu đề theo dữ liệu (chi tiết bài, trang tĩnh, danh mục) không khai báo `title`, gọi `inject(PageTitle).set(post.title)` sau khi tải xong.
 
