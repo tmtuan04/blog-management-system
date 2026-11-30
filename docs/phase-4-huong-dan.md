@@ -192,7 +192,7 @@ Copy cách làm của màn đăng nhập:
 
 - Validator giống ràng buộc của DTO backend (độ dài, bắt buộc). Câu lỗi lấy từ `validation.*`, cùng câu với `invalid-feedback` của phase 2.
 - Gửi bị 400 thì `setServerErrors(form, err)`: lỗi `names.vi` tự hiện dưới ô tên tiếng Việt.
-- Nút gửi dùng `submit-button` với `loading`.
+- Nút gửi: `<button type="submit" class="btn btn-primary" appSubmitButton [loading]="saving()">`. Ô nhập gắn `appInvalid`, dưới ô là `<app-field-error [control]="..." />`.
 
 **Bước 8. Kiểm tra trên trình duyệt**
 

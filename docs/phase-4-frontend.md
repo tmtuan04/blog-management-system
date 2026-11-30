@@ -261,12 +261,13 @@ Router bật `withComponentInputBinding()` (tham số route vào thẳng `input(
 
 | Component | Từ phase 2 | Ghi chú |
 | --- | --- | --- |
-| `post-card` | `.post-card` (`--compact`, `--grid`, `--skeleton`) | Input `post: PostCard`, `variant`. Dùng ở trang chủ, danh mục, tìm kiếm, bài liên quan, sidebar |
-| `pagination` | `.pagination-bar` | Input `meta: PageMeta`, output `pageChange`. Ẩn khi `totalPages <= 1` |
-| `confirm-dialog` | Hộp xác nhận xóa của `admin/posts.html` | `confirm.open({ title, message, confirmText, danger, action })` trả `Promise<boolean>`. Có `action` (Observable) thì giữ modal mở, nút có spinner đến khi xong (trạng thái "đang xóa" của phase 2) |
+| `post-card` | `.post-card` (`--compact`, `--grid`, `--skeleton`) | Input `post: PostCard`, `variant` (`default`, `grid`, `compact`). Dùng ở trang chủ, danh mục, tìm kiếm, bài liên quan, sidebar. Đang tải: `<app-post-card-skeleton [count]="10" />` |
+| `pagination` | `.pagination-bar` | Input `meta: PageMeta`, output `pageChange`. Ẩn khi `totalPages <= 1`. Mỗi ô là link đổi `?page=` (giữ bộ lọc khác, trang 1 bỏ `page`); nhiều trang thì hiện `1 … 4 5 6 … 10` |
+| `confirm-dialog` | Hộp xác nhận xóa của `admin/posts.html` | `confirm.open({ title, message, subject, confirmText, danger, action })` trả `Promise<boolean>`. `subject`: tên thứ bị xóa, hiện đậm. Có `action` (Observable hoặc hàm trả Observable) thì giữ modal mở, nút có spinner đến khi xong (trạng thái "đang xóa" của phase 2); lỗi 4xx hiện `error.<code>` trong hộp (ví dụ `CATEGORY_IN_USE`), modal giữ mở |
 | `empty-state` | `.empty-state` | Input icon, key tiêu đề, key mô tả, slot nút |
-| `field-error` | `invalid-feedback` | Nhận control, hiện câu `validation.*` theo lỗi đầu tiên, hoặc lỗi server |
-| `submit-button` | Nút có `spinner-border-sm` + "Đang lưu..." | Input `loading`, chữ khi loading |
+| `field-error` | `invalid-feedback` | Nhận control, hiện câu `validation.*` theo lỗi đầu tiên, hoặc lỗi server. `messages` cho lỗi riêng của ô (`{ length: 'validation.full_name' }`) |
+| `appInvalid` (directive) | `.is-invalid` trên ô nhập | Gắn lên ô có `formControlName`: `.is-invalid`, `aria-invalid` cùng lúc với `field-error`, cả khi lỗi đến từ server |
+| `submit-button` | Nút có `spinner-border-sm` + "Đang lưu..." | Gắn lên chính thẻ nút để giữ class, `type`, `form`: `<button type="submit" class="btn btn-primary" appSubmitButton [loading]="loading()" loadingText="auth.logging_in">`. Đang gửi thì khóa nút |
 | `avatar` | `.avatar`, `--initials` | Chưa có ảnh thì hiện chữ cái đầu của tên |
 | `language-switcher` | Bộ chọn `[VI ▾]` | Khung do A1 đặt trên header; C4 làm hành vi |
 | `theme-toggle` | `.theme-toggle` | C1 làm |
@@ -290,8 +291,8 @@ Dùng ở form bài viết (UC13) và form sửa trang tĩnh (UC18).
 
 ### 3.9. Form
 
-- Reactive Forms, kiểu chặt (`FormBuilder.nonNullable`). Ràng buộc giống DTO backend (độ dài, định dạng email, mật khẩu có chữ và số, xác nhận trùng khớp): validator dùng chung đặt ở `shared/forms/validators.ts`.
-- Hiện lỗi khi ô đã chạm hoặc đã bấm gửi: `[class.is-invalid]` + `field-error`. Bấm gửi khi form sai thì `markAllAsTouched()` và đặt focus vào ô lỗi đầu tiên.
+- Reactive Forms, kiểu chặt (`FormBuilder.nonNullable`). Ràng buộc giống DTO backend (độ dài, định dạng email, mật khẩu có chữ và số, xác nhận trùng khớp): validator dùng chung đặt ở `shared/forms/validators.ts` (`AppValidators.required`, `email`, `password`, `length(min, max)`, `matchField(field)`).
+- Hiện lỗi khi ô đã chạm hoặc đã bấm gửi: `appInvalid` trên ô + `field-error` dưới ô. Bấm gửi khi form sai thì `revealErrors(form, formEl)`: `markAllAsTouched()` và đặt focus vào ô lỗi đầu tiên.
 - Đang gửi: khóa nút gửi (`submit-button`), không khóa cả form. Không cho gửi hai lần.
 - Thành công: toast hoặc `.alert-inline--success` theo màn HTML phase 2.
 
@@ -363,7 +364,7 @@ Mỗi màn làm theo cùng một cách (hướng dẫn từng bước ở [phase
 | `data-demo-auth="..."` | `@if (auth.isLoggedIn())`, `auth.canWrite()`, `auth.isSuperAdmin()` |
 | `data-demo-modal`, modal Bootstrap | `NgbModal` hoặc `confirm-dialog` |
 | `data-bs-toggle="dropdown"`, `"offcanvas"`, `"tab"`, `"tooltip"` | `ngbDropdown`, `NgbOffcanvas`, `ngbNav`, `ngbTooltip` (giữ class Bootstrap như phase 2) |
-| `is-invalid` + `invalid-feedback` viết sẵn | `[class.is-invalid]` + `field-error` |
+| `is-invalid` + `invalid-feedback` viết sẵn | `appInvalid` + `field-error` |
 | `href="../public/login.html"` | `routerLink="/login"`; link ra ngoài app (OAuth) giữ `href` |
 | `src="../assets/img/..."` | Ảnh từ API qua pipe `uploadUrl`; ảnh tĩnh của giao diện chép vào `frontend/public/` |
 | `.is-active` + `aria-current="page"` trên menu | `routerLinkActive="is-active"` + `ariaCurrentWhenActive="page"` |
@@ -419,7 +420,7 @@ Mỗi PR tự kiểm tra màn của mình với backend thật, dữ liệu vừ
 - Trạng thái của màn dùng signal: `loading`, `items`, `meta`, `error`. Dùng `inject()` thay cho constructor injection.
 - `ChangeDetectionStrategy.OnPush` cho mọi component.
 - Subscribe trong component phải tự hủy: dùng `takeUntilDestroyed()`, `toSignal()` hoặc pipe `async`.
-- Không thao tác DOM trực tiếp (`document.querySelector`), trừ trong editor và script chặn theme.
+- Không thao tác DOM trực tiếp (`document.querySelector`), trừ trong editor, script chặn theme và `revealErrors` (focus ô lỗi đầu tiên).
 - Không lưu gì vào `localStorage` ngoài 4 key đã nêu: `auth.accessToken`, `auth.refreshToken`, `lang`, `theme`.
 
 ### 7.3. SCSS
