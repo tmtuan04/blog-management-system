@@ -371,6 +371,8 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Changed
 
+- Phase 4 doc mục 8.3: A1 (Khung Angular, màn mẫu form `/login`) chuyển sang đã xong (PR #75, #76, #77 merge 01/12). Trước đó vẫn ghi "làm xong, chờ review".
+- Quy trình cập nhật trạng thái việc: `.claude/rules/git-workflow.md` thêm mục "Trạng thái việc trong tài liệu phase" (sửa trạng thái trong chính nhánh làm việc; PR cuối ghi thẳng "đã xong", không dùng trạng thái trung gian "chờ review"). Skill `pr-ready` bước 5 kiểm tra thêm dòng trạng thái việc. Hook mới `.claude/hooks/check-pr-docs.mjs` (PreToolUse, khai báo ở `.claude/settings.json`): trước `gh pr create`, nếu diff so với `origin/dev` sửa `backend/` mà chưa sửa `docs/phase-3-backend.md`, sửa `frontend/` mà chưa sửa `docs/phase-4-frontend.md`, hoặc chưa sửa `CHANGELOG.md` thì hỏi người dùng có tạo PR không.
 - `.gitattributes` mới ở gốc repo: `* text=auto eol=lf`, mọi file text lưu và checkout bằng LF kể cả trên Windows (Git for Windows mặc định `core.autocrlf=true` đổi sang CRLF khi checkout); ảnh, font đánh dấu `binary`. Trước đây Prettier ghi LF còn checkout ra CRLF, nên sau mỗi lần `npm run lint` hàng chục file hiện "đã sửa" trong `git status` dù `git diff` trống. Không đổi nội dung file nào trong repo (index vốn đã toàn LF). `frontend/.editorconfig` thêm `end_of_line = lf`. Máy đã clone trước đó: sau khi pull, file nào vẫn hiện "đã sửa" mà `git diff` trống thì chạy `git add -u` (không stage gì, chỉ cập nhật lại cache của git).
 
 - Phase 3 doc mục 8: B6 (Trang tĩnh UC11, UC18, PR #72 merge 28/11) chuyển sang đã xong ở bảng đợt 8.2 và bảng việc 8.3. Thêm ghi chú 28/11: C3 bắt đầu được, chỉ còn C3 và A8 (C3 đang chặn A8).

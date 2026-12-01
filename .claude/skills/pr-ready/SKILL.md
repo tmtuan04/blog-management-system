@@ -97,6 +97,8 @@ Giao diện: không coi là đã kiểm tra nếu chưa xem ảnh. Mở các ả
 
 Đọc phần `[Unreleased]` của `CHANGELOG.md` (chỉ phần đầu file) và đối chiếu với diff. Thiếu thì bổ sung.
 
+Trạng thái việc: tìm mã việc của nhánh (A2, B1...) trong `docs/phase-4-frontend.md` mục 8.3 (frontend) hoặc `docs/phase-3-backend.md` mục 8 (backend). Nếu `git diff dev...HEAD -- <file đó>` chưa sửa dòng của việc thì sửa theo `.claude/rules/git-workflow.md` mục "Trạng thái việc": PR cuối của việc ghi `(**đã xong**)`, PR giữa ghi `(**đang làm**: còn <phần>)`. Không rõ nhánh thuộc việc nào hay đây có phải PR cuối thì hỏi người dùng. Ghi kết quả bước này vào báo cáo.
+
 ## 6. Báo cáo và mô tả PR
 
 Báo kết quả từng bước: qua, lỗi (kèm đoạn output), hay chưa chạy được (kèm lý do). Không gộp thành "đã ổn" khi còn bước chưa chạy.
