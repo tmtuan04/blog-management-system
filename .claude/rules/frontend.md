@@ -12,12 +12,12 @@ Nguồn chuẩn: `docs/phase-4-frontend.md` mục 3 (khung), 4 (bảng màn), 5 
 - Gọi `HttpClient` chỉ trong service của khu vực. Service trả Observable đã `unwrap()` / `unwrapPage()`, không giữ trạng thái giao diện.
 - Component màn hình giữ trạng thái bằng signal (`loading`, `items`, `meta`), dùng `inject()`, `ChangeDetectionStrategy.OnPush`.
 - Subscribe phải tự hủy: `takeUntilDestroyed()`, `toSignal()` hoặc pipe `async`.
-- Không thao tác DOM trực tiếp, trừ trong `rich-text-editor` và script chặn theme.
+- Không thao tác DOM trực tiếp, trừ trong `rich-text-editor`, script chặn theme và `revealErrors` (focus ô lỗi đầu tiên).
 
 ## Dùng cái có sẵn, không tự viết lại
 
 - Không thêm `/api/v1`, `Authorization`, `Accept-Language` bằng tay: interceptor đã làm. Không gọi thẳng `http://localhost:3000`.
-- Lỗi form từ server: `setServerErrors(form, err)`. Câu lỗi hiện bằng `field-error`, nút gửi dùng `submit-button`.
+- Form: validator trong `AppValidators`; ô nhập gắn `appInvalid`, câu lỗi bằng `field-error`; bấm gửi khi sai thì `revealErrors(form, formEl)`; lỗi server `setServerErrors(form, err)`; nút gửi `<button appSubmitButton [loading]>`.
 - Xác nhận xóa: `confirm.open({ ..., action })`. Thông báo: `toast.success(key)` / `toast.error(key)`.
 - Phân trang: component `pagination`; `page` và bộ lọc ghi lên query string.
 - Ảnh từ API: pipe `uploadUrl`. Rich text: `rich-text-editor` (form) và `[innerHTML]` trong `.prose` (hiển thị).
