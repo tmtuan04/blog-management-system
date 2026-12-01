@@ -1,0 +1,88 @@
+<div class="auth-card">
+  <h1 class="auth-card__title">{{ 'auth.login_title' | translate }}</h1>
+
+  <!-- UC20: chuyển trang thật sang backend, không gọi bằng HttpClient. Xong thì backend về /oauth/callback (A6) -->
+  <div class="auth-card__oauth">
+    <a class="btn btn-outline-secondary" [href]="oauthGoogle">
+      <i class="bi bi-google auth-card__oauth-icon" aria-hidden="true"></i>
+      <span>{{ 'auth.login_google' | translate }}</span>
+    </a>
+    <a class="btn btn-outline-secondary" [href]="oauthGithub">
+      <i class="bi bi-github auth-card__oauth-icon" aria-hidden="true"></i>
+      <span>{{ 'auth.login_github' | translate }}</span>
+    </a>
+  </div>
+
+  <div class="auth-divider">{{ 'common.or' | translate }}</div>
+
+  @if (notice(); as notice) {
+    <div
+      class="alert-inline mb-3"
+      [class.alert-inline--success]="notice.success"
+      [attr.role]="notice.success ? 'status' : 'alert'"
+    >
+      <i class="bi" [class]="notice.icon" aria-hidden="true"></i>
+      <div>{{ notice.key | translate }}</div>
+    </div>
+  }
+
+  <form #formEl [formGroup]="form" novalidate (ngSubmit)="submit(formEl)">
+    <div class="mb-3">
+      <label class="form-label" for="authEmail">{{
+        'auth.email' | translate
+      }}</label>
+      <input
+        type="email"
+        class="form-control"
+        id="authEmail"
+        formControlName="email"
+        autocomplete="email"
+        aria-describedby="authEmailError"
+        appInvalid
+      />
+      <app-field-error id="authEmailError" [control]="form.controls.email" />
+    </div>
+
+    <div class="mb-3">
+      <div class="d-flex justify-content-between align-items-baseline">
+        <label class="form-label" for="authPassword">{{
+          'auth.password' | translate
+        }}</label>
+        <a class="small" routerLink="/forgot-password">{{
+          'auth.forgot_password' | translate
+        }}</a>
+      </div>
+      <input
+        type="password"
+        class="form-control"
+        id="authPassword"
+        formControlName="password"
+        autocomplete="current-password"
+        aria-describedby="authPasswordError"
+        appInvalid
+      />
+      <app-field-error
+        id="authPasswordError"
+        [control]="form.controls.password"
+      />
+    </div>
+
+    <button
+      type="submit"
+      class="btn btn-primary w-100 mt-2"
+      appSubmitButton
+      [loading]="loading()"
+      loadingText="auth.logging_in"
+    >
+      <span>{{ 'auth.login' | translate }}</span>
+    </button>
+  </form>
+
+  <p class="auth-card__switch">
+    <!-- &ngsp;: Angular bỏ khoảng trắng giữa hai thẻ, giữ lại một dấu cách như phase 2 -->
+    <span>{{ 'auth.no_account' | translate }}</span>&ngsp;<a
+      routerLink="/register"
+      >{{ 'auth.register' | translate }}</a
+    >
+  </p>
+</div>

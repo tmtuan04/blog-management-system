@@ -75,6 +75,8 @@ npm start          # http://localhost:4200, /api và /uploads chuyển sang loca
 
 ### Form (`shared/forms`)
 
+Màn mẫu form: [features/auth/login/](src/app/features/auth/login/) (validate, lỗi server, thông báo theo `code`, 429, loading, `returnUrl`). Màn có form khác copy theo cách làm ở đó.
+
 | Thứ | Cách dùng |
 | --- | --- |
 | `AppValidators` | `required` (trim), `email`, `password` (8-72, có chữ và số), `length(min, max)`, `matchField('password')`. Giống DTO backend |
