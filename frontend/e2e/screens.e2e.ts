@@ -11,6 +11,17 @@ import { Theme, expect, prepare, test } from './support/fixtures';
 const SCREENS: { name: string; path: string; as?: Role; ready?: string }[] = [
   { name: 'home', path: '/' },
   { name: 'home-owner', path: '/', as: 'blog_owner' },
+  { name: 'login', path: '/login', ready: '.auth-card' },
+  {
+    name: 'login-registered',
+    path: '/login?registered=1',
+    ready: '.alert-inline',
+  },
+  {
+    name: 'login-session-expired',
+    path: '/login?sessionError=TOKEN_EXPIRED',
+    ready: '.alert-inline',
+  },
   { name: '404', path: '/khong-co-trang-nay', ready: '.not-found' },
   { name: '403', path: '/403', ready: '.not-found' },
 ];

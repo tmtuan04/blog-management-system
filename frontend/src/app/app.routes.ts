@@ -36,12 +36,14 @@ export const routes: Routes = [
     ],
   },
 
-  // Tài khoản (mục 4.2): 'login' (A1), 'register', 'forgot-password', 'reset-password' (A6), cả bốn có
-  // guestGuard; 'oauth/callback' (A6)
+  // Tài khoản (mục 4.2): route khai báo trong features/auth/auth.routes.ts: 'login' (A1), 'register',
+  // 'forgot-password', 'reset-password' (A6) có guestGuard; 'oauth/callback' (A6)
   {
     path: '',
     component: AuthLayoutComponent,
-    children: [],
+    children: [
+      { path: '', loadChildren: () => import('./features/auth/auth.routes') },
+    ],
   },
 
   // Quản trị (mục 4.3, 4.4). Route con thêm roleGuard + data.roles: ['blog_owner'] cho 'posts/**',
