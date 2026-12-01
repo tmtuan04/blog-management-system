@@ -8,8 +8,12 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",
     "test:watch": "ng test",
-    "lint": "ng lint --fix && prettier --write \"src/**/*.{ts,html,scss}\" --log-level warn",
-    "format:check": "prettier --check \"src/**/*.{ts,html,scss}\""
+    "lint": "ng lint --fix && prettier --write \"src/**/*.{ts,html,scss}\" \"e2e/**/*.ts\" playwright.config.ts --log-level warn",
+    "format:check": "prettier --check \"src/**/*.{ts,html,scss}\" \"e2e/**/*.ts\" playwright.config.ts",
+    "i18n:check": "node scripts/check-i18n.mjs",
+    "e2e": "playwright test --grep-invert @screens",
+    "e2e:screens": "playwright test --grep @screens --project=chrome --project=chrome-360",
+    "e2e:report": "playwright show-report e2e/.report"
   },
   "private": true,
   "packageManager": "npm@12.0.2",
@@ -35,6 +39,8 @@
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^24.19.4",
     "angular-eslint": "22.8.0",
     "eslint": "^10.14.0",
     "eslint-config-prettier": "^10.1.8",

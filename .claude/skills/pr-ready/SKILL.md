@@ -65,6 +65,20 @@ npm run i18n:check
 
 - `lint` tự sửa file: sau khi chạy xem `git status` có gì đổi thêm không.
 - `build` là build production: lỗi template hoặc vượt budget của `angular.json` đều tính là lỗi.
+- `i18n:check` lỗi: thêm key vào cả `public/i18n/vi.json` và `en.json` (dịch thật, không chép bản `vi`); key có ở `html/i18n/` mà thiếu thì chép sang. Cảnh báo "khác html/i18n" thì hỏi người dùng bản nào đúng, đừng tự chọn.
+
+Sau đó test trình duyệt bằng Playwright (hướng dẫn: `frontend/e2e/README.md`):
+
+```bash
+npm run e2e
+npm run e2e:screens
+```
+
+- Cần backend đang chạy với dữ liệu seed. Kiểm tra trước bằng `curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/v1/languages`; không phải `200` thì hỏi người dùng có muốn bật backend (`docker compose up -d`, rồi `npm run start:dev` trong `backend/`, chạy nền) không. Không bật được thì ghi e2e "chưa chạy", không coi là qua.
+- Trước khi chạy, ghi nhận cổng 4200 có ai đang chạy không. Playwright tự bật `npm start` khi cổng trống, nhưng trên Windows có thể để sót tiến trình `ng serve`: sau khi xong, nếu lúc đầu cổng trống mà giờ vẫn còn tiến trình của `frontend/` giữ cổng 4200 thì tắt nó. Backend do mình bật cũng tắt khi xong.
+- `auth.setup.ts` báo tài khoản sai role (dữ liệu dev khác seed): báo người dùng, đề nghị seed lại hoặc chạy lại với `E2E_OWNER_EMAIL` / `E2E_ADMIN_EMAIL`. Không tự sửa dữ liệu.
+- Test lỗi: đọc `e2e/.output/<test>/error-context.md` (ảnh DOM lúc lỗi) để phân biệt lỗi giao diện với lỗi hết giờ do `ng serve` vừa bật còn build; hết giờ thì chạy lại một lần trước khi kết luận.
+- Màn mới hoặc màn đã sửa phải có trong `SCREENS` của `frontend/e2e/screens.e2e.ts`; thiếu thì thêm (đường dẫn, role, selector chờ dữ liệu tải xong) rồi mới chạy `e2e:screens`. Luồng quan trọng mới (đăng nhập, lưu, xóa) chưa có test trong `frontend/e2e/` thì đề nghị thêm.
 
 Soát bằng cách đọc diff, theo `.claude/rules/frontend.md`:
 
@@ -77,7 +91,7 @@ Soát bằng cách đọc diff, theo `.claude/rules/frontend.md`:
 - Sửa markup, câu chữ, SCSS dùng chung có từ phase 2 thì `html/` cũng được sửa theo (khi đó chạy luôn phần 3).
 - PR có sửa `src/app/core|shared|layouts`, `src/styles/abstracts|themes|layouts` không. Có thì ghi rõ trong mô tả.
 
-Giao diện: không coi là đã kiểm tra nếu chưa mở trang. Có công cụ trình duyệt và backend đang chạy thì mở các màn đã sửa; không thì ghi "chưa kiểm tra bằng mắt" và đưa danh sách cho người dùng: mọi trạng thái của màn, 360px và desktop, sáng và tối, `vi` và `en`, đúng role, console không lỗi.
+Giao diện: không coi là đã kiểm tra nếu chưa xem ảnh. Mở các ảnh `frontend/e2e/screens/<màn>-chrome-360-{light,dark}.png`, `<màn>-chrome-{light,dark}.png` của màn đã sửa và so với file HTML phase 2 tương ứng (bố cục, class, câu chữ, theme tối). `e2e:screens` chỉ chụp trạng thái khi vừa mở trang; trạng thái cần thao tác (modal, lỗi validate, rỗng, `en`, role khác) chưa có ảnh thì ghi "chưa kiểm tra bằng mắt" và đưa danh sách cho người dùng. Không chạy được Playwright thì ghi cả phần giao diện là chưa kiểm tra.
 
 ## 5. Changelog
 
@@ -91,5 +105,5 @@ Sau đó soạn mô tả PR bằng tiếng Việt, base `dev`:
 
 - Backend: dùng checklist ở `docs/phase-3-huong-dan.md` mục 6, đánh dấu đúng theo kết quả thật, kèm danh sách route và phần trăm độ phủ.
 - HTML: dùng checklist ở `docs/phase-2-huong-dan.md` mục 7, nhắc người dùng đính kèm ảnh chụp 360px và desktop, sáng và tối.
-- Frontend: dùng checklist ở `docs/phase-4-huong-dan.md` mục 6, đánh dấu đúng theo kết quả thật (mục kiểm tra trên trình duyệt chỉ đánh dấu khi đã thật sự xem), kèm danh sách route đã làm; nhắc người dùng đính kèm ảnh chụp 360px và desktop, sáng và tối.
+- Frontend: dùng checklist ở `docs/phase-4-huong-dan.md` mục 6, đánh dấu đúng theo kết quả thật (mục kiểm tra trên trình duyệt chỉ đánh dấu khi đã thật sự xem), kèm danh sách route đã làm và số test `npm run e2e` qua trên từng project; liệt kê đường dẫn các ảnh trong `frontend/e2e/screens/` để người dùng kéo vào mô tả PR (ảnh không commit).
 - PR đụng nhiều phần thì gộp các checklist tương ứng.

@@ -57,3 +57,14 @@
 @import 'styles/components/toast';
 @import 'styles/components/translation-tabs';
 @import 'styles/components/user-table';
+
+// ---------------------------------------------------------------------------
+// Chỉ có ở Angular (không có trong html/scss/).
+// Thẻ host của app-root và của component do router gắn vào (layout, màn hình) không tạo hộp riêng,
+// để class phase 2 chạy như trong html/: flex của .auth-layout__main, .admin-main; sticky của header.
+// Router luôn gắn component ngay sau thẻ <router-outlet>.
+// ---------------------------------------------------------------------------
+app-root,
+router-outlet + * {
+  display: contents;
+}
