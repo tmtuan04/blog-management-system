@@ -31,6 +31,15 @@ npm run db:seed
 npm run start:dev
 ```
 
+Sau lần cài đầu, chạy cả dự án bằng một lệnh ở gốc repo (cần bật Docker Desktop):
+
+```bash
+npm run setup     # cài gói cho gốc, backend/, frontend/ (làm 1 lần, hoặc khi package.json đổi)
+npm run dev       # docker compose up (đợi MySQL, Redis sẵn sàng) rồi chạy backend :3000 + frontend :4200
+```
+
+Ctrl+C dừng cả backend lẫn frontend, container vẫn chạy (`npm run docker:down` để tắt). Lệnh lẻ: `dev:be`, `dev:fe`, `docker:up`, `db:migrate`, `db:seed`.
+
 Giao diện HTML: `cd html && npm install && npm run watch`, rồi mở file HTML bằng Live Server.
 
 Tài khoản mẫu sau khi seed: `admin@blog.local` (Super Admin), `owner1@blog.local` (Blog Owner), mật khẩu chung `Password123`. Danh sách đủ ở [backend/README.md](backend/README.md).

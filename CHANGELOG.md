@@ -6,6 +6,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Added
 
+- `package.json` ở gốc repo, lệnh chạy nhanh cả dự án: `npm run setup` cài gói cho gốc, `backend/`, `frontend/`; `npm run dev` chạy `docker compose up -d --wait` (đợi healthcheck MySQL, Redis) rồi chạy song song backend (`start:dev`) và frontend (`ng serve`) bằng `concurrently`, Ctrl+C dừng cả hai. Lệnh lẻ: `dev:be`, `dev:fe`, `docker:up`, `docker:down`, `db:migrate`, `db:seed`. `.gitignore` gốc thêm `node_modules/`. Hướng dẫn ở mục "Chạy nhanh" của `README.md`.
 - Khung frontend Angular (A1, nhánh `feature/fe-starter`), bước 1 - dựng project `frontend/`:
   - Angular 22.3 standalone, TypeScript `strict` + `strictTemplates`, không SSR. Test runner mặc định Vitest (`npm run test` chạy một lần, `npm run test:watch` để theo dõi).
   - Thư viện: `bootstrap@5.3.8` (khóa đúng bản như `html/`), `bootstrap-icons`, `@ng-bootstrap/ng-bootstrap` (kèm `@angular/localize/init` trong polyfills, `@popperjs/core`), `@ngx-translate/core`, `@ngx-translate/http-loader`.
