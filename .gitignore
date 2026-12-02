@@ -3,3 +3,6 @@
 
 # Cấu hình Claude Code riêng từng máy
 .claude/settings.local.json
+
+# Gói của package.json ở gốc (concurrently)
+node_modules/
