@@ -14,6 +14,12 @@
 - Số phiên bản đi theo phiên bản của `docs/requirements.md`: requirements lên phiên bản mới thì mở mục phiên bản mới.
 - File dài: chỉ đọc phần `[Unreleased]` ở đầu file (dùng `offset` / `limit` hoặc tìm theo heading), không đọc cả file.
 
+## Trạng thái việc trong tài liệu phase
+
+- Nhánh làm một việc trong bảng "Việc của từng người" (`docs/phase-3-backend.md` mục 8, `docs/phase-4-frontend.md` mục 8.3) thì sửa trạng thái dòng của việc đó **trong chính nhánh đó**, cùng commit với changelog, không để PR sau.
+- PR cuối của việc ghi thẳng `(**đã xong**)`, vì merge PR là lúc việc xong. Không ghi trạng thái trung gian kiểu "làm xong, chờ review": không ai quay lại sửa sau khi merge. Việc chia nhiều PR: các PR trước ghi `(**đang làm**: còn <phần>)`, PR cuối ghi `(**đã xong**)`.
+- Hook `.claude/hooks/check-pr-docs.mjs` hỏi lại trước `gh pr create` nếu nhánh sửa `backend/` hoặc `frontend/` mà chưa đụng tài liệu phase tương ứng, hoặc chưa đụng `CHANGELOG.md`.
+
 ## Mô tả PR
 
 - Backend: dán checklist ở `docs/phase-3-huong-dan.md` mục 6, đánh dấu từng mục, ghi danh sách route và phần trăm độ phủ của module.

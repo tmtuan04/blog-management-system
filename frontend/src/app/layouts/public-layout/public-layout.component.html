@@ -1,0 +1,181 @@
+<!-- site-header -->
+<header class="site-header">
+  <div class="site-header__inner">
+    <button
+      type="button"
+      class="icon-btn d-md-none"
+      [attr.aria-label]="'common.open_menu' | translate"
+      (click)="openMenu(menu)"
+    >
+      <i class="bi bi-list" aria-hidden="true"></i>
+    </button>
+    <a class="brand" routerLink="/">{{ 'common.site_name' | translate }}</a>
+
+    <nav class="site-header__nav" [attr.aria-label]="'menu.label' | translate">
+      <a
+        routerLink="/"
+        routerLinkActive="is-active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+        >{{ 'menu.home' | translate }}</a
+      >
+      <!-- B6: link trang tĩnh lấy từ GET /pages, trang bị ẩn thì không hiện (UC11) -->
+      <a
+        routerLink="/pages/about"
+        routerLinkActive="is-active"
+        ariaCurrentWhenActive="page"
+        >{{ 'menu.about' | translate }}</a
+      >
+    </nav>
+
+    <form
+      class="site-header__search"
+      role="search"
+      (submit)="search($event, siteSearch.value)"
+    >
+      <label class="visually-hidden" for="siteSearch">{{
+        'common.search' | translate
+      }}</label>
+      <div class="search-input">
+        <i class="bi bi-search search-input__icon" aria-hidden="true"></i>
+        <input
+          #siteSearch
+          type="search"
+          class="form-control search-input__control"
+          id="siteSearch"
+          name="q"
+          [placeholder]="'common.search' | translate"
+        />
+      </div>
+    </form>
+
+    <div class="site-header__actions">
+      <button
+        type="button"
+        class="icon-btn d-md-none"
+        aria-controls="siteSearchBar"
+        [attr.aria-expanded]="searchOpen()"
+        [attr.aria-label]="'common.search' | translate"
+        (click)="toggleSearch()"
+      >
+        <i class="bi bi-search" aria-hidden="true"></i>
+      </button>
+
+      @if (auth.canWrite()) {
+        <a class="site-header__write" routerLink="/admin/posts/new">
+          <i class="bi bi-pencil-square" aria-hidden="true"></i>
+          <span>{{ 'menu.write' | translate }}</span>
+        </a>
+      }
+
+      <app-language-switcher class="d-none d-md-block" />
+
+      <!-- C1 (UC10): <app-theme-toggle class="d-none d-md-inline-flex" /> -->
+
+      @if (auth.isLoggedIn()) {
+        <app-user-menu class="ms-1" variant="public" />
+      } @else {
+        <a class="site-header__login" routerLink="/login">{{
+          'auth.login' | translate
+        }}</a>
+        <a class="btn btn-primary btn-sm px-3" routerLink="/register">{{
+          'auth.get_started' | translate
+        }}</a>
+      }
+    </div>
+  </div>
+</header>
+
+<!-- site-search-bar: chỉ dưới md, mở bằng nút 🔍 trên header -->
+<form
+  class="site-search-bar collapse d-md-none"
+  id="siteSearchBar"
+  role="search"
+  [ngbCollapse]="!searchOpen()"
+  (shown)="mobileSearch.focus()"
+  (submit)="search($event, mobileSearch.value)"
+>
+  <button
+    type="button"
+    class="icon-btn"
+    aria-controls="siteSearchBar"
+    [attr.aria-label]="'common.close_search' | translate"
+    (click)="searchOpen.set(false)"
+  >
+    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+  </button>
+  <label class="visually-hidden" for="mobileSearch">{{
+    'common.search' | translate
+  }}</label>
+  <input
+    #mobileSearch
+    type="search"
+    class="form-control"
+    id="mobileSearch"
+    name="q"
+    [placeholder]="'common.search_posts' | translate"
+  />
+</form>
+
+<router-outlet />
+
+<!-- site-footer -->
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <span
+      >© {{ year }} <span>{{ 'common.site_name' | translate }}</span></span
+    >
+    <!-- B6: link lấy từ GET /pages, trang bị ẩn thì không hiện (UC11) -->
+    <a routerLink="/pages/about">{{ 'footer.about' | translate }}</a>
+    <a routerLink="/pages/contact">{{ 'footer.contact' | translate }}</a>
+    <a routerLink="/pages/privacy">{{ 'footer.privacy' | translate }}</a>
+  </div>
+</footer>
+
+<!-- public-offcanvas: menu mobile, mở bằng nút ☰ (NgbOffcanvas, panelClass public-offcanvas) -->
+<ng-template #menu let-offcanvas>
+  <div class="offcanvas-header">
+    <a
+      class="brand"
+      routerLink="/"
+      id="publicMenuLabel"
+      (click)="offcanvas.dismiss()"
+      >{{ 'common.site_name' | translate }}</a
+    >
+    <button
+      type="button"
+      class="btn-close ms-auto"
+      [attr.aria-label]="'common.close_menu' | translate"
+      (click)="offcanvas.dismiss()"
+    ></button>
+  </div>
+  <div class="offcanvas-body">
+    <nav
+      class="nav flex-column mb-2"
+      [attr.aria-label]="'menu.label' | translate"
+    >
+      <!-- (click) đóng menu cả khi bấm link của trang đang mở (router không chuyển trang) -->
+      <a
+        class="nav-link"
+        routerLink="/"
+        routerLinkActive="fw-semibold"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+        (click)="offcanvas.dismiss()"
+        >{{ 'menu.home' | translate }}</a
+      >
+      <!-- B6: link trang tĩnh lấy từ GET /pages -->
+      <a
+        class="nav-link"
+        routerLink="/pages/about"
+        routerLinkActive="fw-semibold"
+        ariaCurrentWhenActive="page"
+        (click)="offcanvas.dismiss()"
+        >{{ 'menu.about' | translate }}</a
+      >
+    </nav>
+
+    <!-- C4 (UC09): .public-offcanvas__group "Ngôn ngữ" với .btn-group chọn ngôn ngữ -->
+    <!-- C1 (UC10): .public-offcanvas__group với switch "Giao diện tối" -->
+  </div>
+</ng-template>

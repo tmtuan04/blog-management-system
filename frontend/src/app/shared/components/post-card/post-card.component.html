@@ -1,0 +1,72 @@
+@let p = post();
+@let link = ['/posts', p.slug];
+<article
+  class="post-card"
+  [class.post-card--compact]="variant() === 'compact'"
+  [class.post-card--grid]="variant() === 'grid'"
+>
+  <div class="post-card__body">
+    <div class="post-card__author">
+      <app-avatar
+        size="sm"
+        [name]="p.author.fullName"
+        [src]="p.author.avatar"
+        decorative
+      />
+      <span class="post-card__author-name">{{ p.author.fullName }}</span>
+      @if (variant() === 'default' && p.category) {
+        <span class="post-card__sep" aria-hidden="true">·</span>
+        <a
+          class="post-card__category"
+          [routerLink]="['/categories', p.category.slug]"
+          >{{ p.category.name }}</a
+        >
+      }
+    </div>
+
+    @if (variant() === 'default') {
+      <h2 class="post-card__title text-card-title">
+        <a [routerLink]="link">{{ p.title }}</a>
+      </h2>
+    } @else if (variant() === 'grid') {
+      <h3 class="post-card__title text-card-title">
+        <a [routerLink]="link">{{ p.title }}</a>
+      </h3>
+    } @else {
+      <h3 class="post-card__title">
+        <a [routerLink]="link">{{ p.title }}</a>
+      </h3>
+    }
+
+    @if (variant() !== 'compact' && p.excerpt) {
+      <p class="post-card__excerpt text-excerpt">{{ p.excerpt }}</p>
+    }
+
+    <div class="post-card__meta text-meta">
+      @if (variant() !== 'compact' && p.publishedAt) {
+        <time [attr.datetime]="p.publishedAt">{{
+          p.publishedAt | localDate
+        }}</time>
+        <span aria-hidden="true">·</span>
+      }
+      <span
+        ><i class="bi bi-eye" aria-hidden="true"></i>{{ p.viewCount }}
+        <span class="visually-hidden">{{
+          'post.views' | translate
+        }}</span></span
+      >
+    </div>
+  </div>
+
+  @if (variant() !== 'compact' && p.thumbnail) {
+    <!-- Link trùng với tiêu đề: bỏ khỏi thứ tự Tab và cây truy cập như phase 2 -->
+    <a
+      class="post-card__thumb"
+      [routerLink]="link"
+      tabindex="-1"
+      aria-hidden="true"
+    >
+      <img [src]="p.thumbnail | uploadUrl" alt="" loading="lazy" />
+    </a>
+  }
+</article>

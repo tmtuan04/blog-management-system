@@ -1,0 +1,65 @@
+@if (auth.user(); as user) {
+  <div class="dropdown" ngbDropdown placement="bottom-end">
+    <button
+      type="button"
+      class="icon-btn"
+      ngbDropdownToggle
+      [attr.aria-label]="'menu.account' | translate"
+    >
+      <app-avatar [name]="user.fullName" [src]="user.avatar" decorative />
+    </button>
+    <div class="dropdown-menu dropdown-menu-end" ngbDropdownMenu>
+      <div class="px-3 py-2">
+        <div class="fw-semibold">{{ user.fullName }}</div>
+        <div class="text-meta">{{ user.email }}</div>
+      </div>
+      <hr class="dropdown-divider" />
+      <a ngbDropdownItem routerLink="/profile">
+        <i class="bi bi-person" aria-hidden="true"></i>
+        <span>{{ 'menu.profile' | translate }}</span>
+      </a>
+      @switch (variant()) {
+        @case ('public') {
+          @if (auth.canWrite()) {
+            <a ngbDropdownItem routerLink="/admin/posts">
+              <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+              <span>{{ 'menu.manage_posts' | translate }}</span>
+            </a>
+          }
+          @if (auth.isSuperAdmin()) {
+            <a ngbDropdownItem routerLink="/admin/users">
+              <i class="bi bi-speedometer2" aria-hidden="true"></i>
+              <span>{{ 'menu.admin' | translate }}</span>
+            </a>
+          }
+        }
+        @case ('admin') {
+          <a ngbDropdownItem routerLink="/">
+            <i class="bi bi-house" aria-hidden="true"></i>
+            <span>{{ 'admin.nav.back_to_blog' | translate }}</span>
+          </a>
+        }
+        @case ('editor') {
+          <a ngbDropdownItem routerLink="/admin/posts">
+            <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+            <span>{{ 'admin.nav.posts' | translate }}</span>
+          </a>
+          <a ngbDropdownItem routerLink="/">
+            <i class="bi bi-house" aria-hidden="true"></i>
+            <span>{{ 'admin.nav.back_to_blog' | translate }}</span>
+          </a>
+        }
+      }
+      <hr class="dropdown-divider" />
+      <button
+        type="button"
+        ngbDropdownItem
+        [disabled]="loggingOut()"
+        (click)="logout()"
+      >
+        <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+        <span>{{ 'menu.logout' | translate }}</span>
+      </button>
+    </div>
+  </div>
+}
