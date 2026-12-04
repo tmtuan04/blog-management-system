@@ -23,17 +23,21 @@ import { TranslatePipe } from '@ngx-translate/core';
 import {
   Subject,
   catchError,
+  combineLatest,
   debounceTime,
   distinctUntilChanged,
   map,
   of,
+  startWith,
   switchMap,
   tap,
 } from 'rxjs';
 import { PageMeta } from '../../../core/api';
 import { LanguageService } from '../../../core/i18n/language.service';
+import { ConfirmService } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+import { ToastService } from '../../../shared/components/toast/toast.service';
 import { LocalDatePipe } from '../../../shared/pipes/local-date.pipe';
 import { UploadUrlPipe } from '../../../shared/pipes/upload-url.pipe';
 import {
@@ -107,6 +111,8 @@ export class AdminPostsPageComponent {
   private readonly router = inject(Router);
   private readonly postsService = inject(AdminPostsService);
   private readonly language = inject(LanguageService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly toast = inject(ToastService);
 
   readonly tabs = STATUS_TABS;
   /** Số dòng skeleton, giống phase 2 */
@@ -153,11 +159,19 @@ export class AdminPostsPageComponent {
     computation: (q, previous) =>
       previous && normalizeSearch(previous.value) === q ? previous.value : q,
   });
+  /** Tải lại danh sách và số đếm mà không đổi URL (sau khi xóa) */
+  private readonly reload$ = new Subject<void>();
   /** Chữ người dùng gõ, debounce rồi mới ghi lên URL */
   private readonly searchInput$ = new Subject<string>();
 
   constructor() {
-    this.route.queryParamMap
+    // Query string, hoặc reload$ với query string hiện tại
+    const params$ = combineLatest([
+      this.route.queryParamMap,
+      this.reload$.pipe(startWith(undefined)),
+    ]).pipe(map(([params]) => params));
+
+    params$
       .pipe(
         map(queryFromParams),
         tap(() => this.loading.set(true)),
@@ -185,19 +199,23 @@ export class AdminPostsPageComponent {
         }
       });
 
-    // Số đếm chỉ phụ thuộc bộ lọc, không phụ thuộc tab và trang: bấm tab, bấm trang không gọi lại
-    this.route.queryParamMap
+    // Số đếm chỉ phụ thuộc bộ lọc, không phụ thuộc tab và trang: bấm tab, bấm trang không gọi lại.
+    // Xóa bài thì số đếm đổi dù bộ lọc giữ nguyên: reload$ gọi lại.
+    const filters$ = this.route.queryParamMap.pipe(
+      map((params): AdminPostFilters => {
+        const { language, categoryId, q } = queryFromParams(params);
+        return { language, categoryId, q };
+      }),
+      distinctUntilChanged(
+        (a, b) =>
+          a.language === b.language &&
+          a.categoryId === b.categoryId &&
+          a.q === b.q,
+      ),
+    );
+    combineLatest([filters$, this.reload$.pipe(startWith(undefined))])
       .pipe(
-        map((params): AdminPostFilters => {
-          const { language, categoryId, q } = queryFromParams(params);
-          return { language, categoryId, q };
-        }),
-        distinctUntilChanged(
-          (a, b) =>
-            a.language === b.language &&
-            a.categoryId === b.categoryId &&
-            a.q === b.q,
-        ),
+        map(([filters]) => filters),
         tap(() => this.counts.set(null)),
         switchMap((filters) =>
           this.postsService.counts(filters).pipe(catchError(() => of(null))),
@@ -238,6 +256,24 @@ export class AdminPostsPageComponent {
   /** Nút "Xóa bộ lọc" khi không có bài khớp: bỏ hết tab, bộ lọc, trang */
   clearFilters(): void {
     void this.router.navigate([], { relativeTo: this.route });
+  }
+
+  /**
+   * Xóa bài qua `confirm-dialog` có `action`: hộp giữ mở, nút có spinner đến khi xong; lỗi 4xx hiện trong
+   * hộp (ví dụ 404 khi bài đã bị xóa ở tab khác), lỗi mạng và 5xx có toast của interceptor.
+   * Xóa xong: toast, tải lại trang hiện tại và số đếm. Trang đó trống (vừa xóa bài cuối của trang cuối)
+   * thì `isPastLastPage` lùi một trang.
+   */
+  async remove(post: AdminPostListItem): Promise<void> {
+    const deleted = await this.confirm.open({
+      title: 'admin.posts.delete_title',
+      message: 'admin.posts.delete_warning',
+      subject: post.title,
+      action: () => this.postsService.remove(post.id),
+    });
+    if (!deleted) return;
+    this.toast.success('admin.posts.delete_success');
+    this.reload$.next();
   }
 
   /** Tên ngôn ngữ gốc theo danh sách ngôn ngữ đang hoạt động; ngôn ngữ đã tắt thì hiện mã */

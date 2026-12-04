@@ -237,7 +237,16 @@
                         }}</span>
                       </a>
                     }
-                    <!-- Bước 5: nút Xóa (confirm-dialog) -->
+                    <hr class="dropdown-divider" />
+                    <button
+                      type="button"
+                      class="text-danger"
+                      ngbDropdownItem
+                      (click)="remove(post)"
+                    >
+                      <i class="bi bi-trash3" aria-hidden="true"></i>
+                      <span>{{ 'common.delete' | translate }}</span>
+                    </button>
                   </div>
                 </div>
               </td>

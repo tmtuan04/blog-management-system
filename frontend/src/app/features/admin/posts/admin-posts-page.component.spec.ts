@@ -5,12 +5,18 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { Observable, lastValueFrom } from 'rxjs';
 import { registerAppLocales } from '../../../core/i18n/locale';
 import {
   apiFail,
   apiOk,
   provideApiTesting,
 } from '../../../core/testing/provide-api-testing';
+import {
+  ConfirmOptions,
+  ConfirmService,
+} from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ToastService } from '../../../shared/components/toast/toast.service';
 import {
   AdminPostsPageComponent,
   SEARCH_DEBOUNCE_MS,
@@ -50,6 +56,14 @@ describe('AdminPostsPageComponent', () => {
   let harness: RouterTestingHarness;
   let backend: HttpTestingController;
   let router: Router;
+  /** Hộp xác nhận giả: `confirmed = true` thì chạy `action` thật rồi trả true (như bấm Xóa), false là bấm Hủy */
+  let confirmed: boolean;
+  const confirmOpen = vi.fn(async (options: ConfirmOptions) => {
+    if (!confirmed) return false;
+    const action = options.action as () => Observable<unknown>;
+    await lastValueFrom(action(), { defaultValue: undefined });
+    return true;
+  });
 
   beforeAll(() => registerAppLocales());
 
@@ -59,8 +73,11 @@ describe('AdminPostsPageComponent', () => {
         provideApiTesting([
           { path: 'admin/posts', component: AdminPostsPageComponent },
         ]),
+        { provide: ConfirmService, useValue: { open: confirmOpen } },
       ],
     });
+    confirmed = true;
+    confirmOpen.mockClear();
     backend = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
     harness = await RouterTestingHarness.create();
@@ -369,6 +386,80 @@ describe('AdminPostsPageComponent', () => {
       expectCounts().flush(apiOk(counts));
       harness.detectChanges();
       expect(input.value).toBe('');
+    });
+  });
+
+  describe('xóa', () => {
+    function deleteButton(row = 0): HTMLButtonElement {
+      return all('tbody:not(.placeholder-glow) tr')[row].querySelector(
+        'button.text-danger',
+      ) as HTMLButtonElement;
+    }
+
+    it('hỏi lại với tiêu đề bài; xóa xong thì toast và tải lại trang hiện tại cùng số đếm', async () => {
+      const toast = vi.spyOn(TestBed.inject(ToastService), 'success');
+      await open('/admin/posts?status=draft&page=2', {
+        params: 'status=draft&page=2',
+        items: [post(11), post(12)],
+        total: 12,
+      });
+
+      deleteButton(1).click();
+      expect(confirmOpen).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'admin.posts.delete_title',
+          message: 'admin.posts.delete_warning',
+          subject: 'Bài viết 12',
+        }),
+      );
+
+      const req = backend.expectOne('/api/v1/admin/posts/12');
+      expect(req.request.method).toBe('DELETE');
+      req.flush(apiOk(null));
+      await settle();
+
+      expect(toast).toHaveBeenCalledWith('admin.posts.delete_success');
+      expect(router.url).toBe('/admin/posts?status=draft&page=2');
+      expectList('status=draft&page=2').flush(apiOk([post(11)], meta(2, 11)));
+      expectCounts().flush(apiOk({ ...counts, all: 11, draft: 2 }));
+      harness.detectChanges();
+
+      expect(all('tbody:not(.placeholder-glow) tr')).toHaveLength(1);
+      expect(el('.page-tabs__link')?.textContent).toContain('11');
+    });
+
+    it('xóa bài cuối của trang cuối: lùi một trang', async () => {
+      await open('/admin/posts?page=2', {
+        params: 'page=2',
+        items: [post(11)],
+        total: 11,
+      });
+
+      deleteButton().click();
+      backend.expectOne('/api/v1/admin/posts/11').flush(apiOk(null));
+      await settle();
+
+      expectList('page=2').flush(apiOk([], meta(2, 10)));
+      expectCounts().flush(apiOk({ ...counts, all: 10 }));
+      await settle();
+
+      expect(router.url).toBe('/admin/posts');
+      expectList().flush(apiOk([post(1)], meta(1, 10)));
+      harness.detectChanges();
+      expect(el('.empty-state')).toBeNull();
+    });
+
+    it('bấm Hủy: không gọi API, không tải lại', async () => {
+      const toast = vi.spyOn(TestBed.inject(ToastService), 'success');
+      confirmed = false;
+      await open('/admin/posts', { items: [post(1)] });
+
+      deleteButton().click();
+      await settle();
+
+      expect(confirmOpen).toHaveBeenCalled();
+      expect(toast).not.toHaveBeenCalled();
+      // afterEach: backend.verify() báo lỗi nếu có DELETE hay request tải lại
     });
   });
 });
