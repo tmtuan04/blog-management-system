@@ -42,7 +42,7 @@ npm start          # http://localhost:4200, /api và /uploads chuyển sang loca
 
 | Thứ | Cách dùng |
 | --- | --- |
-| Gọi API | Service viết `http.get<ApiResponse<T>>('/posts')` rồi `.pipe(unwrap())` hoặc `unwrapPage()` (`core/api`). Interceptor tự thêm `/api/v1`, token, `Accept-Language`, đổi lỗi thành `ApiError` |
+| Gọi API | Service viết `http.get<ApiResponse<T>>('/posts')` rồi `.pipe(unwrap())` hoặc `unwrapPage()` (`core/api`). Query string: `{ params: toParams(query) }` (`core/api`), tự bỏ giá trị `undefined`, `null`, `''`. Interceptor tự thêm `/api/v1`, token, `Accept-Language`, đổi lỗi thành `ApiError` |
 | Câu lỗi theo mã | `errorKey(err.code)` → `error.<code>` (`core/i18n/error-key.ts`) |
 | Phiên đăng nhập | `AuthService`: `user`, `isLoggedIn`, `role`, `canWrite`, `isSuperAdmin`, `login()`, `logout()`, `updateUser()` |
 | Guard | `authGuard`, `guestGuard`, `roleGuard` + `data: { roles: ['super_admin'] }` (`core/auth`) |
