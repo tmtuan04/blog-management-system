@@ -6,6 +6,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Added
 
+- `GET /api/v1/admin/posts/counts` (UC13, việc A2 phase 4, nhánh `feature/fe-admin-posts`): số bài của người đang đăng nhập theo trạng thái bản gốc, trả `{ all, draft, published, archived }` (trạng thái không có bài trả 0, `all` là tổng), cho số đếm trên tab trạng thái của màn `/admin/posts`. Nhận cùng bộ lọc `language`, `categoryId`, `q` với `GET /admin/posts` (`AdminPostCountsQueryDto`); không nhận `status`, `page`, `limit` (400). Quyền `blog_owner` (Super Admin cũng qua, chỉ đếm bài của chính mình). `AdminPostsService.list()` và `counts()` dùng chung hàm dựng điều kiện lọc `filterConditions()` để số đếm khớp `meta.total` của danh sách. Test: 3 unit test, 2 e2e; Postman thêm request "UC13 - Số bài theo trạng thái" vào folder `03 - Admin Posts`. Docs: dòng route mới ở `phase-3-backend.md` mục 4.5, cột API của `/admin/posts` ở `phase-4-frontend.md` mục 4.3.
 - Màn hồ sơ cá nhân `/profile` (UC12, việc B1, nhánh `feature/fe-profile`), markup theo `html/public/profile.html`:
   - Route `/profile` trong `public-layout`, `authGuard` (khách → `/login?returnUrl=%2Fprofile`), tiêu đề `profile.title`.
   - `ProfileService` (`features/profile/`): `get()` (`GET /profile`), `update(fullName)` (`PATCH /profile`, chỉ gửi `fullName`), `uploadAvatar(file)` (`POST /profile/avatar`, multipart field `file`), `changePassword(body)` (`PATCH /profile/password`). Kiểu `Profile`, `ChangePasswordRequest`, `UploadResult` theo DTO backend.

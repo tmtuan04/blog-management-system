@@ -294,6 +294,134 @@ describe('Admin Posts (e2e)', () => {
       expect(search.body.data[0].title).toBe('Bai dang cua toi');
     });
 
+    it('GET /counts: đếm theo trạng thái bản gốc, theo bộ lọc, chỉ bài của mình', async () => {
+      const owner = await tokenFor(ctx.app, 'blog_owner');
+      const other = await tokenFor(ctx.app, 'blog_owner');
+      const travel = await createCategory('Du lịch');
+      const food = await createCategory('Ẩm thực');
+
+      const create = (
+        token: string,
+        categoryId: number,
+        title: string,
+        status: string,
+      ) =>
+        request(server())
+          .post(api())
+          .set(bearer(token))
+          .send({
+            languageCode: 'vi',
+            categoryId,
+            translation: translationBody({ title, status }),
+          })
+          .expect(201);
+
+      const draft = await create(
+        owner.token,
+        travel.id,
+        'Bai nhap du lich',
+        'draft',
+      );
+      await create(owner.token, travel.id, 'Bai dang du lich', 'published');
+      await create(owner.token, food.id, 'Bai dang am thuc', 'published');
+      await create(owner.token, food.id, 'Bai luu tru am thuc', 'archived');
+      await create(other.token, travel.id, 'Bai cua nguoi khac', 'draft');
+
+      // Bản dịch en đã đăng không làm đổi trạng thái bản gốc (vẫn là nháp)
+      await request(server())
+        .post(api(`/${draft.body.data.id}/translations`))
+        .set(bearer(owner.token))
+        .send({
+          languageCode: 'en',
+          ...translationBody({ title: 'Travel draft', status: 'published' }),
+        })
+        .expect(201);
+
+      const all = await request(server())
+        .get(api('/counts'))
+        .set(bearer(owner.token))
+        .expect(200);
+      expect(all.body.data).toEqual({
+        all: 4,
+        draft: 1,
+        published: 2,
+        archived: 1,
+      });
+
+      const byCategory = await request(server())
+        .get(api('/counts'))
+        .query({ categoryId: food.id })
+        .set(bearer(owner.token))
+        .expect(200);
+      expect(byCategory.body.data).toEqual({
+        all: 2,
+        draft: 0,
+        published: 1,
+        archived: 1,
+      });
+
+      const byLanguage = await request(server())
+        .get(api('/counts'))
+        .query({ language: 'en' })
+        .set(bearer(owner.token))
+        .expect(200);
+      expect(byLanguage.body.data).toEqual({
+        all: 1,
+        draft: 1,
+        published: 0,
+        archived: 0,
+      });
+
+      const search = await request(server())
+        .get(api('/counts'))
+        .query({ q: 'dang' })
+        .set(bearer(owner.token))
+        .expect(200);
+      expect(search.body.data.all).toBe(2);
+
+      // Khớp với meta.total của danh sách cùng bộ lọc
+      const list = await request(server())
+        .get(api())
+        .query({ categoryId: food.id, status: 'published' })
+        .set(bearer(owner.token))
+        .expect(200);
+      expect(list.body.meta.total).toBe(byCategory.body.data.published);
+    });
+
+    it('GET /counts: Super Admin đếm bài của chính mình, 400 khi từ khóa quá dài hoặc có status, 403 với user', async () => {
+      const admin = await tokenFor(ctx.app, 'super_admin');
+      const res = await request(server())
+        .get(api('/counts'))
+        .set(bearer(admin.token))
+        .expect(200);
+      expect(res.body.data).toEqual({
+        all: 0,
+        draft: 0,
+        published: 0,
+        archived: 0,
+      });
+
+      const invalid = await request(server())
+        .get(api('/counts'))
+        .query({ q: 'a'.repeat(101), categoryId: 'abc', status: 'draft' })
+        .set(bearer(admin.token))
+        .expect(400);
+      const fields = (invalid.body.errors as { field: string }[]).map(
+        (error) => error.field,
+      );
+      // Không nhận status, page: số đếm không phụ thuộc tab đang chọn
+      expect(fields).toEqual(
+        expect.arrayContaining(['q', 'categoryId', 'status']),
+      );
+
+      const user = await tokenFor(ctx.app, 'user');
+      await request(server())
+        .get(api('/counts'))
+        .set(bearer(user.token))
+        .expect(403);
+      await request(server()).get(api('/counts')).expect(401);
+    });
+
     it('403 khi xem bài của người khác, 404 khi không tồn tại', async () => {
       const owner = await tokenFor(ctx.app, 'blog_owner');
       const other = await tokenFor(ctx.app, 'blog_owner');

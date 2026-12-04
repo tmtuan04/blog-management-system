@@ -1,5 +1,6 @@
 import { getModelToken } from '@nestjs/sequelize';
 import { Test } from '@nestjs/testing';
+import { Op } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { AppException } from '../../common/errors';
 import { CachePrefix } from '../../common/utils/redis-keys';
@@ -234,6 +235,48 @@ describe('AdminPostsService', () => {
       });
       expect(result.items[0].updatedAt).toEqual(later);
       expect(result.meta.total).toBe(2);
+    });
+  });
+
+  describe('counts', () => {
+    it('trả 0 cho mọi trạng thái khi không có bài', async () => {
+      postModel.findAll.mockResolvedValue([]);
+
+      const result = await service.counts(1, {});
+
+      expect(result).toEqual({ all: 0, draft: 0, published: 0, archived: 0 });
+    });
+
+    it('cộng theo trạng thái bản gốc, all là tổng, COUNT dạng chuỗi được đổi sang số', async () => {
+      // MySQL trả COUNT dạng chuỗi hoặc số tùy driver
+      postModel.findAll.mockResolvedValue([
+        { status: 'draft', total: '3' },
+        { status: 'published', total: 8 },
+      ]);
+
+      const result = await service.counts(1, {});
+
+      expect(result).toEqual({ all: 11, draft: 3, published: 8, archived: 0 });
+    });
+
+    it('dùng bộ lọc của danh sách: bài của mình, danh mục, ngôn ngữ, từ khóa', async () => {
+      postModel.findAll.mockResolvedValue([]);
+
+      await service.counts(1, { categoryId: 5, language: 'en', q: '100%' });
+
+      const options = postModel.findAll.mock.calls[0][0] as {
+        where: Record<symbol, unknown[]>;
+        group: string[];
+      };
+      const conditions = options.where[Op.and];
+      expect(conditions).toEqual(
+        expect.arrayContaining([{ userId: 1 }, { categoryId: 5 }]),
+      );
+      // userId, categoryId, EXISTS ngôn ngữ, EXISTS từ khóa; không có điều kiện status
+      expect(conditions).toHaveLength(4);
+      expect(options.group).toEqual(['status']);
+      expect(sequelize.escape).toHaveBeenCalledWith('en');
+      expect(sequelize.escape).toHaveBeenCalledWith('%100\\%%');
     });
   });
 

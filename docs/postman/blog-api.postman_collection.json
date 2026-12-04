@@ -1414,6 +1414,60 @@
           }
         },
         {
+          "name": "UC13 - Số bài theo trạng thái",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 và success = true', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().success).to.eql(true);",
+                  "});",
+                  "pm.test('Có số đếm từng trạng thái, all là tổng', () => {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.have.all.keys('all', 'draft', 'published', 'archived');",
+                  "  pm.expect(data.all).to.eql(data.draft + data.published + data.archived);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/posts/counts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "posts",
+                "counts"
+              ],
+              "query": [
+                {
+                  "key": "language",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "categoryId",
+                  "value": "{{categoryId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "UC13 - Tạo bài viết và bản gốc",
           "event": [
             {

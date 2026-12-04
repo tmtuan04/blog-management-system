@@ -33,6 +33,15 @@ export class AdminPostListItemDto {
   updatedAt!: Date;
 }
 
+/** GET /admin/posts/counts: số bài theo trạng thái bản gốc */
+export class AdminPostCountsDto {
+  /** Tổng số bài, bằng tổng ba trạng thái */
+  all!: number;
+  draft!: number;
+  published!: number;
+  archived!: number;
+}
+
 /** Một bản dịch trong GET /admin/posts/:id */
 export class AdminPostTranslationDto {
   code!: string;
