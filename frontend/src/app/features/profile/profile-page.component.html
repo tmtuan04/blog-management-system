@@ -1,0 +1,252 @@
+<div class="site-body">
+  <main class="site-body__main">
+    <div class="profile" [attr.aria-busy]="loading()">
+      <h1 class="text-page-title mb-4">{{ 'profile.title' | translate }}</h1>
+      @if (saved()) {
+        <div class="alert-inline alert-inline--success mb-4" role="status">
+          <i class="bi bi-check-circle" aria-hidden="true"></i>
+          <div>{{ 'profile.saved' | translate }}</div>
+        </div>
+      }
+
+      <!-- Thông tin cá nhân -->
+      <section class="profile__section" aria-labelledby="profileInfoTitle">
+        <h2 class="profile__section-title" id="profileInfoTitle">
+          {{ 'profile.info_title' | translate }}
+        </h2>
+        <p class="profile__section-desc">
+          {{ 'profile.info_desc' | translate }}
+        </p>
+
+        <div class="profile__avatar">
+          @if (profile(); as p) {
+            <app-avatar
+              [name]="p.fullName"
+              [src]="p.avatar"
+              size="xl"
+              decorative
+            />
+          } @else {
+            <!-- Chưa tải xong: vòng tròn trống giữ chỗ, bố cục không nhảy -->
+            <span
+              class="avatar avatar--xl avatar--initials"
+              aria-hidden="true"
+            ></span>
+          }
+          <div>
+            <label
+              class="btn btn-outline-secondary btn-sm"
+              [class.disabled]="uploading() || !profile()"
+              for="profileAvatarInput"
+            >
+              @if (uploading()) {
+                <span
+                  class="spinner-border spinner-border-sm me-1"
+                  aria-hidden="true"
+                ></span
+                ><span>{{ 'common.saving' | translate }}</span>
+              } @else {
+                <i class="bi bi-camera me-1" aria-hidden="true"></i
+                ><span>{{ 'profile.change_avatar' | translate }}</span>
+              }
+            </label>
+            <input
+              #avatarInput
+              type="file"
+              class="visually-hidden"
+              id="profileAvatarInput"
+              accept="image/jpeg,image/png,image/webp"
+              [disabled]="uploading() || !profile()"
+              (change)="onAvatarSelected(avatarInput)"
+            />
+            @if (avatarError(); as error) {
+              <div class="profile__avatar-error" role="alert">
+                {{ error.key | translate: error.params }}
+              </div>
+            } @else {
+              <div class="profile__avatar-hint">
+                {{ 'profile.avatar_hint' | translate }}
+              </div>
+            }
+          </div>
+        </div>
+
+        <form
+          #infoFormEl
+          [formGroup]="infoForm"
+          novalidate
+          (ngSubmit)="saveInfo(infoFormEl)"
+        >
+          <div class="mb-3">
+            <label class="form-label fw-medium" for="profileName">{{
+              'auth.full_name' | translate
+            }}</label>
+            <input
+              type="text"
+              class="form-control"
+              id="profileName"
+              formControlName="fullName"
+              autocomplete="name"
+              aria-describedby="profileNameError"
+              appInvalid
+            />
+            <app-field-error
+              id="profileNameError"
+              [control]="infoForm.controls.fullName"
+              [messages]="{
+                required: 'validation.full_name',
+                length: 'validation.full_name',
+              }"
+            />
+          </div>
+          <div class="row g-3 mb-1">
+            <div class="col-md-7">
+              <label class="form-label fw-medium" for="profileEmail">{{
+                'auth.email' | translate
+              }}</label>
+              <input
+                type="email"
+                class="form-control"
+                id="profileEmail"
+                [value]="profile()?.email ?? ''"
+                readonly
+              />
+            </div>
+            <div class="col-md-5">
+              <label class="form-label fw-medium" for="profileRole">{{
+                'profile.role' | translate
+              }}</label>
+              <input
+                type="text"
+                class="form-control"
+                id="profileRole"
+                [value]="roleKey() | translate"
+                readonly
+              />
+            </div>
+          </div>
+          <div class="form-text mb-4">
+            {{ 'profile.readonly_hint' | translate }}
+          </div>
+          <button
+            type="submit"
+            class="btn btn-primary px-4"
+            appSubmitButton
+            [loading]="savingInfo()"
+            [disabled]="!profile()"
+          >
+            <span>{{ 'common.save_changes' | translate }}</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- Mật khẩu -->
+      <section class="profile__section" aria-labelledby="profilePasswordTitle">
+        <h2 class="profile__section-title" id="profilePasswordTitle">
+          {{ 'auth.password' | translate }}
+        </h2>
+        @if (noPassword()) {
+          <!-- Tài khoản tạo bằng OAuth chưa có mật khẩu: ẩn ô mật khẩu hiện tại -->
+          <div class="alert-inline alert-inline--success mb-4" role="note">
+            <i class="bi bi-key" aria-hidden="true"></i>
+            <div>
+              <span>{{
+                'profile.oauth_no_password' | translate
+              }}</span>&ngsp;<strong>{{ profile()?.email }}</strong
+              >.
+            </div>
+          </div>
+        } @else {
+          <p class="profile__section-desc">
+            {{ 'profile.password_desc' | translate }}
+          </p>
+        }
+
+        <form
+          #passwordFormEl
+          [formGroup]="passwordForm"
+          novalidate
+          (ngSubmit)="changePassword(passwordFormEl)"
+        >
+          @if (!noPassword()) {
+            <div class="mb-3">
+              <label class="form-label fw-medium" for="profileOldPassword">{{
+                'profile.current_password' | translate
+              }}</label>
+              <input
+                type="password"
+                class="form-control"
+                id="profileOldPassword"
+                formControlName="currentPassword"
+                autocomplete="current-password"
+                aria-describedby="profileOldPasswordError"
+                appInvalid
+              />
+              <app-field-error
+                id="profileOldPasswordError"
+                [control]="passwordForm.controls.currentPassword"
+              />
+            </div>
+          }
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-medium" for="profileNewPassword">{{
+                'auth.new_password' | translate
+              }}</label>
+              <input
+                type="password"
+                class="form-control"
+                id="profileNewPassword"
+                formControlName="newPassword"
+                autocomplete="new-password"
+                aria-describedby="profileNewPasswordHint profileNewPasswordError"
+                appInvalid
+              />
+              <app-field-error
+                id="profileNewPasswordError"
+                [control]="passwordForm.controls.newPassword"
+              />
+              <div class="form-text" id="profileNewPasswordHint">
+                {{ 'auth.password_hint' | translate }}
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label
+                class="form-label fw-medium"
+                for="profileNewPasswordConfirm"
+                >{{ 'auth.new_password_confirm' | translate }}</label
+              >
+              <input
+                type="password"
+                class="form-control"
+                id="profileNewPasswordConfirm"
+                formControlName="confirmPassword"
+                autocomplete="new-password"
+                aria-describedby="profileNewPasswordConfirmError"
+                appInvalid
+              />
+              <app-field-error
+                id="profileNewPasswordConfirmError"
+                [control]="passwordForm.controls.confirmPassword"
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            class="btn btn-outline-secondary px-4"
+            appSubmitButton
+            [loading]="savingPassword()"
+            [disabled]="!profile()"
+          >
+            <span>{{
+              (noPassword()
+                ? 'profile.set_password'
+                : 'profile.change_password'
+              ) | translate
+            }}</span>
+          </button>
+        </form>
+      </section>
+    </div>
+  </main>
+</div>
