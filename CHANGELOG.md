@@ -40,6 +40,20 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
   - Đổi mật khẩu: `hasPassword = false` (tài khoản OAuth) thì ẩn và tắt ô mật khẩu hiện tại, không gửi `currentPassword`, nút thành "Đặt mật khẩu". Ô xác nhận kiểm tra lại khi sửa mật khẩu mới. Sai mật khẩu cũ → `validation.current_password_wrong` dưới ô. Thành công: toast `profile.password_changed`, xóa phiên (backend đã thu hồi mọi refresh token), chuyển `/login`.
   - Key dịch mới `profile.password_changed` (vi, en).
   - Test: unit `profile.service.spec.ts` (4 test: URL, method, body của từng route); e2e `frontend/e2e/profile.e2e.ts` (4 test, mỗi test đăng ký tài khoản `e2e-profile-*` riêng để không đụng dữ liệu seed): khách bị chuyển về đăng nhập, sửa họ tên và header đổi theo, avatar sai định dạng không gửi / ảnh đúng upload ngay, đổi mật khẩu rồi đăng nhập lại bằng mật khẩu mới. Màn `profile` (vai trò `blog_owner`) thêm vào `SCREENS` của `e2e/screens.e2e.ts`.
+- Kiểm tra tổng và hiệu năng Backend (C3, Phase 3, requirements 2.2):
+  - Bổ sung lệnh `npm run db:seed:perf` để tạo dữ liệu kiểm thử 10.000 bài viết.
+  - Bổ sung script `backend/scripts/measure-admin-c3.js` để đo hiệu năng API quản lý bài viết.
+  - Bổ sung script `backend/scripts/test-cache-c3.js` để kiểm tra cache invalidation khi cập nhật bài viết và danh mục.
+  - Đồng bộ `dev` tại commit `9dfb1b0` (PR #79 và #80), xử lý conflict CHANGELOG và kiểm thử hồi quy.
+  - Kiểm thử trên database mới sau merge: 14/14 migration, 7/7 seeder thành công; Postman thực hiện 134 requests, 420/420 assertions đạt, không có assertion thất bại.
+  - Unit test: 373/373; e2e test: 305/305; `npm run lint` không lỗi.
+  - Độ phủ sau merge: statements 98,93%, branches 86,98%, functions 98,76%, lines 99,20%.
+  - Đo hiệu năng trên 10.000 bài viết trước merge: `GET /posts` 430,979 ms; `GET /categories/:slug/posts` 75,429 ms; `GET /search` 450,976 ms; `GET /admin/posts` 165,087 ms.
+  - Đo lại `GET /admin/posts` sau merge: 340,680 ms, HTTP 200, trả đúng 10 bài và thông tin phân trang. Cả 4 API đạt ngưỡng dưới 500 ms trong các lần đo nghiệm thu tương ứng.
+  - Kiểm tra cache invalidation trước merge khi cập nhật bài viết và danh mục: 2/2 kịch bản đạt.
+  - Ghi nhận và xử lý lỗi môi trường Node.js/Jest và MySQL FULLTEXT stopword, không thay đổi mã nguồn nghiệp vụ. Lần đo đầu của `GET /posts` vượt ngưỡng (885,442 ms), lần đo nghiệm thu đạt yêu cầu.
+  - Xác minh hai OAuth callback được chủ động ẩn khỏi Swagger bằng `@ApiExcludeEndpoint()`; kịch bản đổi mã OAuth thật lấy token chưa được thực hiện do chưa có `oauthCode`.
+
 - `package.json` ở gốc repo, lệnh chạy nhanh cả dự án: `npm run setup` cài gói cho gốc, `backend/`, `frontend/`; `npm run dev` chạy `docker compose up -d --wait` (đợi healthcheck MySQL, Redis) rồi chạy song song backend (`start:dev`) và frontend (`ng serve`) bằng `concurrently`, Ctrl+C dừng cả hai. Lệnh lẻ: `dev:be`, `dev:fe`, `docker:up`, `docker:down`, `db:migrate`, `db:seed`. `.gitignore` gốc thêm `node_modules/`. Hướng dẫn ở mục "Chạy nhanh" của `README.md`.
 - Khung frontend Angular (A1, nhánh `feature/fe-starter`), bước 1 - dựng project `frontend/`:
   - Angular 22.3 standalone, TypeScript `strict` + `strictTemplates`, không SSR. Test runner mặc định Vitest (`npm run test` chạy một lần, `npm run test:watch` để theo dõi).

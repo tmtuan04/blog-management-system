@@ -462,7 +462,7 @@ Gộp cột "Chờ" của cả ba người. Việc trong cùng một đợt làm
 | 2 | A2 (**đã xong**), A3 (**đã xong**), B1 (**đã xong**), B2 (**đã xong**), B3 (**đã xong**), B6 (**đã xong**) | A1 đã merge | A2 → A6, A7, B5. A3 → A4, A5. B1 → B4, C1. B3 → C2. B6 → C3 |
 | 3 | A4 (**đã xong**), A5 (**đã xong**), A6 (**đã xong**), A7 (**đã xong**), B4 (**đã xong**), B5 (**đã xong**), C1 (**đã xong**) | A4, A5 chờ A3. A6, A7, B5 chờ A2. B4, C1 chờ B1 | A4 → C3. C1 → C2 |
 | 4 | C2 (**đã xong**) | B3 và C1 đã merge | |
-| 5 | C3 (kiểm tra tổng) | A4 và B6 đã merge. Nên đợi mọi việc Must khác merge để kiểm tra một lần | A8, các PR sửa lỗi của A và B |
+| 5 | C3 (**đã xong**, chờ review PR) | A4 và B6 đã merge. Nên đợi mọi việc Must khác merge để kiểm tra một lần | A8, các PR sửa lỗi của A và B |
 | 6 | A8 | C3 đã merge | Kết thúc phase: merge `dev` → `master` |
 
 Cập nhật 05/11: B1 đã merge nên B4 và C1 bắt đầu được.
@@ -486,6 +486,8 @@ Cập nhật 24/11: ghi lại trạng thái B4 (đã merge ngày 21/11, PR #59) 
 Cập nhật 26/11: A7 xong (GitHub PR #65 merge 25/11, Google PR #67 merge 26/11), B5 xong (PR #64 merge 25/11; folder Postman `12 - Admin Users` bổ sung sau). Việc chưa xong: B6, C3, A8. B6 chưa có nhánh, vẫn là việc đang chặn nhiều người nhất (chặn C3, qua đó chặn A8); đã quá mốc 09/11 ở mục 8.4 nên A có thể nhận B6.
 
 Cập nhật 28/11: B6 xong (PR #72 merge 28/11, làm lại PR #71 trên `dev` mới nhất) nên C3 bắt đầu được. Việc chưa xong: C3, A8. Việc đang chặn nhiều người nhất là **C3** (chặn A8).
+
+Cập nhật 04/12: C3 đã hoàn thành đợt kiểm thử tổng, hiệu năng và cache invalidation; đang chuẩn bị PR và đồng bộ các thay đổi mới nhất từ dev. A8 bắt đầu sau khi PR C3 được review và merge.
 
 ### 8.3. Việc của từng người
 
@@ -519,7 +521,7 @@ Cập nhật 28/11: B6 xong (PR #72 merge 28/11, làm lại PR #71 trên `dev` m
 | --- | --- | --- | --- |
 | C1 (**đã xong**) | Chạy thử migrate, seed, rollback trên database trống (việc còn lại của phase 1), báo lỗi cho A và B. Sau đó làm `GET /posts`, `GET /posts/popular` (UC05) có cache | A1, B1 | Copy cách làm của module mẫu. Gặp chỗ chưa rõ thì hỏi A trước khi làm |
 | C2 (**đã xong**) | `GET /categories`, `/categories/:slug`, `/categories/:slug/posts` (UC07) có cache | B3, C1 | Dùng lại hàm truy vấn thẻ bài của C1 |
-| C3 | Kiểm tra tổng: chạy cả Postman collection bằng Postman CLI trên dữ liệu vừa seed; đối chiếu từng API với format 6.4 và bảng mục 4; viết `db:seed:perf` và đo `GET /posts`, `/categories/:slug/posts`, `/search`, `/admin/posts` với 10.000 bài; ghi lỗi thành danh sách, lỗi trong một module chuyển người làm module đó, lỗi phần nền chuyển A | A4, B6 | Làm sau cùng. Ghi danh sách lỗi và số đo thời gian vào mô tả PR |
+| C3 (**đã xong**, chờ review PR) | Kiểm tra tổng: chạy cả Postman collection bằng Postman CLI trên dữ liệu vừa seed; đối chiếu từng API với format 6.4 và bảng mục 4; viết `db:seed:perf` và đo `GET /posts`, `/categories/:slug/posts`, `/search`, `/admin/posts` với 10.000 bài; ghi lỗi thành danh sách, lỗi trong một module chuyển người làm module đó, lỗi phần nền chuyển A | A4, B6 | Làm sau cùng. Ghi danh sách lỗi và số đo thời gian vào mô tả PR |
 
 Hướng dẫn từng bước (cài máy, chạy backend, quy trình làm một module, test, Postman, Git): [phase-3-huong-dan.md](phase-3-huong-dan.md).
 
