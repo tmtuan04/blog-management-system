@@ -12,6 +12,7 @@ import {
   AdminPostFilters,
   AdminPostListItem,
   AdminPostQuery,
+  CategoryOption,
   PostStatusCounts,
 } from './admin-posts.models';
 
@@ -43,6 +44,17 @@ export class AdminPostsService {
         params: toParams({ language, categoryId, q }),
       })
       .pipe(unwrap());
+  }
+
+  /**
+   * Danh mục cho ô lọc: `GET /categories` (public, tên theo `Accept-Language`, đã có mọi danh mục).
+   * Chỉ lấy `id`, `name`; gọi lại khi đổi ngôn ngữ để tên đổi theo.
+   */
+  categories(): Observable<CategoryOption[]> {
+    return this.http.get<ApiResponse<CategoryOption[]>>('/categories').pipe(
+      unwrap(),
+      map((items) => items.map(({ id, name }) => ({ id, name }))),
+    );
   }
 
   /** Xóa bài, mọi bản dịch, bình luận và thumbnail */

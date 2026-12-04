@@ -29,6 +29,12 @@ const SCREENS: { name: string; path: string; as?: Role; ready?: string }[] = [
     as: 'blog_owner',
     ready: '.post-table tbody:not(.placeholder-glow), .empty-state',
   },
+  {
+    name: 'admin-posts-no-match',
+    path: '/admin/posts?status=archived&q=khong-co-bai-nao',
+    as: 'blog_owner',
+    ready: '.empty-state',
+  },
   { name: '404', path: '/khong-co-trang-nay', ready: '.not-found' },
   { name: '403', path: '/403', ready: '.not-found' },
 ];

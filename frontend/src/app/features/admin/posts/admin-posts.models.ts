@@ -18,8 +18,8 @@ export interface AdminPostListItem {
   category: { id: number; name: string };
   /** Đường dẫn trong uploads/ (hiện qua pipe `uploadUrl`), `null` nếu không có ảnh */
   thumbnail: string | null;
-  /** Mọi bản dịch kèm trạng thái, bản gốc đứng đầu */
-  translations: { code: string; status: PostStatus }[];
+  /** Mọi bản dịch kèm trạng thái và slug (link "Xem trên blog"), bản gốc đứng đầu */
+  translations: { code: string; status: PostStatus; slug: string }[];
   /** ISO 8601, lớn nhất giữa bài và các bản dịch */
   updatedAt: string;
 }
@@ -47,4 +47,10 @@ export interface AdminPostQuery extends AdminPostFilters {
   /** Theo trạng thái bản gốc; bỏ trống là tab "Tất cả" */
   status?: PostStatus;
   page?: number;
+}
+
+/** Một mục của ô lọc danh mục, theo `PublicCategoryDto` của `GET /categories` (tên theo ngôn ngữ đang chọn) */
+export interface CategoryOption {
+  id: number;
+  name: string;
 }

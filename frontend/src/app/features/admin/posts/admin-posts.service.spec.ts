@@ -15,8 +15,8 @@ const post: AdminPostListItem = {
   category: { id: 5, name: 'Du lịch' },
   thumbnail: null,
   translations: [
-    { code: 'vi', status: 'published' },
-    { code: 'en', status: 'draft' },
+    { code: 'vi', status: 'published', slug: 'bai-viet-tieng-viet' },
+    { code: 'en', status: 'draft', slug: 'english-post' },
   ],
   updatedAt: '2026-12-01T10:00:00.000Z',
 };
@@ -89,6 +89,19 @@ describe('AdminPostsService', () => {
     req.flush(apiOk(counts));
 
     expect(result).toEqual(counts);
+  });
+
+  it('categories: GET /api/v1/categories, chỉ giữ id và name', () => {
+    let result: { id: number; name: string }[] | undefined;
+    service.categories().subscribe((r) => (result = r));
+
+    const req = backend.expectOne('/api/v1/categories');
+    expect(req.request.method).toBe('GET');
+    req.flush(
+      apiOk([{ id: 7, name: 'Du lịch', slug: 'du-lich', postCount: 2 }]),
+    );
+
+    expect(result).toEqual([{ id: 7, name: 'Du lịch' }]);
   });
 
   it('remove: DELETE /api/v1/admin/posts/:id', () => {
