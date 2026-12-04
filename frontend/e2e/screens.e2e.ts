@@ -22,6 +22,19 @@ const SCREENS: { name: string; path: string; as?: Role; ready?: string }[] = [
     path: '/login?sessionError=TOKEN_EXPIRED',
     ready: '.alert-inline',
   },
+  { name: 'profile', path: '/profile', as: 'blog_owner', ready: '.profile' },
+  {
+    name: 'admin-posts',
+    path: '/admin/posts',
+    as: 'blog_owner',
+    ready: '.post-table tbody:not(.placeholder-glow), .empty-state',
+  },
+  {
+    name: 'admin-posts-no-match',
+    path: '/admin/posts?status=archived&q=khong-co-bai-nao',
+    as: 'blog_owner',
+    ready: '.empty-state',
+  },
   { name: '404', path: '/khong-co-trang-nay', ready: '.not-found' },
   { name: '403', path: '/403', ready: '.not-found' },
 ];

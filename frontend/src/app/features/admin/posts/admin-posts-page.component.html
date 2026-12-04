@@ -1,0 +1,287 @@
+<main class="admin-content">
+  <div class="admin-page-header">
+    <h1 class="text-page-title mb-0">{{ 'admin.posts.title' | translate }}</h1>
+    <a class="btn btn-primary" routerLink="/admin/posts/new">
+      <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>
+      <span>{{ 'post.write' | translate }}</span>
+    </a>
+  </div>
+
+  <!-- Lọc theo trạng thái của bản gốc (UC13) -->
+  <nav
+    class="page-tabs"
+    [attr.aria-label]="'admin.posts.filter_status' | translate"
+  >
+    @for (tab of tabs; track tab.count) {
+      @let active = (query().status ?? null) === tab.status;
+      <a
+        class="page-tabs__link"
+        [class.is-active]="active"
+        [attr.aria-current]="active ? 'page' : null"
+        routerLink="."
+        [queryParams]="tabParams(tab.status)"
+        queryParamsHandling="merge"
+      >
+        <span>{{ tab.label | translate }}</span>
+        @if (counts(); as counts) {
+          <span class="page-tabs__count">{{ counts[tab.count] }}</span>
+        }
+      </a>
+    }
+  </nav>
+
+  <form
+    class="row g-2 mb-3"
+    role="search"
+    [attr.aria-label]="'admin.posts.filter' | translate"
+    (submit)="onSearchSubmit($event)"
+  >
+    <div class="col-12 col-md">
+      <label class="visually-hidden" for="postSearch">{{
+        'admin.posts.search_label' | translate
+      }}</label>
+      <div class="search-input">
+        <i class="bi bi-search search-input__icon" aria-hidden="true"></i>
+        <input
+          type="search"
+          class="form-control search-input__control"
+          id="postSearch"
+          name="q"
+          maxlength="100"
+          [placeholder]="'admin.posts.search_placeholder' | translate"
+          [value]="searchText()"
+          (input)="onSearchInput($any($event.target).value)"
+        />
+      </div>
+    </div>
+    <div class="col-6 col-md-auto">
+      <label class="visually-hidden" for="postLanguage">{{
+        'admin.posts.language_label' | translate
+      }}</label>
+      <select
+        class="form-select"
+        id="postLanguage"
+        name="language"
+        (change)="onLanguageChange($any($event.target).value)"
+      >
+        <option value="" [selected]="!query().language">
+          {{ 'admin.posts.all_languages' | translate }}
+        </option>
+        @for (lang of languages(); track lang.code) {
+          <option
+            [value]="lang.code"
+            [selected]="query().language === lang.code"
+          >
+            {{ lang.name }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="col-6 col-md-auto">
+      <label class="visually-hidden" for="postCategory">{{
+        'admin.posts.category_label' | translate
+      }}</label>
+      <select
+        class="form-select"
+        id="postCategory"
+        name="category"
+        (change)="onCategoryChange($any($event.target).value)"
+      >
+        <option value="" [selected]="!query().categoryId">
+          {{ 'admin.posts.all_categories' | translate }}
+        </option>
+        @for (category of categories(); track category.id) {
+          <option
+            [value]="category.id"
+            [selected]="query().categoryId === category.id"
+          >
+            {{ category.name }}
+          </option>
+        }
+      </select>
+    </div>
+  </form>
+
+  @if (loading()) {
+    <p class="visually-hidden" role="status">
+      {{ 'common.loading' | translate }}
+    </p>
+  }
+
+  @if (loading() || items().length) {
+    <table class="table table-hover align-middle post-table">
+      <thead>
+        <tr>
+          <th scope="col">
+            <span class="visually-hidden">{{
+              'admin.posts.col_thumbnail' | translate
+            }}</span>
+          </th>
+          <th scope="col">{{ 'admin.posts.col_post' | translate }}</th>
+          <th scope="col">{{ 'admin.posts.col_translations' | translate }}</th>
+          <th scope="col" class="d-none d-md-table-cell">
+            {{ 'admin.posts.col_updated' | translate }}
+          </th>
+          <th scope="col">
+            <span class="visually-hidden">{{
+              'common.actions' | translate
+            }}</span>
+          </th>
+        </tr>
+      </thead>
+      @if (loading()) {
+        <tbody class="placeholder-glow" aria-hidden="true">
+          @for (row of skeletonRows; track row) {
+            <tr>
+              <td class="post-table__thumb">
+                <span class="post-table__image placeholder"></span>
+              </td>
+              <td class="post-table__main">
+                <span
+                  class="placeholder col-10 post-table__skeleton-title"
+                ></span>
+                <span class="placeholder placeholder-sm col-6"></span>
+              </td>
+              <td class="post-table__translations">
+                <span class="placeholder col-8"></span>
+              </td>
+              <td class="d-none d-md-table-cell">
+                <span class="placeholder col-10"></span>
+              </td>
+              <td class="post-table__actions"></td>
+            </tr>
+          }
+        </tbody>
+      } @else {
+        <tbody>
+          @for (post of items(); track post.id) {
+            <tr>
+              <td class="post-table__thumb">
+                @if (post.thumbnail) {
+                  <img
+                    class="post-table__image"
+                    [src]="post.thumbnail | uploadUrl"
+                    alt=""
+                    loading="lazy"
+                  />
+                } @else {
+                  <span class="post-table__no-image" aria-hidden="true"
+                    ><i class="bi bi-image"></i
+                  ></span>
+                }
+              </td>
+              <td class="post-table__main">
+                <a
+                  class="post-table__title"
+                  [routerLink]="['/admin/posts', post.id, 'edit']"
+                  >{{ post.title }}</a
+                >
+                <div class="post-table__meta text-meta">
+                  <span>{{
+                    'admin.posts.original_language' | translate
+                  }}</span>: {{ languageName(post.languageCode) }} ·
+                  {{ post.category.name
+                  }}<span class="d-md-none">
+                    · {{ post.updatedAt | localDate }}</span
+                  >
+                </div>
+              </td>
+              <td class="post-table__translations">
+                <div class="post-table__badges">
+                  @for (t of post.translations; track t.code) {
+                    <span class="status-badge" [class]="statusBadge(t.status)"
+                      ><span class="status-badge__code">{{
+                        t.code | uppercase
+                      }}</span>
+                      <span>{{ statusLabel(t.status) | translate }}</span></span
+                    >
+                  }
+                </div>
+              </td>
+              <td class="post-table__updated text-meta d-none d-md-table-cell">
+                <time [attr.datetime]="post.updatedAt">{{
+                  post.updatedAt | localDate
+                }}</time>
+              </td>
+              <td class="post-table__actions">
+                <div class="dropdown" ngbDropdown placement="bottom-end">
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    ngbDropdownToggle
+                    [attr.aria-label]="'common.actions' | translate"
+                  >
+                    <i class="bi bi-three-dots" aria-hidden="true"></i>
+                  </button>
+                  <div class="dropdown-menu dropdown-menu-end" ngbDropdownMenu>
+                    <a
+                      ngbDropdownItem
+                      [routerLink]="['/admin/posts', post.id, 'edit']"
+                    >
+                      <i class="bi bi-pencil" aria-hidden="true"></i>
+                      <span>{{ 'common.edit' | translate }}</span>
+                    </a>
+                    @if (blogSlug(post); as slug) {
+                      <a
+                        ngbDropdownItem
+                        [routerLink]="['/posts', slug]"
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        <i
+                          class="bi bi-box-arrow-up-right"
+                          aria-hidden="true"
+                        ></i>
+                        <span>{{
+                          'admin.posts.view_on_blog' | translate
+                        }}</span>
+                      </a>
+                    }
+                    <hr class="dropdown-divider" />
+                    <button
+                      type="button"
+                      class="text-danger"
+                      ngbDropdownItem
+                      (click)="remove(post)"
+                    >
+                      <i class="bi bi-trash3" aria-hidden="true"></i>
+                      <span>{{ 'common.delete' | translate }}</span>
+                    </button>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      }
+    </table>
+  } @else if (failed()) {
+    <!-- Lỗi mạng, 5xx: errorInterceptor đã hiện toast -->
+  } @else if (filtered()) {
+    <app-empty-state
+      icon="bi-search"
+      title="admin.posts.empty_filtered_title"
+      text="admin.posts.empty_filtered_text"
+    >
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        (click)="clearFilters()"
+      >
+        {{ 'admin.posts.clear_filters' | translate }}
+      </button>
+    </app-empty-state>
+  } @else {
+    <app-empty-state
+      icon="bi-journal-text"
+      title="admin.posts.empty_title"
+      text="admin.posts.empty_text"
+    >
+      <a class="btn btn-primary" routerLink="/admin/posts/new">{{
+        'admin.posts.write_first' | translate
+      }}</a>
+    </app-empty-state>
+  }
+
+  <app-pagination [meta]="meta()" />
+</main>

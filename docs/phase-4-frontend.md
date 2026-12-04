@@ -331,7 +331,7 @@ Cột "Người" theo requirements mục 1.4 và mục 8.3. Cột "API" là rout
 
 | Route | Từ HTML | API | Ghi chú |
 | --- | --- | --- | --- |
-| `/admin/posts` | `admin/posts.html` | `GET /admin/posts`, `DELETE /admin/posts/:id` | **Màn mẫu danh sách admin** (A2). Tab trạng thái, lọc ngôn ngữ, danh mục, ô tìm (debounce 300ms), tất cả ghi lên query string. Xóa qua `confirm-dialog` có `action`, xong toast và tải lại trang hiện tại (trang trống thì lùi một trang) |
+| `/admin/posts` | `admin/posts.html` | `GET /admin/posts`, `GET /admin/posts/counts`, `DELETE /admin/posts/:id` | **Màn mẫu danh sách admin** (A2). Tab trạng thái có số đếm từ `/admin/posts/counts` (gửi bộ lọc trừ `status`, `page`; tải lại khi đổi bộ lọc và sau khi xóa), lọc ngôn ngữ, danh mục, ô tìm (debounce 300ms), tất cả ghi lên query string. Xóa qua `confirm-dialog` có `action`, xong toast và tải lại trang hiện tại (trang trống thì lùi một trang) |
 | `/admin/posts/new` | `admin/post-create.html` | `POST /uploads/images`, `POST /admin/posts`, `POST /admin/posts/:id/translations` | Luồng "Lưu" theo phase-3-backend.md mục 4.5: tạo bài + bản gốc trước; lỗi thì đánh dấu tab bản gốc. Thành công thì lưu từng bản dịch, rồi chuyển màn sửa bài; bản dịch lỗi thì báo "Đã lưu bài, N bản dịch chưa lưu được" và giữ nội dung đã nhập. Ô "Bản dịch" chỉ có ngôn ngữ đang hoạt động khác ngôn ngữ gốc. Xem trước desktop/mobile như phase 2 |
 | `/admin/posts/:id/edit` | `admin/post-edit.html` | `GET`, `PATCH /admin/posts/:id`, `POST`, `PATCH`, `DELETE /admin/posts/:id/translations/:code` | Phần dùng chung lưu riêng với từng tab. Tab chưa có bản dịch: "Thêm bản dịch" điền sẵn nội dung bản gốc. Không có nút xóa ở tab bản gốc. Sửa tiêu đề thì slug đổi: cập nhật slug chỉ đọc từ response. 403 → màn 403, 404 → màn 404. Rời màn khi còn thay đổi chưa lưu thì hỏi lại (`canDeactivate`) |
 
@@ -482,7 +482,7 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | # | Việc | Chờ | Ghi chú |
 | --- | --- | --- | --- |
 | A1 (**đã xong**: PR #75, #76, #77 merge 01/12) | Khung Angular: project `frontend/`, ESLint, Prettier, proxy, SCSS chép từ phase 2, file dịch, mọi phần ở mục 3.1-3.4, 3.6, 3.7, 3.9 (interceptor, `AuthService`, guard, `LanguageService`, layout, component dùng chung trừ toast, theme, editor), màn 404, 403, script `i18n:check`, `frontend/README.md`. **Màn mẫu form**: đăng nhập `/login` (UC02) + đăng xuất (UC04) | | **Merge sớm** (mục tiêu 02/12). Màn đăng nhập có đủ: validate, lỗi server, 429, loading, `returnUrl`. Có unit test của mục 6.1 |
-| A2 | **Màn mẫu danh sách admin**: `/admin/posts` (UC13 danh sách, lọc, xóa) | A1 | **Merge sớm** vì B2, B3, B4 copy theo. Có đủ: bảng, lọc trên query string, phân trang, skeleton, rỗng, `confirm-dialog` có `action`, toast |
+| A2 (**đã xong**) | **Màn mẫu danh sách admin**: `/admin/posts` (UC13 danh sách, lọc, xóa) | A1 | **Merge sớm** vì B2, B3, B4 copy theo. Có đủ: bảng, lọc trên query string, phân trang, skeleton, rỗng, `confirm-dialog` có `action`, toast |
 | A3 | Chi tiết bài `/posts/:slug` (UC06): nội dung, bài liên quan, dòng ngôn ngữ, đổi slug khi đổi ngôn ngữ; chỗ đặt khối bình luận | A1 | Mở đường cho B5, C4 |
 | A4 | Component `rich-text-editor` (mục 3.8) + upload ảnh | A1 | **Merge sớm** vì A5, B6 cần. Đặt một màn thử tạm trong PR để review, xóa trước khi merge |
 | A5 | `/admin/posts/new`, `/admin/posts/:id/edit` (UC13): `thumb-upload`, ô chọn nhiều bản dịch, tab ngôn ngữ, xem trước, luồng lưu nhiều bước | A4 | Phần lớn nhất của phase. Có thể tách 2 PR: tạo bài, rồi sửa bài và bản dịch |
@@ -495,7 +495,7 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | # | Việc | Chờ | Ghi chú |
 | --- | --- | --- | --- |
 | B0 | B6 backend của phase 3 (trang tĩnh UC11, UC18) | | Việc còn lại của phase 3, làm trước |
-| B1 | Hồ sơ cá nhân `/profile` (UC12) | A1 | Copy cách làm của màn đăng nhập (A1). Đổi avatar, tên thì header đổi theo |
+| B1 (**đã xong**) | Hồ sơ cá nhân `/profile` (UC12) | A1 | Copy cách làm của màn đăng nhập (A1). Đổi avatar, tên thì header đổi theo |
 | B2 | Ngôn ngữ `/admin/languages` (UC16) | A2 | Copy màn mẫu `/admin/posts`. Modal thêm/sửa dùng `NgbModal` |
 | B3 | Danh mục `/admin/categories` (UC15) | A2 | Cột và ô tên theo danh sách ngôn ngữ đang hoạt động |
 | B4 | Người dùng `/admin/users` (UC14) | A2 | |

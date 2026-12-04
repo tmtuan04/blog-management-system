@@ -16,6 +16,9 @@ export class AdminPostTranslationStatusDto {
 
   @ApiProperty({ enum: POST_STATUSES })
   status!: PostStatus;
+
+  /** Slug của bản dịch, cho link "Xem trên blog" (`/posts/:slug` ở đúng ngôn ngữ đó) */
+  slug!: string;
 }
 
 /** Một dòng của GET /admin/posts */
@@ -31,6 +34,15 @@ export class AdminPostListItemDto {
   translations!: AdminPostTranslationStatusDto[];
   /** Lớn nhất giữa bài và các bản dịch */
   updatedAt!: Date;
+}
+
+/** GET /admin/posts/counts: số bài theo trạng thái bản gốc */
+export class AdminPostCountsDto {
+  /** Tổng số bài, bằng tổng ba trạng thái */
+  all!: number;
+  draft!: number;
+  published!: number;
+  archived!: number;
 }
 
 /** Một bản dịch trong GET /admin/posts/:id */
