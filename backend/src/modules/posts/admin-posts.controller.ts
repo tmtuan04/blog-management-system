@@ -20,8 +20,12 @@ import { ResponseMessage } from '../../common/decorators/response-message.decora
 import { Roles } from '../../common/decorators/roles.decorator';
 import type { AuthUser } from '../../common/types/request-context';
 import { AdminPostsService } from './admin-posts.service';
-import { AdminPostQueryDto } from './dto/admin-post-query.dto';
 import {
+  AdminPostCountsQueryDto,
+  AdminPostQueryDto,
+} from './dto/admin-post-query.dto';
+import {
+  AdminPostCountsDto,
   AdminPostDetailDto,
   AdminPostListItemDto,
 } from './dto/admin-post-response.dto';
@@ -49,6 +53,23 @@ export class AdminPostsController {
   @ResponseMessage('Lấy danh sách bài viết thành công')
   list(@CurrentUser() user: AuthUser, @Query() query: AdminPostQueryDto) {
     return this.adminPostsService.list(user.id, query);
+  }
+
+  // Khai báo trước GET :id, nếu không `counts` bị hiểu là `:id` và ParseIntPipe trả 400
+  @Get('counts')
+  @ApiOperation({
+    summary: 'UC13 - Số bài theo trạng thái',
+    description:
+      'Số bài của tôi theo trạng thái bản gốc, cho số đếm trên tab của màn danh sách. Cùng bộ lọc với `GET /admin/posts` trừ `status` và phân trang.',
+  })
+  @ApiDataResponse(AdminPostCountsDto)
+  @ApiErrorResponses(400, 401, 403)
+  @ResponseMessage('Lấy số bài viết theo trạng thái thành công')
+  counts(
+    @CurrentUser() user: AuthUser,
+    @Query() query: AdminPostCountsQueryDto,
+  ): Promise<AdminPostCountsDto> {
+    return this.adminPostsService.counts(user.id, query);
   }
 
   @Post()

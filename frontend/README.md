@@ -42,7 +42,7 @@ npm start          # http://localhost:4200, /api và /uploads chuyển sang loca
 
 | Thứ | Cách dùng |
 | --- | --- |
-| Gọi API | Service viết `http.get<ApiResponse<T>>('/posts')` rồi `.pipe(unwrap())` hoặc `unwrapPage()` (`core/api`). Interceptor tự thêm `/api/v1`, token, `Accept-Language`, đổi lỗi thành `ApiError` |
+| Gọi API | Service viết `http.get<ApiResponse<T>>('/posts')` rồi `.pipe(unwrap())` hoặc `unwrapPage()` (`core/api`). Query string: `{ params: toParams(query) }` (`core/api`), tự bỏ giá trị `undefined`, `null`, `''`. Interceptor tự thêm `/api/v1`, token, `Accept-Language`, đổi lỗi thành `ApiError` |
 | Câu lỗi theo mã | `errorKey(err.code)` → `error.<code>` (`core/i18n/error-key.ts`) |
 | Phiên đăng nhập | `AuthService`: `user`, `isLoggedIn`, `role`, `canWrite`, `isSuperAdmin`, `login()`, `logout()`, `updateUser()` |
 | Guard | `authGuard`, `guestGuard`, `roleGuard` + `data: { roles: ['super_admin'] }` (`core/auth`) |
@@ -72,6 +72,18 @@ npm start          # http://localhost:4200, /api và /uploads chuyển sang loca
 | `<app-language-switcher />` | Bộ chọn ngôn ngữ trên header (khung; C4 làm hành vi) |
 | `uploadUrl` | `uploads/images/a.webp` → `/uploads/images/a.webp`; giữ nguyên URL đầy đủ |
 | `localDate` | Ngày theo ngôn ngữ đang chọn: `{{ post.publishedAt \| localDate }}`, `\| localDate: 'datetime'` |
+
+### Màn danh sách admin
+
+Màn mẫu danh sách: [features/admin/posts/](src/app/features/admin/posts/) (`/admin/posts`, UC13). Màn danh sách admin khác (B2, B3, B4) copy theo cách làm ở đó:
+
+| Thứ | Cách làm trong màn mẫu |
+| --- | --- |
+| Bộ lọc, trang trên URL | Query string là nguồn duy nhất: `queryFromParams(params)` (`admin-posts.query.ts`, bỏ giá trị sai) rồi `switchMap` gọi API; thao tác chỉ `router.navigate([], { queryParams, queryParamsHandling: 'merge' })`, đổi bộ lọc thì `page: null` |
+| Ô tìm | `Subject` + `debounceTime(300)`, Enter áp dụng ngay; ô theo URL khi Back bằng `linkedSignal` |
+| Trạng thái | Skeleton `placeholder-glow` khi tải; rỗng thật và "lọc không ra" là hai `app-empty-state` khác nhau; lỗi 5xx không hiện cả hai (toast do interceptor) |
+| Xóa | `ConfirmService.open({ ..., action })`, xong thì `toast.success()` và `reload$.next()` tải lại trang hiện tại; trang trống thì lùi một trang (`isPastLastPage`) |
+| Test | Unit `admin-posts-page.component.spec.ts` (`RouterTestingHarness` + `HttpTestingController`), e2e `e2e/admin-posts.e2e.ts` |
 
 ### Form (`shared/forms`)
 

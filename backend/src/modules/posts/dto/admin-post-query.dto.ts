@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsIn,
@@ -45,3 +45,10 @@ export class AdminPostQueryDto extends PaginationQueryDto {
   @MaxLength(100, { message: 'Từ khóa tối đa 100 ký tự.' })
   q?: string;
 }
+
+/** GET /admin/posts/counts: cùng bộ lọc với danh sách, trừ `status` và phân trang */
+export class AdminPostCountsQueryDto extends PickType(AdminPostQueryDto, [
+  'language',
+  'categoryId',
+  'q',
+] as const) {}
