@@ -22,6 +22,7 @@ const SCREENS: { name: string; path: string; as?: Role; ready?: string }[] = [
     path: '/login?sessionError=TOKEN_EXPIRED',
     ready: '.alert-inline',
   },
+  { name: 'profile', path: '/profile', as: 'blog_owner', ready: '.profile' },
   { name: '404', path: '/khong-co-trang-nay', ready: '.not-found' },
   { name: '403', path: '/403', ready: '.not-found' },
 ];

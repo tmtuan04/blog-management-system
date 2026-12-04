@@ -33,6 +33,15 @@ export const routes: Routes = [
         data: { code: 403 },
         title: 'error.forbidden_title',
       },
+      {
+        path: 'profile',
+        title: 'profile.title',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/profile/profile-page.component').then(
+            (m) => m.ProfilePageComponent,
+          ),
+      },
     ],
   },
 
