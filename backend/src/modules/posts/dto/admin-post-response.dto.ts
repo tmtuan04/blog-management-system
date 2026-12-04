@@ -16,6 +16,9 @@ export class AdminPostTranslationStatusDto {
 
   @ApiProperty({ enum: POST_STATUSES })
   status!: PostStatus;
+
+  /** Slug của bản dịch, cho link "Xem trên blog" (`/posts/:slug` ở đúng ngôn ngữ đó) */
+  slug!: string;
 }
 
 /** Một dòng của GET /admin/posts */

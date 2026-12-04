@@ -543,6 +543,7 @@ export class AdminPostsService {
       translations: translations.map((translation) => ({
         code: translation.language?.code ?? '',
         status: translation.status,
+        slug: translation.slug,
       })),
       updatedAt: new Date(updatedAt),
     };

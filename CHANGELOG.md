@@ -394,6 +394,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Changed
 
+- `GET /api/v1/admin/posts` (UC13, việc A2 phase 4): mỗi phần tử `translations[]` thêm `slug` của bản dịch, cho mục "Xem trên blog" của màn `/admin/posts` (`GET /posts/:slug` tìm slug theo `Accept-Language`, nên cần slug của đúng bản dịch ở ngôn ngữ đang chọn). Không đổi field cũ. Docs: `phase-3-backend.md` mục 4.5.
 - Phase 4 doc mục 8.3: B1 (hồ sơ cá nhân `/profile`, UC12) chuyển sang đã xong.
 - Câu `validation.full_name` sửa cho khớp backend (`@FullNameField`: 2-150 ký tự): "Họ tên cần từ 2 đến 150 ký tự." / "Full name must be between 2 and 150 characters." (trước ghi "tối đa 100 ký tự"), ở cả `html/i18n/`, `frontend/public/i18n/`, `html/public/profile.html`, `html/public/register.html`.
 - Câu `profile.oauth_no_password` nhắc cả Google lẫn GitHub ("Tài khoản của bạn được tạo bằng Google hoặc GitHub và chưa có mật khẩu...", trước chỉ nhắc Github), ở `html/i18n/` và `frontend/public/i18n/`. `html/public/profile.html`: icon của thông báo này đổi `bi-github` → `bi-key`.

@@ -284,6 +284,14 @@ describe('Admin Posts (e2e)', () => {
         .expect(200);
       expect(drafts.body.data).toHaveLength(1);
       expect(drafts.body.data[0].id).toBe(mineDraft.body.data.id);
+      // Slug từng bản dịch, cho link "Xem trên blog"
+      expect(drafts.body.data[0].translations).toEqual([
+        {
+          code: 'vi',
+          status: 'draft',
+          slug: mineDraft.body.data.translations[0].slug,
+        },
+      ]);
 
       const search = await request(server())
         .get(api())

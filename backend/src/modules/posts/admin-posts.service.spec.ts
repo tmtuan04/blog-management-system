@@ -229,8 +229,8 @@ describe('AdminPostsService', () => {
         languageCode: 'vi',
         category: { id: 5, name: 'Du lịch' },
         translations: [
-          { code: 'vi', status: 'published' },
-          { code: 'en', status: 'draft' },
+          { code: 'vi', status: 'published', slug: 'bai-viet-tieng-viet' },
+          { code: 'en', status: 'draft', slug: 'english-post' },
         ],
       });
       expect(result.items[0].updatedAt).toEqual(later);
