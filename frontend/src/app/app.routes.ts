@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
+import { roleGuard } from './core/auth/role.guard';
 import { ErrorPageComponent } from './features/errors/error-page.component';
 import { AdminLayoutComponent } from './layouts/admin-layout/admin-layout.component';
 import { AuthLayoutComponent } from './layouts/auth-layout/auth-layout.component';
@@ -68,7 +69,13 @@ export const routes: Routes = [
         component: AdminLayoutComponent,
         children: [
           { path: '', pathMatch: 'full', redirectTo: 'posts' },
-          // 'posts' (A2), 'users' (B4), 'categories' (B3), 'languages' (B2), 'pages', 'pages/:key/edit' (B6)
+          {
+            path: 'posts',
+            canActivate: [roleGuard],
+            data: { roles: ['blog_owner'] },
+            loadChildren: () => import('./features/admin/posts/posts.routes'),
+          },
+          // 'users' (B4), 'categories' (B3), 'languages' (B2), 'pages', 'pages/:key/edit' (B6)
         ],
       },
     ],
