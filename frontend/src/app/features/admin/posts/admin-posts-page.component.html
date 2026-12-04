@@ -6,4 +6,150 @@
       <span>{{ 'post.write' | translate }}</span>
     </a>
   </div>
+
+  <!-- Bước 4: tab trạng thái (post-status-tabs), bộ lọc (post-filter) -->
+
+  @if (loading()) {
+    <p class="visually-hidden" role="status">
+      {{ 'common.loading' | translate }}
+    </p>
+  }
+
+  @if (loading() || items().length) {
+    <table class="table table-hover align-middle post-table">
+      <thead>
+        <tr>
+          <th scope="col">
+            <span class="visually-hidden">{{
+              'admin.posts.col_thumbnail' | translate
+            }}</span>
+          </th>
+          <th scope="col">{{ 'admin.posts.col_post' | translate }}</th>
+          <th scope="col">{{ 'admin.posts.col_translations' | translate }}</th>
+          <th scope="col" class="d-none d-md-table-cell">
+            {{ 'admin.posts.col_updated' | translate }}
+          </th>
+          <th scope="col">
+            <span class="visually-hidden">{{
+              'common.actions' | translate
+            }}</span>
+          </th>
+        </tr>
+      </thead>
+      @if (loading()) {
+        <tbody class="placeholder-glow" aria-hidden="true">
+          @for (row of skeletonRows; track row) {
+            <tr>
+              <td class="post-table__thumb">
+                <span class="post-table__image placeholder"></span>
+              </td>
+              <td class="post-table__main">
+                <span
+                  class="placeholder col-10 post-table__skeleton-title"
+                ></span>
+                <span class="placeholder placeholder-sm col-6"></span>
+              </td>
+              <td class="post-table__translations">
+                <span class="placeholder col-8"></span>
+              </td>
+              <td class="d-none d-md-table-cell">
+                <span class="placeholder col-10"></span>
+              </td>
+              <td class="post-table__actions"></td>
+            </tr>
+          }
+        </tbody>
+      } @else {
+        <tbody>
+          @for (post of items(); track post.id) {
+            <tr>
+              <td class="post-table__thumb">
+                @if (post.thumbnail) {
+                  <img
+                    class="post-table__image"
+                    [src]="post.thumbnail | uploadUrl"
+                    alt=""
+                    loading="lazy"
+                  />
+                } @else {
+                  <span class="post-table__no-image" aria-hidden="true"
+                    ><i class="bi bi-image"></i
+                  ></span>
+                }
+              </td>
+              <td class="post-table__main">
+                <a
+                  class="post-table__title"
+                  [routerLink]="['/admin/posts', post.id, 'edit']"
+                  >{{ post.title }}</a
+                >
+                <div class="post-table__meta text-meta">
+                  <span>{{
+                    'admin.posts.original_language' | translate
+                  }}</span>: {{ languageName(post.languageCode) }} ·
+                  {{ post.category.name
+                  }}<span class="d-md-none">
+                    · {{ post.updatedAt | localDate }}</span
+                  >
+                </div>
+              </td>
+              <td class="post-table__translations">
+                <div class="post-table__badges">
+                  @for (t of post.translations; track t.code) {
+                    <span class="status-badge" [class]="statusBadge(t.status)"
+                      ><span class="status-badge__code">{{
+                        t.code | uppercase
+                      }}</span>
+                      <span>{{
+                        'post.status.' + t.status | translate
+                      }}</span></span
+                    >
+                  }
+                </div>
+              </td>
+              <td class="post-table__updated text-meta d-none d-md-table-cell">
+                <time [attr.datetime]="post.updatedAt">{{
+                  post.updatedAt | localDate
+                }}</time>
+              </td>
+              <td class="post-table__actions">
+                <div class="dropdown" ngbDropdown placement="bottom-end">
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    ngbDropdownToggle
+                    [attr.aria-label]="'common.actions' | translate"
+                  >
+                    <i class="bi bi-three-dots" aria-hidden="true"></i>
+                  </button>
+                  <div class="dropdown-menu dropdown-menu-end" ngbDropdownMenu>
+                    <a
+                      ngbDropdownItem
+                      [routerLink]="['/admin/posts', post.id, 'edit']"
+                    >
+                      <i class="bi bi-pencil" aria-hidden="true"></i>
+                      <span>{{ 'common.edit' | translate }}</span>
+                    </a>
+                    <!-- Bước 5: nút Xóa (confirm-dialog) -->
+                  </div>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      }
+    </table>
+  } @else if (!failed()) {
+    <app-empty-state
+      icon="bi-journal-text"
+      title="admin.posts.empty_title"
+      text="admin.posts.empty_text"
+    >
+      <a class="btn btn-primary" routerLink="/admin/posts/new">{{
+        'admin.posts.write_first' | translate
+      }}</a>
+    </app-empty-state>
+  }
+
+  <app-pagination [meta]="meta()" />
 </main>
