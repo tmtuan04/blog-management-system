@@ -24,7 +24,9 @@
     "db:seed": "sequelize-cli db:seed:all",
     "db:seed:undo": "sequelize-cli db:seed:undo:all",
     "db:test:migrate": "sequelize-cli db:migrate --env test",
-    "db:seed:perf": "node scripts/seed-perf-c3.js"
+    "db:seed:perf": "node scripts/seed-perf-c3.js",
+    "perf:measure": "node scripts/measure-perf-c3.js",
+    "perf:cache": "node scripts/test-cache-c3.js"
   },
   "dependencies": {
     "@nest-lab/throttler-storage-redis": "^1.2.0",

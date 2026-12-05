@@ -1,41 +1,51 @@
-"use strict";
+/**
+ * C3 (Phase 3): kiểm tra cache invalidation (docs/phase-3-backend.md mục 9, "Sửa bài, danh mục thì
+ * lần gọi danh sách tiếp theo thấy dữ liệu mới").
+ * Kịch bản: làm nóng cache danh sách, sửa bài id=10000 (owner id=2) rồi danh mục id=1 (admin id=1),
+ * kiểm tra key cache đã bị xóa và dữ liệu trả về là dữ liệu mới, cuối cùng trả lại dữ liệu gốc.
+ *
+ * Cần: server đang chạy, đã chạy npm run db:seed rồi npm run db:seed:perf.
+ * Kết quả: file backend/reports/c3-cache-invalidation.json.
+ */
+'use strict';
 
-require("dotenv").config({ quiet: true });
+const assert = require('node:assert/strict');
+const {
+  TARGET_POSTS,
+  BASE_URL,
+  assertSafeEnv,
+  connectDb,
+  connectRedis,
+  writeReport,
+  countPosts,
+  loginAs,
+} = require('./c3-env');
 
-const mysql = require("mysql2/promise");
-const { execFileSync } = require("node:child_process");
-const fs = require("node:fs");
-const assert = require("node:assert/strict");
+const LIST_KEY = 'cache:posts:list:vi:1:10';
+const CATEGORY_POSTS_KEY = 'cache:posts:category:vi:1:1:10';
+const CATEGORY_LIST_KEY = 'cache:categories:list:vi';
+const KEYS = [LIST_KEY, CATEGORY_POSTS_KEY, CATEGORY_LIST_KEY];
 
-const BASE = "http://localhost:3001/api/v1";
-const DATABASE = "blog_c3_20261130";
-const REPORT = "D:/Downloads/blog-api-reports/c3-cache-invalidation.json";
+const redis = connectRedis();
 
-const LIST_KEY = "cache:posts:list:vi:1:10";
-const CATEGORY_POSTS_KEY = "cache:posts:category:vi:1:1:10";
-const CATEGORY_LIST_KEY = "cache:categories:list:vi";
-
-function redis(...args) {
-  return execFileSync(
-    "docker",
-    ["exec", "blog-redis", "redis-cli", "-n", "2", ...args],
-    { encoding: "utf8" },
-  ).trim();
+async function ttl(key) {
+  return redis.ttl(key);
 }
 
-function ttl(key) {
-  return Number(redis("TTL", key));
+async function readTtls() {
+  const values = await Promise.all(KEYS.map((key) => ttl(key)));
+  return Object.fromEntries(KEYS.map((key, i) => [key, values[i]]));
 }
 
-async function api(route, method = "GET", token, body) {
+async function api(route, method = 'GET', token, body) {
   const headers = {
-    "Accept-Language": "vi",
-    "Content-Type": "application/json",
+    'Accept-Language': 'vi',
+    'Content-Type': 'application/json',
   };
 
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await fetch(`${BASE}${route}`, {
+  const response = await fetch(`${BASE_URL}${route}`, {
     method,
     headers,
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
@@ -50,68 +60,48 @@ async function api(route, method = "GET", token, body) {
   return result.data;
 }
 
-async function login(email) {
-  const result = await api("/auth/login", "POST", null, {
-    email,
-    password: process.env.C3_SEED_PASSWORD || "Password123",
-  });
-
-  assert.ok(result.accessToken, "Missing access token");
-  return result.accessToken;
-}
-
 async function warmCache() {
-  await api("/posts?page=1&limit=10");
-  await api("/categories/lap-trinh/posts?page=1&limit=10");
-  await api("/categories");
+  await api('/posts?page=1&limit=10');
+  await api('/categories/lap-trinh/posts?page=1&limit=10');
+  await api('/categories');
 
-  const keys = [LIST_KEY, CATEGORY_POSTS_KEY, CATEGORY_LIST_KEY];
+  const result = await readTtls();
 
-  const result = Object.fromEntries(keys.map((key) => [key, ttl(key)]));
-
-  for (const key of keys) {
-    assert.ok(result[key] > 0, `Cache missing: ${key}`);
+  for (const key of KEYS) {
+    assert.ok(result[key] > 0, `Chưa có cache: ${key}`);
   }
 
   return result;
 }
 
-function checkInvalidation() {
-  const keys = [LIST_KEY, CATEGORY_POSTS_KEY, CATEGORY_LIST_KEY];
+async function checkInvalidation() {
+  const result = await readTtls();
 
-  const result = Object.fromEntries(keys.map((key) => [key, ttl(key)]));
-
-  for (const key of keys) {
-    assert.equal(result[key], -2, `Cache not deleted: ${key}`);
+  for (const key of KEYS) {
+    assert.equal(result[key], -2, `Cache chưa bị xóa: ${key}`);
   }
 
   return result;
 }
 
 async function main() {
-  assert.equal(process.env.DB_NAME, DATABASE);
-  assert.equal(process.env.REDIS_DB, "2");
+  assertSafeEnv();
 
-  const db = await mysql.createConnection({
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT || 3306),
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: DATABASE,
-  });
+  const db = await connectDb();
 
   const report = {
-    database: DATABASE,
-    redisDb: 2,
+    database: process.env.DB_NAME,
+    redisDb: Number(process.env.REDIS_DB || 0),
     timestamp: new Date().toISOString(),
-    post: { result: "NOT_RUN" },
-    category: { result: "NOT_RUN" },
+    post: { result: 'NOT_RUN' },
+    category: { result: 'NOT_RUN' },
   };
 
   try {
-    const [[count]] = await db.query("SELECT COUNT(*) AS total FROM posts");
-
-    assert.equal(Number(count.total), 10000);
+    assert.ok(
+      (await countPosts(db)) >= TARGET_POSTS,
+      `Cần ít nhất ${TARGET_POSTS} bài. Chạy npm run db:seed:perf trước.`,
+    );
 
     const [[post]] = await db.query(
       `SELECT t.excerpt, t.slug
@@ -122,7 +112,7 @@ async function main() {
        AND l.code = 'vi'`,
     );
 
-    assert.ok(post, "Missing test post");
+    assert.ok(post, 'Không tìm thấy bài id=10000 của owner id=2');
 
     const [categories] = await db.query(
       `SELECT l.code, ct.name, ct.slug
@@ -136,46 +126,42 @@ async function main() {
     );
 
     assert.equal(
-      categories.find((row) => row.code === "vi")?.slug,
-      "lap-trinh",
+      categories.find((row) => row.code === 'vi')?.slug,
+      'lap-trinh',
     );
 
-    const [users] = await db.query(
-      "SELECT id, email FROM users WHERE id IN (1, 2)",
-    );
+    const owner = await loginAs(db, 2);
 
-    const owner = await login(users.find((user) => user.id === 2).email);
-
-    const admin = await login(users.find((user) => user.id === 1).email);
+    const admin = await loginAs(db, 1);
 
     // TEST 01: Post cache invalidation
-    console.log("\nTEST 01: POST CACHE INVALIDATION");
+    console.log('\nTEST 01: POST CACHE INVALIDATION');
 
-    const postRoute = "/admin/posts/10000/translations/vi";
-    const marker = "C3 cache invalidation test";
+    const postRoute = '/admin/posts/10000/translations/vi';
+    const marker = 'C3 cache invalidation test';
 
     try {
       report.post.before = await warmCache();
 
-      await api(postRoute, "PATCH", owner, {
+      await api(postRoute, 'PATCH', owner, {
         excerpt: marker,
       });
 
-      report.post.after = checkInvalidation();
+      report.post.after = await checkInvalidation();
 
-      const posts = await api("/posts?page=1&limit=10");
+      const posts = await api('/posts?page=1&limit=10');
 
       const updated = posts.find((item) => item.slug === post.slug);
 
       assert.equal(updated?.excerpt, marker);
 
       report.post.freshData = true;
-      report.post.result = "PASS";
+      report.post.result = 'PASS';
 
-      console.log("POST CACHE: PASS");
+      console.log('POST CACHE: PASS');
     } finally {
-      await api(postRoute, "PATCH", owner, {
-        excerpt: post.excerpt ?? "",
+      await api(postRoute, 'PATCH', owner, {
+        excerpt: post.excerpt ?? '',
       });
 
       const [[restored]] = await db.query(
@@ -186,41 +172,41 @@ async function main() {
       );
 
       report.post.restored = restored.excerpt === post.excerpt;
-      assert.ok(report.post.restored, "Post restore failed");
+      assert.ok(report.post.restored, 'Không trả lại được excerpt gốc của bài');
 
-      console.log("Original excerpt restored");
+      console.log('Original excerpt restored');
     }
 
     // TEST 02: Category cache invalidation
-    console.log("\nTEST 02: CATEGORY CACHE INVALIDATION");
+    console.log('\nTEST 02: CATEGORY CACHE INVALIDATION');
 
-    const categoryRoute = "/admin/categories/1";
-    const newName = "Lap trinh C3 Cache Test";
+    const categoryRoute = '/admin/categories/1';
+    const newName = 'Lap trinh C3 Cache Test';
 
     try {
       report.category.before = await warmCache();
 
-      await api(categoryRoute, "PATCH", admin, {
+      await api(categoryRoute, 'PATCH', admin, {
         names: {
           ...originalNames,
           vi: newName,
         },
       });
 
-      report.category.after = checkInvalidation();
+      report.category.after = await checkInvalidation();
 
-      const posts = await api("/posts?page=1&limit=10");
+      const posts = await api('/posts?page=1&limit=10');
 
       const updated = posts.find((item) => item.slug === post.slug);
 
       assert.equal(updated?.category?.name, newName);
 
       report.category.freshData = true;
-      report.category.result = "PASS";
+      report.category.result = 'PASS';
 
-      console.log("CATEGORY CACHE: PASS");
+      console.log('CATEGORY CACHE: PASS');
     } finally {
-      await api(categoryRoute, "PATCH", admin, {
+      await api(categoryRoute, 'PATCH', admin, {
         names: originalNames,
       });
 
@@ -242,24 +228,29 @@ async function main() {
           ),
         );
 
-      assert.ok(report.category.restored, "Category restore failed");
+      assert.ok(
+        report.category.restored,
+        'Không trả lại được tên gốc của danh mục',
+      );
 
-      console.log("Original category restored");
+      console.log('Original category restored');
     }
   } catch (error) {
     report.error = error.message;
     process.exitCode = 1;
-    console.error("FAIL:", error.message);
+    console.error('FAIL:', error.message);
   } finally {
     await db.end();
+    redis.disconnect();
 
-    fs.writeFileSync(REPORT, JSON.stringify(report, null, 2), "utf8");
-
-    console.log("\nReport:", REPORT);
+    console.log(
+      '\nĐã lưu báo cáo:',
+      writeReport('c3-cache-invalidation.json', report),
+    );
   }
 }
 
 main().catch((error) => {
-  console.error("ERROR:", error.message);
+  console.error('ERROR:', error.message);
   process.exitCode = 1;
 });
