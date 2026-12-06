@@ -13,6 +13,7 @@ import { isApiError } from '../../core/api';
 import { PageTitle } from '../../core/i18n/page-title.service';
 import { AvatarComponent } from '../../shared/components/avatar/avatar.component';
 import { LocalDatePipe } from '../../shared/pipes/local-date.pipe';
+import { UploadUrlPipe } from '../../shared/pipes/upload-url.pipe';
 import { ErrorPageComponent } from '../errors/error-page.component';
 import { PostDetail } from './post-detail.models';
 import { PostsService } from './posts.service';
@@ -43,6 +44,7 @@ export type PostDetailState =
     AvatarComponent,
     ErrorPageComponent,
     LocalDatePipe,
+    UploadUrlPipe,
   ],
   templateUrl: './post-detail-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

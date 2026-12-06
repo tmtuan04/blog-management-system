@@ -161,6 +161,95 @@ describe('PostDetailPageComponent', () => {
       expect(el('.post-detail__subtitle')).toBeNull();
       expect(el('.post-detail__category')).toBeNull();
       expect(el('.post-detail__sep')).toBeNull();
+      expect(el('.post-detail__tags')).toBeNull();
+    });
+  });
+
+  describe('ảnh bìa, nội dung, chip danh mục', () => {
+    async function openPost(overrides: Partial<PostDetail>): Promise<void> {
+      await open('huong-dan-angular');
+      respond(
+        'huong-dan-angular',
+        apiOk({ ...post('huong-dan-angular'), ...overrides }),
+      );
+    }
+
+    it('ảnh bìa: đường dẫn uploads/ thành /uploads/, alt rỗng', async () => {
+      await openPost({ thumbnail: 'uploads/images/abc.webp' });
+
+      const img = el('.post-detail__cover img');
+      expect(img?.getAttribute('src')).toBe('/uploads/images/abc.webp');
+      expect(img?.getAttribute('alt')).toBe('');
+    });
+
+    it('không có ảnh bìa: ẩn cả khối figure', async () => {
+      await openPost({ thumbnail: null });
+
+      expect(el('.post-detail__cover')).toBeNull();
+    });
+
+    it('nội dung: giữ mọi thẻ backend cho phép (phase 3 mục 3.7, common/utils/html-sanitize.ts)', async () => {
+      const allowed = [
+        '<h2>H2</h2>',
+        '<h3>H3</h3>',
+        '<p><strong>đậm</strong> <b>b</b> <em>nghiêng</em> <i>i</i> <u>gạch</u><br>xuống dòng</p>',
+        '<figure><img src="/uploads/images/y.webp" alt=""><figcaption>chú thích</figcaption></figure>',
+        '<ul><li>một</li></ul>',
+        '<ol><li>hai</li></ol>',
+        '<blockquote>trích dẫn</blockquote>',
+        '<p><a href="https://angular.dev">link</a></p>',
+        '<p><img src="/uploads/images/x.webp" alt="ảnh"></p>',
+        '<pre><code>ng serve</code></pre>',
+      ].join('');
+      await openPost({ content: allowed });
+
+      const content = el('.post-detail__content.prose');
+      for (const tag of [
+        'h2',
+        'h3',
+        'strong',
+        'b',
+        'em',
+        'i',
+        'u',
+        'figure > figcaption',
+        'br',
+        'ul > li',
+        'ol > li',
+        'blockquote',
+        'pre > code',
+      ]) {
+        expect(content?.querySelector(tag), tag).not.toBeNull();
+      }
+      expect(content?.querySelector('a')?.getAttribute('href')).toBe(
+        'https://angular.dev',
+      );
+      expect(content?.querySelector('p > img')?.getAttribute('src')).toBe(
+        '/uploads/images/x.webp',
+      );
+    });
+
+    it('nội dung: Angular lọc thêm script, thuộc tính on*, link javascript:', async () => {
+      await openPost({
+        content:
+          '<p onclick="alert(1)">a</p><script>alert(2)</script><a href="javascript:alert(3)">b</a>',
+      });
+
+      const content = el('.post-detail__content');
+      expect(content?.querySelector('script')).toBeNull();
+      expect(content?.querySelector('p')?.hasAttribute('onclick')).toBe(false);
+      // Angular không bỏ link mà thêm tiền tố `unsafe:`: trình duyệt không chạy được
+      expect(content?.querySelector('a')?.getAttribute('href')).toBe(
+        'unsafe:javascript:alert(3)',
+      );
+    });
+
+    it('chip danh mục: link tới /categories/:slug', async () => {
+      await openPost({});
+
+      const chip = el('.post-detail__tags .category-chip');
+      expect(chip?.textContent?.trim()).toBe('Lập trình');
+      expect(chip?.getAttribute('href')).toBe('/categories/lap-trinh');
     });
   });
 

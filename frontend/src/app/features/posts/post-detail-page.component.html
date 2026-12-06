@@ -102,6 +102,34 @@
               </div>
               <!-- /component: post-actions -->
             </header>
+
+            @if (post.thumbnail | uploadUrl; as cover) {
+              <figure class="post-detail__cover">
+                <img [src]="cover" alt="" />
+              </figure>
+            }
+
+            <!-- component: post-content (HTML từ editor, đã lọc ở backend; Angular lọc thêm một lớp, mục 3.8) -->
+            <div
+              class="post-detail__content prose"
+              [innerHTML]="post.content"
+            ></div>
+            <!-- /component: post-content -->
+
+            @if (post.category; as category) {
+              <!-- component: post-tags -->
+              <nav
+                class="post-detail__tags category-chips category-chips--wrap"
+                [attr.aria-label]="'post.categories' | translate"
+              >
+                <a
+                  class="category-chip"
+                  [routerLink]="['/categories', category.slug]"
+                  >{{ category.name }}</a
+                >
+              </nav>
+              <!-- /component: post-tags -->
+            }
           </article>
           <!-- /component: post-detail -->
         }
