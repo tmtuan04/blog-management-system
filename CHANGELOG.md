@@ -420,6 +420,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Changed
 
+- Phase 4 doc mục 8.3: B0 (trang tĩnh backend UC11, UC18, PR #72) và C0 (kiểm tra tổng backend, PR #81) chuyển sang đã xong, khớp với bảng phase 3 (B6, C3 đã xong); A2 ghi thêm số PR #80.
 - Phase 4 doc mục 8.3: A2 (màn mẫu danh sách admin `/admin/posts`, UC13) chuyển sang đã xong. `frontend/README.md` thêm mục "Màn danh sách admin" (cách làm của màn mẫu để B2, B3, B4 copy).
 - `GET /api/v1/admin/posts` (UC13, việc A2 phase 4): mỗi phần tử `translations[]` thêm `slug` của bản dịch, cho mục "Xem trên blog" của màn `/admin/posts` (`GET /posts/:slug` tìm slug theo `Accept-Language`, nên cần slug của đúng bản dịch ở ngôn ngữ đang chọn). Không đổi field cũ. Docs: `phase-3-backend.md` mục 4.5.
 - Phase 4 doc mục 8.3: B1 (hồ sơ cá nhân `/profile`, UC12) chuyển sang đã xong.
