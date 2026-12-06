@@ -34,6 +34,14 @@ export const routes: Routes = [
         data: { code: 403 },
         title: 'error.forbidden_title',
       },
+      // Không khai báo `title`: màn tự đặt tiêu đề bài bằng PageTitle
+      {
+        path: 'posts/:slug',
+        loadComponent: () =>
+          import('./features/posts/post-detail-page.component').then(
+            (m) => m.PostDetailPageComponent,
+          ),
+      },
       {
         path: 'profile',
         title: 'profile.title',
