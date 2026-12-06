@@ -16,9 +16,13 @@ import { UploadService } from '../../infra/upload/upload.service';
 import { CategoryTranslation } from '../categories/models/category-translation.model';
 import { Category } from '../categories/models/category.model';
 import { Language } from '../languages/models/language.model';
-import { AdminPostQueryDto } from './dto/admin-post-query.dto';
+import {
+  AdminPostCountsQueryDto,
+  AdminPostQueryDto,
+} from './dto/admin-post-query.dto';
 import {
   AdminPostCategoryDto,
+  AdminPostCountsDto,
   AdminPostDetailDto,
   AdminPostListItemDto,
   AdminPostTranslationDto,
@@ -33,6 +37,9 @@ import { PostStatus, PostTranslation } from './models/post-translation.model';
 import { Post } from './models/post.model';
 
 const CONTENT_MESSAGE = 'Nhập nội dung bài viết.';
+/** Trạng thái bản gốc của một bài (bản dịch ở ngôn ngữ gốc) */
+const ORIGINAL_STATUS =
+  '(SELECT pt.status FROM post_translations pt WHERE pt.post_id = `Post`.`id` AND pt.language_id = `Post`.`language_id`)';
 const TRANSLATION_EXISTS_MESSAGE = 'Bài viết đã có bản dịch ở ngôn ngữ này.';
 
 /** Giá trị ghi vào post_translations sau khi lọc HTML và sinh slug */
@@ -94,30 +101,11 @@ export class AdminPostsService {
     userId: number,
     query: AdminPostQueryDto,
   ): Promise<Paginated<AdminPostListItemDto>> {
-    const conditions: WhereOptions[] = [{ userId }];
-    if (query.categoryId) {
-      conditions.push({ categoryId: query.categoryId });
-    }
-    // Lọc theo bản dịch bằng EXISTS: include + where sẽ làm sai số đếm và
-    // chỉ trả về một phần bản dịch của mỗi bài
+    const conditions = this.filterConditions(userId, query);
     if (query.status) {
       conditions.push(
         this.translationExists(
           `pt.language_id = \`Post\`.\`language_id\` AND pt.status = ${this.sequelize.escape(query.status)}`,
-        ),
-      );
-    }
-    if (query.language) {
-      conditions.push(
-        this.translationExists(
-          `pt.language_id = (SELECT l.id FROM languages l WHERE l.code = ${this.sequelize.escape(query.language)})`,
-        ),
-      );
-    }
-    if (query.q) {
-      conditions.push(
-        this.translationExists(
-          `pt.title LIKE ${this.sequelize.escape(`%${escapeLike(query.q)}%`)}`,
         ),
       );
     }
@@ -152,6 +140,39 @@ export class AdminPostsService {
       .map((post) => this.toListItem(post));
 
     return paginate(items, count, query);
+  }
+
+  /**
+   * GET /admin/posts/counts: số bài theo trạng thái bản gốc, cho số đếm trên
+   * tab trạng thái của màn danh sách. Cùng bộ lọc với `list()` trừ `status`,
+   * để tab đang chọn khớp với `meta.total` của danh sách.
+   */
+  async counts(
+    userId: number,
+    query: AdminPostCountsQueryDto,
+  ): Promise<AdminPostCountsDto> {
+    const rows = (await this.postModel.findAll({
+      attributes: [
+        [Sequelize.literal(ORIGINAL_STATUS), 'status'],
+        [Sequelize.fn('COUNT', Sequelize.col('Post.id')), 'total'],
+      ],
+      where: { [Op.and]: this.filterConditions(userId, query) },
+      group: ['status'],
+      raw: true,
+    })) as unknown as { status: PostStatus | null; total: number | string }[];
+
+    const counts: AdminPostCountsDto = {
+      all: 0,
+      draft: 0,
+      published: 0,
+      archived: 0,
+    };
+    for (const row of rows) {
+      const total = Number(row.total);
+      counts.all += total;
+      if (row.status) counts[row.status] += total;
+    }
+    return counts;
   }
 
   /**
@@ -450,6 +471,37 @@ export class AdminPostsService {
     ]);
   }
 
+  /**
+   * Điều kiện lọc dùng chung cho `list()` và `counts()`: bài của người dùng,
+   * danh mục, ngôn ngữ có bản dịch, từ khóa trong tiêu đề. Lọc theo bản dịch
+   * bằng EXISTS: include + where sẽ làm sai số đếm và chỉ trả về một phần bản
+   * dịch của mỗi bài.
+   */
+  private filterConditions(
+    userId: number,
+    query: AdminPostCountsQueryDto,
+  ): WhereOptions[] {
+    const conditions: WhereOptions[] = [{ userId }];
+    if (query.categoryId) {
+      conditions.push({ categoryId: query.categoryId });
+    }
+    if (query.language) {
+      conditions.push(
+        this.translationExists(
+          `pt.language_id = (SELECT l.id FROM languages l WHERE l.code = ${this.sequelize.escape(query.language)})`,
+        ),
+      );
+    }
+    if (query.q) {
+      conditions.push(
+        this.translationExists(
+          `pt.title LIKE ${this.sequelize.escape(`%${escapeLike(query.q)}%`)}`,
+        ),
+      );
+    }
+    return conditions;
+  }
+
   private translationExists(condition: string) {
     return Sequelize.literal(
       `EXISTS (SELECT 1 FROM post_translations pt WHERE pt.post_id = \`Post\`.\`id\` AND ${condition})`,
@@ -491,6 +543,7 @@ export class AdminPostsService {
       translations: translations.map((translation) => ({
         code: translation.language?.code ?? '',
         status: translation.status,
+        slug: translation.slug,
       })),
       updatedAt: new Date(updatedAt),
     };

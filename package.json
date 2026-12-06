@@ -1,0 +1,18 @@
+{
+  "name": "blog-management-system",
+  "private": true,
+  "description": "Lệnh chạy nhanh cho cả dự án: docker, backend, frontend",
+  "scripts": {
+    "setup": "npm install && npm --prefix backend install && npm --prefix frontend install",
+    "dev": "npm run docker:up && concurrently -k -n be,fe -c blue,magenta \"npm:dev:be\" \"npm:dev:fe\"",
+    "dev:be": "npm --prefix backend run start:dev",
+    "dev:fe": "npm --prefix frontend start",
+    "docker:up": "docker compose up -d --wait",
+    "docker:down": "docker compose down",
+    "db:migrate": "npm --prefix backend run db:migrate",
+    "db:seed": "npm --prefix backend run db:seed"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}

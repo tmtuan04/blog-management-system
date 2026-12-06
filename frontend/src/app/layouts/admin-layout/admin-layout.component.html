@@ -1,0 +1,131 @@
+<div class="admin-layout">
+  <!-- admin-sidebar: cột cố định từ lg (dưới lg .offcanvas-lg ẩn, xem #sidebarPanel) -->
+  <aside class="admin-sidebar offcanvas-lg offcanvas-start">
+    <div class="offcanvas-body">
+      <ng-container [ngTemplateOutlet]="sidebarBody" />
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <!-- admin-topbar -->
+    <header class="admin-topbar">
+      <button
+        type="button"
+        class="icon-btn d-lg-none"
+        [attr.aria-label]="'common.open_menu' | translate"
+        (click)="openMenu(sidebarPanel)"
+      >
+        <i class="bi bi-list" aria-hidden="true"></i>
+      </button>
+      <a class="brand d-lg-none ms-1" routerLink="/">{{
+        'common.site_name' | translate
+      }}</a>
+
+      <div class="d-flex align-items-center gap-1 ms-auto">
+        <app-language-switcher />
+        <!-- C1 (UC10): <app-theme-toggle /> -->
+        <app-user-menu class="ms-1" variant="admin" />
+      </div>
+    </header>
+
+    <router-outlet />
+  </div>
+</div>
+
+<!-- Nội dung sidebar, dùng chung cho cột cố định và offcanvas mobile.
+     (click)="closeMenu()": bấm mục nào cũng đóng menu mobile (cột cố định thì không làm gì) -->
+<ng-template #sidebarBody>
+  <div class="admin-sidebar__brand d-none d-lg-flex">
+    <a class="brand" routerLink="/">{{ 'common.site_name' | translate }}</a>
+  </div>
+  <nav [attr.aria-label]="'admin.nav.label' | translate">
+    <ul class="admin-sidebar__nav">
+      <li>
+        <a
+          class="admin-sidebar__link"
+          routerLink="/admin/posts"
+          routerLinkActive="is-active"
+          ariaCurrentWhenActive="page"
+          (click)="closeMenu()"
+        >
+          <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+          <span>{{ 'admin.nav.posts' | translate }}</span>
+        </a>
+      </li>
+      @if (auth.isSuperAdmin()) {
+        <li>
+          <a
+            class="admin-sidebar__link"
+            routerLink="/admin/users"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+            (click)="closeMenu()"
+          >
+            <i class="bi bi-people" aria-hidden="true"></i>
+            <span>{{ 'admin.nav.users' | translate }}</span>
+          </a>
+        </li>
+        <li>
+          <a
+            class="admin-sidebar__link"
+            routerLink="/admin/categories"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+            (click)="closeMenu()"
+          >
+            <i class="bi bi-folder2" aria-hidden="true"></i>
+            <span>{{ 'admin.nav.categories' | translate }}</span>
+          </a>
+        </li>
+        <li>
+          <a
+            class="admin-sidebar__link"
+            routerLink="/admin/languages"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+            (click)="closeMenu()"
+          >
+            <i class="bi bi-globe2" aria-hidden="true"></i>
+            <span>{{ 'admin.nav.languages' | translate }}</span>
+          </a>
+        </li>
+        <li>
+          <a
+            class="admin-sidebar__link"
+            routerLink="/admin/pages"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+            (click)="closeMenu()"
+          >
+            <i class="bi bi-journal-richtext" aria-hidden="true"></i>
+            <span>{{ 'admin.nav.pages' | translate }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+  <div class="admin-sidebar__footer">
+    <a class="admin-sidebar__link" routerLink="/" (click)="closeMenu()">
+      <i class="bi bi-arrow-left" aria-hidden="true"></i>
+      <span>{{ 'admin.nav.back_to_blog' | translate }}</span>
+    </a>
+  </div>
+</ng-template>
+
+<!-- Sidebar dưới lg: NgbOffcanvas với panelClass admin-sidebar, mở bằng nút ☰ -->
+<ng-template #sidebarPanel let-offcanvas>
+  <div class="offcanvas-header admin-sidebar__brand">
+    <a class="brand" routerLink="/" id="adminSidebarLabel">{{
+      'common.site_name' | translate
+    }}</a>
+    <button
+      type="button"
+      class="btn-close ms-auto"
+      [attr.aria-label]="'common.close_menu' | translate"
+      (click)="offcanvas.dismiss()"
+    ></button>
+  </div>
+  <div class="offcanvas-body">
+    <ng-container [ngTemplateOutlet]="sidebarBody" />
+  </div>
+</ng-template>

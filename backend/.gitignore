@@ -16,3 +16,6 @@ uploads/*
 # Logs, IDE
 *.log
 .idea/
+
+# Báo cáo của script C3 (perf:measure, perf:cache)
+reports/

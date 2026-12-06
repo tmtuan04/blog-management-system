@@ -291,7 +291,8 @@ Mọi route có quyền `owner` và chỉ làm việc với bài của người 
 
 | Method | Route | Ghi chú |
 | --- | --- | --- |
-| GET | `/admin/posts` | `?status=` (theo bản gốc), `?language=` (có bản dịch ở ngôn ngữ đó), `?categoryId=`, `?q=` (tìm `LIKE` trong tiêu đề mọi bản dịch), phân trang. Mỗi dòng: `id`, tiêu đề + ngôn ngữ gốc, danh mục, `thumbnail`, `translations [{ code, status }]`, `updatedAt` (lớn nhất giữa bài và các bản dịch) |
+| GET | `/admin/posts` | `?status=` (theo bản gốc), `?language=` (có bản dịch ở ngôn ngữ đó), `?categoryId=`, `?q=` (tìm `LIKE` trong tiêu đề mọi bản dịch), phân trang. Mỗi dòng: `id`, tiêu đề + ngôn ngữ gốc, danh mục, `thumbnail`, `translations [{ code, status, slug }]` (`slug` cho link "Xem trên blog" của màn danh sách), `updatedAt` (lớn nhất giữa bài và các bản dịch) |
+| GET | `/admin/posts/counts` | Số bài theo trạng thái bản gốc `{ all, draft, published, archived }`, cho số đếm trên tab của màn danh sách (phase 4). Nhận `?language=`, `?categoryId=`, `?q=` như `GET /admin/posts`; không nhận `status`, `page`, `limit` (gửi → 400), để số đếm không đổi theo tab đang chọn. Khai báo trước `GET /admin/posts/:id` |
 | POST | `/admin/posts` | Body: `languageCode`, `categoryId`, `thumbnail?`, `translation { title, excerpt?, content, status }`. Tạo bài và bản gốc trong cùng một transaction, lỗi ghi field dạng `translation.title`. Ngôn ngữ gốc phải đang hoạt động, danh mục phải tồn tại. 201. Không nhận bản dịch (gửi `translations` → 400): màn viết bài lưu bài + bản gốc trước, rồi gọi `POST /admin/posts/:id/translations` cho từng tab bản dịch, để một bản lỗi chỉ báo lỗi ở tab đó và không làm mất bài cùng các bản đã lưu (góp ý của mentor, xem CHANGELOG) |
 | GET | `/admin/posts/:id` | Phần dùng chung + mọi bản dịch (kể cả bản dịch ở ngôn ngữ đã tắt) + `slug`, `viewCount`, `publishedAt` của từng bản dịch. Dùng cho màn sửa bài |
 | PATCH | `/admin/posts/:id` | Body `{ categoryId?, thumbnail? }` (`thumbnail: null` là bỏ ảnh). Không nhận `languageCode` |
@@ -364,7 +365,7 @@ Theo requirements 6.6 và [sample-data.md](sample-data.md). Chạy bằng `npm r
 
 Seeder `07-ui-translations` đã bỏ ở 1.2. Chữ tĩnh nằm trong `html/i18n/vi.json`, `html/i18n/en.json`; `npm run i18n:extract` thêm key `data-i18n` mới vào các file này (giá trị `vi` lấy từ chữ trong HTML), `npm run i18n:check` báo key thiếu hoặc thừa.
 
-Seeder hiệu năng riêng `npm run db:seed:perf` (C viết ở C3): sinh 10.000 bài để đo yêu cầu "dưới 500ms" ở requirements 6.2. Không chạy chung với seeder thường.
+Seeder hiệu năng riêng `npm run db:seed:perf` (C viết ở C3): sinh 10.000 bài để đo yêu cầu "dưới 500ms" ở requirements 6.2. Không chạy chung với seeder thường. Chạy trên database ở `DB_NAME` của `backend/.env`, sau `npm run db:seed`. Khi server đang chạy: `npm run perf:measure` đo 4 API danh sách của C3 (xóa cache trước mỗi lần gọi), `npm run perf:cache` kiểm tra cache bị xóa sau khi sửa bài và danh mục. Báo cáo JSON ghi vào `backend/reports/` (không commit).
 
 ---
 
@@ -458,10 +459,10 @@ Gộp cột "Chờ" của cả ba người. Việc trong cùng một đợt làm
 | Đợt | Việc | Bắt đầu được khi | Mở đường cho |
 | --- | --- | --- | --- |
 | 1 | A1 (**đã xong**) | Ngay từ đầu | Mọi việc còn lại |
-| 2 | A2 (**đã xong**), A3 (**đã xong**), B1 (**đã xong**), B2 (**đã xong**), B3 (**đã xong**), B6 | A1 đã merge | A2 → A6, A7, B5. A3 → A4, A5. B1 → B4, C1. B3 → C2. B6 → C3 |
+| 2 | A2 (**đã xong**), A3 (**đã xong**), B1 (**đã xong**), B2 (**đã xong**), B3 (**đã xong**), B6 (**đã xong**) | A1 đã merge | A2 → A6, A7, B5. A3 → A4, A5. B1 → B4, C1. B3 → C2. B6 → C3 |
 | 3 | A4 (**đã xong**), A5 (**đã xong**), A6 (**đã xong**), A7 (**đã xong**), B4 (**đã xong**), B5 (**đã xong**), C1 (**đã xong**) | A4, A5 chờ A3. A6, A7, B5 chờ A2. B4, C1 chờ B1 | A4 → C3. C1 → C2 |
 | 4 | C2 (**đã xong**) | B3 và C1 đã merge | |
-| 5 | C3 (kiểm tra tổng) | A4 và B6 đã merge. Nên đợi mọi việc Must khác merge để kiểm tra một lần | A8, các PR sửa lỗi của A và B |
+| 5 | C3 (**đã xong**) | A4 và B6 đã merge. Nên đợi mọi việc Must khác merge để kiểm tra một lần | A8, các PR sửa lỗi của A và B |
 | 6 | A8 | C3 đã merge | Kết thúc phase: merge `dev` → `master` |
 
 Cập nhật 05/11: B1 đã merge nên B4 và C1 bắt đầu được.
@@ -483,6 +484,10 @@ Cập nhật 22/11: theo góp ý của mentor, bỏ UC17 (requirements 2.2, D5).
 Cập nhật 24/11: ghi lại trạng thái B4 (đã merge ngày 21/11, PR #59) và A5 ở bảng đợt. Việc chưa xong: A7, B5, B6, C3, A8. Việc đang chặn nhiều người nhất vẫn là **B6** (chặn C3, qua đó chặn A8).
 
 Cập nhật 26/11: A7 xong (GitHub PR #65 merge 25/11, Google PR #67 merge 26/11), B5 xong (PR #64 merge 25/11; folder Postman `12 - Admin Users` bổ sung sau). Việc chưa xong: B6, C3, A8. B6 chưa có nhánh, vẫn là việc đang chặn nhiều người nhất (chặn C3, qua đó chặn A8); đã quá mốc 09/11 ở mục 8.4 nên A có thể nhận B6.
+
+Cập nhật 28/11: B6 xong (PR #72 merge 28/11, làm lại PR #71 trên `dev` mới nhất) nên C3 bắt đầu được. Việc chưa xong: C3, A8. Việc đang chặn nhiều người nhất là **C3** (chặn A8).
+
+Cập nhật 05/12: C3 xong (kiểm tra tổng, đo hiệu năng với 10.000 bài, kiểm tra cache invalidation) nên A8 bắt đầu được. Việc chưa xong: A8.
 
 ### 8.3. Việc của từng người
 
@@ -508,7 +513,7 @@ Cập nhật 26/11: A7 xong (GitHub PR #65 merge 25/11, Google PR #67 merge 26/1
 | B3 (**đã xong**) | Danh mục UC15 (admin) | A1 | Tạo module `categories`. C2 thêm route public vào đây |
 | B4 (**đã xong**) | Bình luận UC08 | A1, B1 | Quyền xóa cần biết tác giả bài qua `post_translations → posts.user_id` |
 | B5 (**đã xong**: PR #64 merge 25/11) | Người dùng UC14 | A2 | Thu hồi refresh token dùng hàm của A2 |
-| B6 | Trang tĩnh UC11 + UC18 | A1 | |
+| B6 (**đã xong**: PR #72 merge 28/11) | Trang tĩnh UC11 + UC18 | A1 | |
 
 #### C
 
@@ -516,7 +521,7 @@ Cập nhật 26/11: A7 xong (GitHub PR #65 merge 25/11, Google PR #67 merge 26/1
 | --- | --- | --- | --- |
 | C1 (**đã xong**) | Chạy thử migrate, seed, rollback trên database trống (việc còn lại của phase 1), báo lỗi cho A và B. Sau đó làm `GET /posts`, `GET /posts/popular` (UC05) có cache | A1, B1 | Copy cách làm của module mẫu. Gặp chỗ chưa rõ thì hỏi A trước khi làm |
 | C2 (**đã xong**) | `GET /categories`, `/categories/:slug`, `/categories/:slug/posts` (UC07) có cache | B3, C1 | Dùng lại hàm truy vấn thẻ bài của C1 |
-| C3 | Kiểm tra tổng: chạy cả Postman collection bằng Postman CLI trên dữ liệu vừa seed; đối chiếu từng API với format 6.4 và bảng mục 4; viết `db:seed:perf` và đo `GET /posts`, `/categories/:slug/posts`, `/search`, `/admin/posts` với 10.000 bài; ghi lỗi thành danh sách, lỗi trong một module chuyển người làm module đó, lỗi phần nền chuyển A | A4, B6 | Làm sau cùng. Ghi danh sách lỗi và số đo thời gian vào mô tả PR |
+| C3 (**đã xong**) | Kiểm tra tổng: chạy cả Postman collection bằng Postman CLI trên dữ liệu vừa seed; đối chiếu từng API với format 6.4 và bảng mục 4; viết `db:seed:perf` và đo `GET /posts`, `/categories/:slug/posts`, `/search`, `/admin/posts` với 10.000 bài; ghi lỗi thành danh sách, lỗi trong một module chuyển người làm module đó, lỗi phần nền chuyển A | A4, B6 | Làm sau cùng. Ghi danh sách lỗi và số đo thời gian vào mô tả PR |
 
 Hướng dẫn từng bước (cài máy, chạy backend, quy trình làm một module, test, Postman, Git): [phase-3-huong-dan.md](phase-3-huong-dan.md).
 
