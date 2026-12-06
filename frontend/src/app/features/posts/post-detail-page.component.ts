@@ -10,6 +10,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { isApiError } from '../../core/api';
+import { LanguageService } from '../../core/i18n/language.service';
 import { PageTitle } from '../../core/i18n/page-title.service';
 import { AvatarComponent } from '../../shared/components/avatar/avatar.component';
 import { LocalDatePipe } from '../../shared/pipes/local-date.pipe';
@@ -53,6 +54,7 @@ export class PostDetailPageComponent {
   private readonly postsService = inject(PostsService);
   private readonly pageTitle = inject(PageTitle);
   private readonly translate = inject(TranslateService);
+  protected readonly language = inject(LanguageService);
 
   /** Slug của bản dịch ở ngôn ngữ đang chọn, từ route `posts/:slug` */
   readonly slug = input.required<string>();
@@ -84,6 +86,18 @@ export class PostDetailPageComponent {
       ),
       startWith<PostDetailState>({ status: 'loading' }),
     );
+  }
+
+  /**
+   * Bấm một ngôn ngữ trên dòng "Bài viết này có ở các ngôn ngữ" (UC06): chỉ đổi ngôn ngữ như UC09.
+   * Không tự điều hướng: `use()` đặt `current` sau khi tải xong file dịch, điều hướng trước đó thì
+   * request slug mới vẫn mang `Accept-Language` cũ và nhận 404. Chuyển slug do phần theo dõi
+   * `language.current` làm, chung cho cả bộ chọn ngôn ngữ trên header.
+   * Luôn chặn mở link (cả Ctrl+click): tab mới đọc ngôn ngữ đã lưu (cũ) nên slug này sẽ 404.
+   */
+  protected switchLanguage(event: Event, code: string): void {
+    event.preventDefault();
+    void this.language.use(code);
   }
 
   private updateTitle(state: PostDetailState): void {

@@ -1,8 +1,13 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import {
+  Router,
+  provideRouter,
+  withComponentInputBinding,
+} from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { LanguageService } from '../../core/i18n/language.service';
 import { registerAppLocales } from '../../core/i18n/locale';
 import {
   apiFail,
@@ -250,6 +255,64 @@ describe('PostDetailPageComponent', () => {
       const chip = el('.post-detail__tags .category-chip');
       expect(chip?.textContent?.trim()).toBe('Lập trình');
       expect(chip?.getAttribute('href')).toBe('/categories/lap-trinh');
+    });
+  });
+
+  describe('dòng "Bài viết này có ở các ngôn ngữ"', () => {
+    const twoLanguages = [
+      { code: 'vi', name: 'Tiếng Việt', slug: 'huong-dan-angular' },
+      { code: 'en', name: 'English', slug: 'angular-guide' },
+    ];
+
+    async function openPost(
+      availableLanguages: PostDetail['availableLanguages'],
+    ): Promise<void> {
+      await open('huong-dan-angular');
+      respond(
+        'huong-dan-angular',
+        apiOk({ ...post('huong-dan-angular'), availableLanguages }),
+      );
+    }
+
+    it('bài chỉ có một ngôn ngữ: ẩn cả dòng', async () => {
+      await openPost([twoLanguages[0]]);
+
+      expect(el('.post-detail__languages')).toBeNull();
+    });
+
+    it('ngôn ngữ đang chọn là chữ có aria-current, ngôn ngữ khác là link tới slug của bản dịch', async () => {
+      await openPost(twoLanguages);
+
+      const current = el('.post-detail__language-current');
+      expect(current?.textContent?.trim()).toBe('Tiếng Việt');
+      expect(current?.getAttribute('aria-current')).toBe('true');
+
+      const links = el('.post-detail__languages')?.querySelectorAll('a');
+      expect(links?.length).toBe(1);
+      const en = links?.[0];
+      expect(en?.textContent?.trim()).toBe('English');
+      expect(en?.getAttribute('href')).toBe('/posts/angular-guide');
+      expect(en?.getAttribute('hreflang')).toBe('en');
+      expect(en?.getAttribute('lang')).toBe('en');
+    });
+
+    it('bấm ngôn ngữ khác: gọi language.use(code), không tự điều hướng', async () => {
+      const use = vi
+        .spyOn(TestBed.inject(LanguageService), 'use')
+        .mockResolvedValue();
+      await openPost(twoLanguages);
+
+      const event = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+      });
+      el('.post-detail__languages a')?.dispatchEvent(event);
+      await harness.fixture.whenStable();
+
+      expect(use).toHaveBeenCalledWith('en');
+      expect(event.defaultPrevented).toBe(true);
+      expect(TestBed.inject(Router).url).toBe('/posts/huong-dan-angular');
+      // backend.verify() ở afterEach: không có request slug mới
     });
   });
 

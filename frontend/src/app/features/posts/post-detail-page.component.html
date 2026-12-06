@@ -101,6 +101,36 @@
                 </a>
               </div>
               <!-- /component: post-actions -->
+
+              @if (post.availableLanguages.length > 1) {
+                <!-- component: post-languages: chỉ liệt kê ngôn ngữ đang hoạt động có bản dịch published -->
+                <p class="post-detail__languages">
+                  <i class="bi bi-translate" aria-hidden="true"></i>
+                  <span>{{ 'post.available_in' | translate }}</span>
+                  @for (lang of post.availableLanguages; track lang.code) {
+                    @if (!$first) {
+                      <span aria-hidden="true">·</span>
+                    }
+                    @if (lang.code === language.current()) {
+                      <span
+                        class="post-detail__language-current"
+                        aria-current="true"
+                        >{{ lang.name }}</span
+                      >
+                    } @else {
+                      <!-- href để hover thấy URL; bấm thì chỉ đổi ngôn ngữ, chuyển slug do effect đổi ngôn ngữ làm -->
+                      <a
+                        [attr.href]="'/posts/' + lang.slug"
+                        [attr.hreflang]="lang.code"
+                        [attr.lang]="lang.code"
+                        (click)="switchLanguage($event, lang.code)"
+                        >{{ lang.name }}</a
+                      >
+                    }
+                  }
+                </p>
+                <!-- /component: post-languages -->
+              }
             </header>
 
             @if (post.thumbnail | uploadUrl; as cover) {
