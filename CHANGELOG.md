@@ -6,6 +6,10 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Added
 
+- Màn chi tiết bài viết (UC06, việc A3 phase 4, nhánh `feature/fe-post-detail`), bước 1 - model và service:
+  - `features/posts/post-detail.models.ts`: `PostAvailableLanguage` (theo `PostAvailableLanguageDto`: `code`, `name`, `slug`), `PostDetail` (theo `PublicPostDetailDto`, mở rộng `PostCard` thêm `translationId`, `content`, `commentCount`, `availableLanguages`, `canDeleteComments`).
+  - `PostsService`: `getBySlug(slug)` (`GET /posts/:slug`), `getRelated(slug)` (`GET /posts/:slug/related`, trả `PostCard[]`); slug được mã hóa trên URL. Unit test `posts.service.spec.ts` (4 test, gồm 404 thành `ApiError` `NOT_FOUND`).
+
 - Màn danh sách bài viết admin (UC13, việc A2 phase 4, nhánh `feature/fe-admin-posts`), bước 1 - model và service:
   - `toParams(query)` (`core/api/params.ts`, phần nền): đổi object query thành `HttpParams`, bỏ `undefined`, `null`, `''`; số và boolean đổi thành chuỗi, `0`, `false` vẫn gửi. Hàm đã được nhắc trong `docs/phase-4-huong-dan.md` mục 5 bước 4 nhưng chưa có trong code. Thêm vào bảng "Có sẵn để dùng" của `frontend/README.md`. Unit test `params.spec.ts` (3 test).
   - `features/admin/posts/admin-posts.models.ts`: `PostStatus`, `POST_STATUSES`, `AdminPostListItem` (theo `AdminPostListItemDto`), `PostStatusCounts`, `AdminPostFilters` (`language`, `categoryId`, `q`), `AdminPostQuery` (bộ lọc + `status`, `page`).
