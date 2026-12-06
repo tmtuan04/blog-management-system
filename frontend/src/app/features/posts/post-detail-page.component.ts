@@ -6,10 +6,13 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { isApiError } from '../../core/api';
 import { PageTitle } from '../../core/i18n/page-title.service';
+import { AvatarComponent } from '../../shared/components/avatar/avatar.component';
+import { LocalDatePipe } from '../../shared/pipes/local-date.pipe';
 import { ErrorPageComponent } from '../errors/error-page.component';
 import { PostDetail } from './post-detail.models';
 import { PostsService } from './posts.service';
@@ -34,7 +37,13 @@ export type PostDetailState =
  */
 @Component({
   selector: 'app-post-detail-page',
-  imports: [TranslatePipe, ErrorPageComponent],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    AvatarComponent,
+    ErrorPageComponent,
+    LocalDatePipe,
+  ],
   templateUrl: './post-detail-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

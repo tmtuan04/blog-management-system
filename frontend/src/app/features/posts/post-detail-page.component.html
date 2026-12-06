@@ -32,12 +32,75 @@
           </article>
         }
         @case ('ready') {
+          @let post = current.post;
           <!-- component: post-detail -->
           <article class="post-detail">
             <header>
               <h1 class="post-detail__title text-post-title">
-                {{ current.post.title }}
+                {{ post.title }}
               </h1>
+              @if (post.excerpt) {
+                <p class="post-detail__subtitle">{{ post.excerpt }}</p>
+              }
+
+              <!-- component: post-author -->
+              <div class="post-detail__author">
+                <!-- Tên đã hiện ngay bên cạnh: ảnh chỉ để trang trí, như alt="" của phase 2 -->
+                <app-avatar
+                  size="lg"
+                  [name]="post.author.fullName"
+                  [src]="post.author.avatar"
+                  decorative
+                />
+                <div class="post-detail__author-info">
+                  <div class="post-detail__author-line">
+                    <span class="post-detail__author-name">{{
+                      post.author.fullName
+                    }}</span>
+                    @if (post.category) {
+                      <span class="post-detail__sep" aria-hidden="true">·</span>
+                      <a
+                        class="post-detail__category"
+                        [routerLink]="['/categories', post.category.slug]"
+                        >{{ post.category.name }}</a
+                      >
+                    }
+                  </div>
+                  <div class="text-meta">
+                    <span
+                      >{{ post.readingMinutes }}
+                      <span>{{ 'post.min_read' | translate }}</span></span
+                    >
+                    @if (post.publishedAt) {
+                      <span aria-hidden="true">·</span>
+                      <time [attr.datetime]="post.publishedAt">{{
+                        post.publishedAt | localDate
+                      }}</time>
+                    }
+                  </div>
+                </div>
+              </div>
+              <!-- /component: post-author -->
+
+              <!-- component: post-actions -->
+              <div class="post-detail__actions">
+                <span
+                  ><i class="bi bi-eye" aria-hidden="true"></i
+                  >{{ post.viewCount }}
+                  <span class="visually-hidden">{{
+                    'post.views' | translate
+                  }}</span></span
+                >
+                <!-- href="#comments" sẽ thành "/#comments" vì <base href="/">: dùng routerLink + fragment -->
+                <a [routerLink]="[]" fragment="comments">
+                  <i class="bi bi-chat" aria-hidden="true"></i
+                  ><span>{{ post.commentCount }}</span>
+                  <span class="visually-hidden">{{
+                    'comment.count' | translate
+                  }}</span>
+                </a>
+              </div>
+              <!-- /component: post-actions -->
             </header>
           </article>
           <!-- /component: post-detail -->
