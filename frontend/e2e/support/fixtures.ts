@@ -34,7 +34,6 @@ export { expect };
 
 /**
  * Ghi `lang`, `theme` vào localStorage trước khi app khởi động (cùng key với LanguageService, ThemeService).
- 
  */
 export async function prepare(
   page: Page,

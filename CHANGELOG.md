@@ -10,9 +10,11 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
   - Script chặn trong `src/index.html` đặt `data-bs-theme` theo localStorage `theme` / `prefers-color-scheme` trước khi CSS tải, không nháy màu.
   - `ThemeService` (`core/theme`): signal `theme`, `isDark`, `toggle()`, `set()`; ghi localStorage `theme`; theo hệ điều hành khi chưa chọn; đồng bộ giữa các tab.
   - `ThemeToggleComponent` (`shared/components/theme-toggle`): nút icon trên header public, auth, admin, thanh soạn bài; công tắc "Giao diện tối" trong offcanvas mobile.
-  - `ToastComponent` (`shared/components/toast`), đặt trong `AppComponent`: toast thành công / lỗi theo markup phase 2. `ToastService` thêm tự ẩn sau 5 giây (`TOAST_DELAY_MS`) và bỏ thông báo trùng.
-  - Key mới `common.error`; class `.toast__icon--error` (cả `html/scss/` và `frontend/src/styles/`).
-  - Test: `theme.service.spec.ts` (4 test), `toast.service.spec.ts` (3 test); `layouts.spec.ts` thêm `app-theme-toggle` vào thanh soạn bài. E2E: bật kiểm tra toast "Đã xóa bài viết." trong `admin-posts.e2e.ts`, bỏ đoạn đặt theme tạm trong `e2e/support/fixtures.ts`.
+  - `ToastComponent` (`shared/components/toast`), đặt trong `AppComponent`: toast thành công / lỗi theo markup phase 2. Hai vùng `aria-live` (lỗi `assertive`, thành công `polite`, `aria-relevant="additions"`, không gắn `role`) luôn được render trong `.toast-container`, toast chỉ chèn vào trong để trình đọc màn hình đọc được.
+  - `ToastService` thêm tự ẩn sau 5 giây (`TOAST_DELAY_MS`); `pause(id, 'hover' | 'focus')` / `resume(id, ...)` dừng đếm khi chuột hoặc focus ở trên toast, rời đi thì đếm lại từ đầu (như Toast của Bootstrap); thông báo trùng không thêm toast mà đếm lại giờ của toast đang hiện.
+  - Key mới `common.error`; class `.toast__icon--error` (cả `html/scss/` và `frontend/src/styles/`, build lại `html/css/main.css`, thêm vào bảng "Có sẵn để dùng" của `html/README.md`).
+  - `ThemeService` thêm vào ngoại lệ "không thao tác DOM trực tiếp" (`docs/phase-4-frontend.md` mục 7.2, `.claude/rules/frontend.md`).
+  - Test: `theme.service.spec.ts` (4 test, trả lại `window.matchMedia` và `data-bs-theme` sau mỗi test), `toast.service.spec.ts` (8 test), `toast.component.spec.ts` (4 test); `layouts.spec.ts` thêm `app-theme-toggle` vào thanh soạn bài. E2E: bật kiểm tra toast "Đã xóa bài viết." trong `admin-posts.e2e.ts`, bỏ đoạn đặt theme tạm trong `e2e/support/fixtures.ts`.
 
 - Màn danh sách bài viết admin (UC13, việc A2 phase 4, nhánh `feature/fe-admin-posts`), bước 1 - model và service:
   - `toParams(query)` (`core/api/params.ts`, phần nền): đổi object query thành `HttpParams`, bỏ `undefined`, `null`, `''`; số và boolean đổi thành chuỗi, `0`, `false` vẫn gửi. Hàm đã được nhắc trong `docs/phase-4-huong-dan.md` mục 5 bước 4 nhưng chưa có trong code. Thêm vào bảng "Có sẵn để dùng" của `frontend/README.md`. Unit test `params.spec.ts` (3 test).

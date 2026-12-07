@@ -420,7 +420,7 @@ Mỗi PR tự kiểm tra màn của mình với backend thật, dữ liệu vừ
 - Trạng thái của màn dùng signal: `loading`, `items`, `meta`, `error`. Dùng `inject()` thay cho constructor injection.
 - `ChangeDetectionStrategy.OnPush` cho mọi component.
 - Subscribe trong component phải tự hủy: dùng `takeUntilDestroyed()`, `toSignal()` hoặc pipe `async`.
-- Không thao tác DOM trực tiếp (`document.querySelector`), trừ trong editor, script chặn theme và `revealErrors` (focus ô lỗi đầu tiên).
+- Không thao tác DOM trực tiếp (`document.querySelector`), trừ trong editor, script chặn theme, `ThemeService` (đặt `data-bs-theme` trên `<html>`) và `revealErrors` (focus ô lỗi đầu tiên).
 - Không lưu gì vào `localStorage` ngoài 4 key đã nêu: `auth.accessToken`, `auth.refreshToken`, `lang`, `theme`.
 
 ### 7.3. SCSS

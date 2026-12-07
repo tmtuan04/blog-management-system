@@ -17,6 +17,12 @@ function mockSystemTheme(dark: boolean): void {
 describe('ThemeService', () => {
   beforeEach(() => localStorage.clear());
 
+  // Trả lại window.matchMedia và <html> như cũ để test sau không dùng nhầm giá trị test trước
+  afterEach(() => {
+    Reflect.deleteProperty(window, 'matchMedia');
+    document.documentElement.removeAttribute('data-bs-theme');
+  });
+
   it('chưa chọn lần nào: theo hệ điều hành', () => {
     mockSystemTheme(true);
     expect(TestBed.inject(ThemeService).theme()).toBe('dark');
