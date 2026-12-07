@@ -83,7 +83,14 @@ export const routes: Routes = [
             data: { roles: ['blog_owner'] },
             loadChildren: () => import('./features/admin/posts/posts.routes'),
           },
-          // 'users' (B4), 'categories' (B3), 'languages' (B2), 'pages', 'pages/:key/edit' (B6)
+          {
+            path: 'languages',
+            canActivate: [roleGuard],
+            data: { roles: ['super_admin'] },
+            loadChildren: () =>
+              import('./features/admin/languages/languages.routes'),
+          },
+          // 'users' (B4), 'categories' (B3), 'pages', 'pages/:key/edit' (B6)
         ],
       },
     ],

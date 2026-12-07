@@ -1,0 +1,116 @@
+<form #formEl [formGroup]="form" novalidate (ngSubmit)="submit(formEl)">
+  <div class="modal-header border-0 pb-0">
+    <h2 class="modal-title fs-5" id="languageFormTitle">
+      {{
+        (editing() ? 'admin.languages.edit_title' : 'admin.languages.add_title')
+          | translate
+      }}
+    </h2>
+    <button
+      type="button"
+      class="btn-close"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="modal.dismiss()"
+    ></button>
+  </div>
+  <div class="modal-body">
+    @if (formError(); as key) {
+      <div class="alert-inline mb-3" role="alert">
+        <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+        <div>{{ key | translate }}</div>
+      </div>
+    }
+    <div class="mb-3">
+      <label class="form-label fw-medium" for="languageCode">{{
+        'admin.languages.code' | translate
+      }}</label>
+      <input
+        type="text"
+        class="form-control font-monospace"
+        id="languageCode"
+        formControlName="code"
+        maxlength="2"
+        placeholder="fr"
+        autocomplete="off"
+        appInvalid
+        [readonly]="editing()"
+        aria-describedby="languageCodeError languageCodeHint"
+      />
+      <app-field-error
+        id="languageCodeError"
+        [control]="form.controls.code"
+        [messages]="{
+          pattern: 'admin.languages.code_hint',
+          codeTaken: 'validation.language_code_taken',
+        }"
+      />
+      @if (!editing()) {
+        <div class="form-text" id="languageCodeHint">
+          {{ 'admin.languages.code_hint' | translate }}
+        </div>
+      }
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-medium" for="languageName">{{
+        'admin.languages.name' | translate
+      }}</label>
+      <input
+        type="text"
+        class="form-control"
+        id="languageName"
+        formControlName="name"
+        maxlength="50"
+        placeholder="Français"
+        appInvalid
+        aria-describedby="languageNameError languageNameHint"
+      />
+      <app-field-error id="languageNameError" [control]="form.controls.name" />
+      @if (!editing()) {
+        <div class="form-text" id="languageNameHint">
+          {{ 'admin.languages.name_hint' | translate }}
+        </div>
+      }
+    </div>
+    @if (!editing()) {
+      <div class="form-check form-switch mb-3">
+        <input
+          class="form-check-input"
+          type="checkbox"
+          role="switch"
+          id="languageActive"
+          formControlName="isActive"
+        />
+        <label class="form-check-label" for="languageActive">{{
+          'admin.languages.col_active' | translate
+        }}</label>
+      </div>
+      <div class="alert-inline alert-inline--success">
+        <i class="bi bi-info-circle" aria-hidden="true"></i>
+        <div>
+          {{
+            'admin.languages.static_text_note'
+              | translate: { language: fallbackName() }
+          }}
+        </div>
+      </div>
+    }
+  </div>
+  <div class="modal-footer border-0 pt-0">
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      [disabled]="saving()"
+      (click)="modal.dismiss()"
+    >
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button
+      type="submit"
+      class="btn btn-primary"
+      appSubmitButton
+      [loading]="saving()"
+    >
+      {{ 'common.save' | translate }}
+    </button>
+  </div>
+</form>
