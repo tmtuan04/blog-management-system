@@ -2,6 +2,7 @@
 // Cột đọc tối đa $reading-max-width, căn giữa trong .site-body__main (trang không có sidebar).
 //   .post-detail__title      Dùng kèm .text-post-title
 //   .post-detail__content    Dùng kèm .prose
+//   .post-detail__meta       Dòng thời gian đọc · ngày đăng, dùng kèm .text-meta
 //   .post-detail__section    Khối dưới bài (bình luận, bài cùng danh mục), có kẻ trên
 .post-detail {
   max-width: $reading-max-width;
@@ -56,6 +57,15 @@
   color: var(--bl-text);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.post-detail__meta {
+  // Flex + gap thay cho dấu cách giữa các thẻ: Angular bỏ khoảng trắng giữa hai thẻ, `·` sẽ dính sát.
+  // Cùng gap với dòng tên · danh mục ở trên.
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .5rem;
+  align-items: center;
 }
 
 .post-detail__category {
@@ -166,4 +176,6 @@
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.75rem;
+  // Cuộn tới #comments (link số bình luận): không bị header dính che
+  scroll-margin-top: calc(#{$header-height} + 1rem);
 }
