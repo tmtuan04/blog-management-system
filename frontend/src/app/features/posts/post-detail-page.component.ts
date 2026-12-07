@@ -20,9 +20,11 @@ import {
   switchMap,
 } from 'rxjs';
 import { isApiError } from '../../core/api';
+import { PostCard } from '../../core/models/post-card.model';
 import { LanguageService } from '../../core/i18n/language.service';
 import { PageTitle } from '../../core/i18n/page-title.service';
 import { AvatarComponent } from '../../shared/components/avatar/avatar.component';
+import { PostCardComponent } from '../../shared/components/post-card/post-card.component';
 import { LocalDatePipe } from '../../shared/pipes/local-date.pipe';
 import { UploadUrlPipe } from '../../shared/pipes/upload-url.pipe';
 import { ErrorPageComponent } from '../errors/error-page.component';
@@ -57,6 +59,7 @@ export type PostDetailState =
     AvatarComponent,
     ErrorPageComponent,
     LocalDatePipe,
+    PostCardComponent,
     UploadUrlPipe,
   ],
   templateUrl: './post-detail-page.component.html',
@@ -74,6 +77,12 @@ export class PostDetailPageComponent {
 
   readonly state = signal<PostDetailState>({ status: 'loading' });
 
+  /**
+   * "Bài viết cùng danh mục": tối đa 4 bài, cùng ngôn ngữ, bỏ bài đang xem. Rỗng khi đang tải,
+   * khi lỗi, hoặc bài chưa tải xong: khối bị ẩn, không làm hỏng phần bài đã hiện.
+   */
+  readonly related = signal<PostCard[]>([]);
+
   /** Tải lại slug đang mở mà URL không đổi (xem `followLanguage()`) */
   private readonly reload$ = new Subject<void>();
 
@@ -87,6 +96,17 @@ export class PostDetailPageComponent {
         this.state.set(state);
         this.updateTitle(state);
       });
+
+    // Mỗi lần bài tải xong (slug mới, hoặc cùng slug bằng ngôn ngữ mới) thì tải bài liên quan.
+    // Chờ bài xong mới gọi: `/related` của slug sai cũng 404, gọi song song chỉ thêm request thừa.
+    toObservable(this.state)
+      .pipe(
+        switchMap((state) =>
+          state.status === 'ready' ? this.loadRelated(state.post.slug) : of([]),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((posts) => this.related.set(posts));
 
     // Bỏ giá trị đầu: đó là ngôn ngữ lúc mở màn, bài đang tải theo ngôn ngữ đó
     toObservable(this.language.current)
@@ -106,6 +126,14 @@ export class PostDetailPageComponent {
         ),
       ),
       startWith<PostDetailState>({ status: 'loading' }),
+    );
+  }
+
+  /** Lỗi thì ẩn khối (lỗi mạng, 5xx đã có toast của errorInterceptor). Đổi bài thì xóa danh sách cũ ngay. */
+  private loadRelated(slug: string): Observable<PostCard[]> {
+    return this.postsService.getRelated(slug).pipe(
+      catchError(() => of<PostCard[]>([])),
+      startWith<PostCard[]>([]),
     );
   }
 

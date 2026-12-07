@@ -9,6 +9,7 @@ import {
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { LanguageService } from '../../core/i18n/language.service';
+import { PostCard } from '../../core/models/post-card.model';
 import { registerAppLocales } from '../../core/i18n/locale';
 import {
   apiFail,
@@ -39,6 +40,22 @@ const post = (slug: string, title = `Bài ${slug}`): PostDetail => ({
   canDeleteComments: false,
 });
 
+/** Thẻ bài của `/related`: chỉ các field của `PostCard`, như API trả */
+const card = (slug: string, title = `Bài ${slug}`): PostCard => {
+  const p = post(slug, title);
+  return {
+    slug: p.slug,
+    title: p.title,
+    excerpt: p.excerpt,
+    thumbnail: p.thumbnail,
+    category: p.category,
+    author: p.author,
+    publishedAt: p.publishedAt,
+    viewCount: p.viewCount,
+    readingMinutes: p.readingMinutes,
+  };
+};
+
 describe('PostDetailPageComponent', () => {
   let harness: RouterTestingHarness;
   let backend: HttpTestingController;
@@ -64,6 +81,11 @@ describe('PostDetailPageComponent', () => {
   });
 
   afterEach(() => {
+    // Mỗi bài tải xong đều gọi `/related`: test không kiểm tra khối này thì trả rỗng ở đây
+    backend
+      .match((req) => req.url.endsWith('/related'))
+      .filter((req) => !req.cancelled)
+      .forEach((req) => req.flush(apiOk([])));
     backend.verify();
     localStorage.removeItem('lang'); // language.use() ghi lại
   });
@@ -324,6 +346,79 @@ describe('PostDetailPageComponent', () => {
       expect(event.defaultPrevented).toBe(true);
       expect(TestBed.inject(Router).url).toBe('/posts/huong-dan-angular');
       // backend.verify() ở afterEach: không có request slug mới
+    });
+  });
+
+  describe('bài viết cùng danh mục', () => {
+    function respondRelated(slug: string, body: object, status = 200): void {
+      backend
+        .expectOne(`/api/v1/posts/${slug}/related`)
+        .flush(body, { status, statusText: status === 200 ? 'OK' : 'Error' });
+      harness.detectChanges();
+    }
+
+    async function openReady(slug: string): Promise<void> {
+      await open(slug);
+      respond(slug, apiOk(post(slug)));
+      await harness.fixture.whenStable(); // chạy phần theo dõi `state` để gọi `/related`
+    }
+
+    it('bài tải xong: gọi /related theo slug, hiện thẻ grid trong lưới 2 cột', async () => {
+      await openReady('huong-dan-angular');
+      respondRelated(
+        'huong-dan-angular',
+        apiOk([card('bai-a', 'Bài A'), card('bai-b', 'Bài B')]),
+      );
+
+      const section = el('section[aria-labelledby="relatedHeading"]');
+      expect(section?.querySelector('h2#relatedHeading')).not.toBeNull();
+      const cards = section?.querySelectorAll(
+        '.row.row-cols-1.row-cols-md-2 > .col > app-post-card .post-card--grid',
+      );
+      expect(cards?.length).toBe(2);
+      const title = cards?.[0].querySelector('.post-card__title a');
+      expect(title?.textContent?.trim()).toBe('Bài A');
+      expect(title?.getAttribute('href')).toBe('/posts/bai-a');
+    });
+
+    it('không có bài liên quan: ẩn cả khối', async () => {
+      await openReady('huong-dan-angular');
+      respondRelated('huong-dan-angular', apiOk([]));
+
+      expect(el('section[aria-labelledby="relatedHeading"]')).toBeNull();
+    });
+
+    it('/related lỗi 5xx: ẩn khối, bài vẫn hiện', async () => {
+      await openReady('huong-dan-angular');
+      respondRelated('huong-dan-angular', apiFail('INTERNAL_ERROR'), 500);
+
+      expect(el('section[aria-labelledby="relatedHeading"]')).toBeNull();
+      expect(el('.post-detail__title')).not.toBeNull();
+    });
+
+    it('bài 404: không gọi /related', async () => {
+      await open('khong-co');
+      respond('khong-co', apiFail('NOT_FOUND'), 404);
+      await harness.fixture.whenStable();
+
+      backend.expectNone('/api/v1/posts/khong-co/related');
+    });
+
+    it('bấm sang bài liên quan: ẩn danh sách cũ ngay, tải bài liên quan của bài mới', async () => {
+      await openReady('bai-a');
+      respondRelated('bai-a', apiOk([card('bai-b', 'Bài B')]));
+
+      await open('bai-b');
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+      expect(el('section[aria-labelledby="relatedHeading"]')).toBeNull();
+
+      respond('bai-b', apiOk(post('bai-b')));
+      await harness.fixture.whenStable();
+      respondRelated('bai-b', apiOk([card('bai-a', 'Bài A')]));
+      expect(
+        el('#relatedHeading + .row .post-card__title')?.textContent?.trim(),
+      ).toBe('Bài A');
     });
   });
 

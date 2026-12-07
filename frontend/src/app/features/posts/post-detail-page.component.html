@@ -160,6 +160,26 @@
               </nav>
               <!-- /component: post-tags -->
             }
+
+            @if (related().length > 0) {
+              <!-- component: related-posts: bài cùng danh mục, có bản dịch published ở cùng ngôn ngữ -->
+              <section
+                class="post-detail__section"
+                aria-labelledby="relatedHeading"
+              >
+                <h2 class="post-detail__section-title" id="relatedHeading">
+                  {{ 'post.related' | translate }}
+                </h2>
+                <div class="row row-cols-1 row-cols-md-2 g-4 g-md-5">
+                  @for (item of related(); track item.slug) {
+                    <div class="col">
+                      <app-post-card [post]="item" variant="grid" />
+                    </div>
+                  }
+                </div>
+              </section>
+              <!-- /component: related-posts -->
+            }
           </article>
           <!-- /component: post-detail -->
         }
