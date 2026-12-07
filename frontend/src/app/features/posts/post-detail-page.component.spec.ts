@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Title } from '@angular/platform-browser';
+import { By, Title } from '@angular/platform-browser';
 import {
   Router,
   provideRouter,
@@ -16,6 +16,7 @@ import {
   apiOk,
   provideApiTesting,
 } from '../../core/testing/provide-api-testing';
+import { CommentSectionComponent } from './comments/comment-section.component';
 import { PostDetailPageComponent } from './post-detail-page.component';
 import { PostDetail } from './post-detail.models';
 
@@ -346,6 +347,67 @@ describe('PostDetailPageComponent', () => {
       expect(event.defaultPrevented).toBe(true);
       expect(TestBed.inject(Router).url).toBe('/posts/huong-dan-angular');
       // backend.verify() ở afterEach: không có request slug mới
+    });
+  });
+
+  describe('chỗ đặt khối bình luận (UC08, việc B5)', () => {
+    it('đặt khối sau nội dung, trước bài liên quan, truyền input theo bản dịch đang xem', async () => {
+      await open('huong-dan-angular');
+      respond(
+        'huong-dan-angular',
+        apiOk({
+          ...post('huong-dan-angular'),
+          translationId: 42,
+          commentCount: 5,
+          canDeleteComments: true,
+        }),
+      );
+
+      const section = harness.fixture.debugElement.query(
+        By.directive(CommentSectionComponent),
+      );
+      const comments = section.componentInstance as CommentSectionComponent;
+      expect(comments.translationId()).toBe(42);
+      expect(comments.commentCount()).toBe(5);
+      expect(comments.canDeleteComments()).toBe(true);
+
+      await harness.fixture.whenStable();
+      backend
+        .expectOne('/api/v1/posts/huong-dan-angular/related')
+        .flush(apiOk([card('bai-a')]));
+      harness.detectChanges();
+      const order = Array.from(
+        el('.post-detail')?.querySelectorAll(
+          '.post-detail__content, app-comment-section, [aria-labelledby="relatedHeading"]',
+        ) ?? [],
+      ).map((node) => node.tagName.toLowerCase());
+      expect(order).toEqual(['div', 'app-comment-section', 'section']);
+    });
+
+    it('link số bình luận trên đầu bài trỏ tới tiêu đề #comments, tiêu đề có số bình luận', async () => {
+      await open('huong-dan-angular');
+      respond(
+        'huong-dan-angular',
+        apiOk({ ...post('huong-dan-angular'), commentCount: 3 }),
+      );
+
+      const link = el('.post-detail__actions a');
+      const fragment = link?.getAttribute('href')?.split('#')[1];
+      const heading = el(`#${fragment}`);
+      expect(heading?.tagName).toBe('H2');
+      expect(heading?.closest('section')?.getAttribute('aria-labelledby')).toBe(
+        'comments',
+      );
+      expect(heading?.textContent?.replace(/\s+/g, ' ').trim()).toContain(
+        '(3)',
+      );
+    });
+
+    it('đang tải, 404: chưa có khối bình luận', async () => {
+      await open('khong-co');
+      expect(el('app-comment-section')).toBeNull();
+      respond('khong-co', apiFail('NOT_FOUND'), 404);
+      expect(el('app-comment-section')).toBeNull();
     });
   });
 

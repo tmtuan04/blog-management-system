@@ -66,7 +66,7 @@
                       >
                     }
                   </div>
-                  <div class="text-meta">
+                  <div class="post-detail__meta text-meta">
                     <span
                       >{{ post.readingMinutes }}
                       <span>{{ 'post.min_read' | translate }}</span></span
@@ -160,6 +160,13 @@
               </nav>
               <!-- /component: post-tags -->
             }
+
+            <!-- Khối bình luận (UC08, việc B5): link số bình luận trên đầu bài trỏ tới h2#comments trong khối -->
+            <app-comment-section
+              [translationId]="post.translationId"
+              [commentCount]="post.commentCount"
+              [canDeleteComments]="post.canDeleteComments"
+            />
 
             @if (related().length > 0) {
               <!-- component: related-posts: bài cùng danh mục, có bản dịch published ở cùng ngôn ngữ -->

@@ -28,6 +28,7 @@ import { PostCardComponent } from '../../shared/components/post-card/post-card.c
 import { LocalDatePipe } from '../../shared/pipes/local-date.pipe';
 import { UploadUrlPipe } from '../../shared/pipes/upload-url.pipe';
 import { ErrorPageComponent } from '../errors/error-page.component';
+import { CommentSectionComponent } from './comments/comment-section.component';
 import { PostDetail } from './post-detail.models';
 import { PostsService } from './posts.service';
 
@@ -57,6 +58,7 @@ export type PostDetailState =
     RouterLink,
     TranslatePipe,
     AvatarComponent,
+    CommentSectionComponent,
     ErrorPageComponent,
     LocalDatePipe,
     PostCardComponent,
