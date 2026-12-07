@@ -6,9 +6,19 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
+import {
+  Observable,
+  Subject,
+  catchError,
+  map,
+  merge,
+  of,
+  skip,
+  startWith,
+  switchMap,
+} from 'rxjs';
 import { isApiError } from '../../core/api';
 import { LanguageService } from '../../core/i18n/language.service';
 import { PageTitle } from '../../core/i18n/page-title.service';
@@ -34,8 +44,10 @@ export type PostDetailState =
  *
  * Dữ liệu tải theo `slug` (tham số route vào thẳng `input()`). Đổi sang bài khác trên cùng màn
  * (bài liên quan, đổi ngôn ngữ) thì Angular giữ component, `slug` đổi, `switchMap` hủy request cũ.
- * Không tải lại theo `language.current`: slug là của từng bản dịch, gọi slug cũ với ngôn ngữ mới sẽ 404.
- * Đổi ngôn ngữ thì chuyển sang slug của ngôn ngữ mới (mục 3.4).
+ *
+ * Đổi ngôn ngữ (dòng ngôn ngữ của bài hoặc bộ chọn trên header, UC09, mục 3.4): slug là của từng
+ * bản dịch, gọi slug cũ với ngôn ngữ mới sẽ 404, nên không tải lại slug cũ mà chuyển sang slug của
+ * ngôn ngữ mới, xem `followLanguage()`.
  */
 @Component({
   selector: 'app-post-detail-page',
@@ -54,6 +66,7 @@ export class PostDetailPageComponent {
   private readonly postsService = inject(PostsService);
   private readonly pageTitle = inject(PageTitle);
   private readonly translate = inject(TranslateService);
+  private readonly router = inject(Router);
   protected readonly language = inject(LanguageService);
 
   /** Slug của bản dịch ở ngôn ngữ đang chọn, từ route `posts/:slug` */
@@ -61,8 +74,11 @@ export class PostDetailPageComponent {
 
   readonly state = signal<PostDetailState>({ status: 'loading' });
 
+  /** Tải lại slug đang mở mà URL không đổi (xem `followLanguage()`) */
+  private readonly reload$ = new Subject<void>();
+
   constructor() {
-    toObservable(this.slug)
+    merge(toObservable(this.slug), this.reload$.pipe(map(() => this.slug())))
       .pipe(
         switchMap((slug) => this.load(slug)),
         takeUntilDestroyed(),
@@ -71,6 +87,11 @@ export class PostDetailPageComponent {
         this.state.set(state);
         this.updateTitle(state);
       });
+
+    // Bỏ giá trị đầu: đó là ngôn ngữ lúc mở màn, bài đang tải theo ngôn ngữ đó
+    toObservable(this.language.current)
+      .pipe(skip(1), takeUntilDestroyed())
+      .subscribe((code) => this.followLanguage(code));
   }
 
   /** Gọi API đúng một lần cho mỗi slug. Lỗi bắt trong luồng con để đổi slug sau đó vẫn tải được. */
@@ -91,13 +112,44 @@ export class PostDetailPageComponent {
   /**
    * Bấm một ngôn ngữ trên dòng "Bài viết này có ở các ngôn ngữ" (UC06): chỉ đổi ngôn ngữ như UC09.
    * Không tự điều hướng: `use()` đặt `current` sau khi tải xong file dịch, điều hướng trước đó thì
-   * request slug mới vẫn mang `Accept-Language` cũ và nhận 404. Chuyển slug do phần theo dõi
-   * `language.current` làm, chung cho cả bộ chọn ngôn ngữ trên header.
+   * request slug mới vẫn mang `Accept-Language` cũ và nhận 404. Chuyển slug do `followLanguage()`
+   * làm, chung cho cả bộ chọn ngôn ngữ trên header.
    * Luôn chặn mở link (cả Ctrl+click): tab mới đọc ngôn ngữ đã lưu (cũ) nên slug này sẽ 404.
    */
   protected switchLanguage(event: Event, code: string): void {
     event.preventDefault();
     void this.language.use(code);
+  }
+
+  /**
+   * Sau khi đổi ngôn ngữ (`current` đã đổi, file dịch đã tải, request sau mang `Accept-Language` mới):
+   * - Bài đang hiện có bản dịch ở ngôn ngữ mới: chuyển sang `/posts/<slug của bản dịch>`. Slug chỉ
+   *   duy nhất trong cùng ngôn ngữ, nên bản dịch có thể trùng slug với bản đang xem: URL không đổi,
+   *   tự tải lại.
+   * - Không có bản dịch: về trang chủ `/` (mục 3.4).
+   * - Chưa có bài (đang tải, 404, lỗi): tải lại slug đang mở bằng ngôn ngữ mới. Request đang chạy
+   *   mang ngôn ngữ cũ thì bị hủy. Link bản `en` mở khi đang chọn `vi` (404) sẽ hiện được sau khi đổi.
+   *
+   * Dùng `replaceUrl`: Back về slug cũ sẽ gọi slug đó bằng ngôn ngữ mới và nhận 404.
+   */
+  private followLanguage(code: string): void {
+    const state = this.state();
+    if (state.status !== 'ready') {
+      this.reload$.next();
+      return;
+    }
+    const translation = state.post.availableLanguages.find(
+      (lang) => lang.code === code,
+    );
+    if (!translation) {
+      void this.router.navigateByUrl('/', { replaceUrl: true });
+    } else if (translation.slug === this.slug()) {
+      this.reload$.next();
+    } else {
+      void this.router.navigate(['/posts', translation.slug], {
+        replaceUrl: true,
+      });
+    }
   }
 
   private updateTitle(state: PostDetailState): void {

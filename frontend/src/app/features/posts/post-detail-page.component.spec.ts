@@ -1,4 +1,5 @@
 import { HttpTestingController } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import {
@@ -16,6 +17,10 @@ import {
 } from '../../core/testing/provide-api-testing';
 import { PostDetailPageComponent } from './post-detail-page.component';
 import { PostDetail } from './post-detail.models';
+
+/** Trang chủ giả, để test chuyển về `/` */
+@Component({ template: '' })
+class HomeStubComponent {}
 
 const post = (slug: string, title = `Bài ${slug}`): PostDetail => ({
   slug,
@@ -46,7 +51,10 @@ describe('PostDetailPageComponent', () => {
         provideApiTesting(),
         // Như app.config.ts: tham số route vào thẳng input `slug`
         provideRouter(
-          [{ path: 'posts/:slug', component: PostDetailPageComponent }],
+          [
+            { path: '', component: HomeStubComponent },
+            { path: 'posts/:slug', component: PostDetailPageComponent },
+          ],
           withComponentInputBinding(),
         ),
       ],
@@ -55,7 +63,10 @@ describe('PostDetailPageComponent', () => {
     harness = await RouterTestingHarness.create();
   });
 
-  afterEach(() => backend.verify());
+  afterEach(() => {
+    backend.verify();
+    localStorage.removeItem('lang'); // language.use() ghi lại
+  });
 
   function el(selector: string): HTMLElement | null {
     return (harness.fixture.nativeElement as HTMLElement).querySelector(
@@ -313,6 +324,117 @@ describe('PostDetailPageComponent', () => {
       expect(event.defaultPrevented).toBe(true);
       expect(TestBed.inject(Router).url).toBe('/posts/huong-dan-angular');
       // backend.verify() ở afterEach: không có request slug mới
+    });
+  });
+
+  describe('đổi ngôn ngữ (UC09, mục 3.4)', () => {
+    const twoLanguages = [
+      { code: 'vi', name: 'Tiếng Việt', slug: 'huong-dan-angular' },
+      { code: 'en', name: 'English', slug: 'angular-guide' },
+    ];
+
+    /** Đổi ngôn ngữ như bộ chọn trên header, rồi chạy phần theo dõi `language.current` */
+    async function changeLanguage(code: string): Promise<void> {
+      await TestBed.inject(LanguageService).use(code);
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+    }
+
+    function expectRequest(slug: string, language: string) {
+      const req = backend.expectOne(`/api/v1/posts/${slug}`);
+      expect(req.request.headers.get('Accept-Language')).toBe(language);
+      return req;
+    }
+
+    it('bài có bản dịch: chuyển sang slug của bản dịch (thay URL), tải bằng ngôn ngữ mới', async () => {
+      await open('huong-dan-angular');
+      respond(
+        'huong-dan-angular',
+        apiOk({
+          ...post('huong-dan-angular'),
+          availableLanguages: twoLanguages,
+        }),
+      );
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+
+      await changeLanguage('en');
+
+      expect(navigate).toHaveBeenCalledWith(['/posts', 'angular-guide'], {
+        replaceUrl: true,
+      });
+      expect(TestBed.inject(Router).url).toBe('/posts/angular-guide');
+      expectRequest('angular-guide', 'en').flush(
+        apiOk(post('angular-guide', 'Angular guide')),
+      );
+      harness.detectChanges();
+      expect(el('.post-detail__title')?.textContent?.trim()).toBe(
+        'Angular guide',
+      );
+    });
+
+    it('bài không có bản dịch ở ngôn ngữ mới: về trang chủ (thay URL), không gọi API', async () => {
+      await open('huong-dan-angular');
+      respond('huong-dan-angular', apiOk(post('huong-dan-angular')));
+      const navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+
+      await changeLanguage('en');
+
+      expect(navigateByUrl).toHaveBeenCalledWith('/', { replaceUrl: true });
+      expect(TestBed.inject(Router).url).toBe('/');
+      // backend.verify() ở afterEach: không có request bài
+    });
+
+    it('bản dịch trùng slug (slug chỉ duy nhất trong cùng ngôn ngữ): URL giữ nguyên, tải lại bằng ngôn ngữ mới', async () => {
+      await open('angular');
+      respond(
+        'angular',
+        apiOk({
+          ...post('angular'),
+          availableLanguages: [
+            { code: 'vi', name: 'Tiếng Việt', slug: 'angular' },
+            { code: 'en', name: 'English', slug: 'angular' },
+          ],
+        }),
+      );
+
+      await changeLanguage('en');
+
+      expect(TestBed.inject(Router).url).toBe('/posts/angular');
+      expectRequest('angular', 'en').flush(apiOk(post('angular', 'Angular')));
+      harness.detectChanges();
+      expect(el('.post-detail__title')?.textContent?.trim()).toBe('Angular');
+    });
+
+    it('đang ở màn 404: tải lại slug đó bằng ngôn ngữ mới (link bản en mở khi đang chọn vi)', async () => {
+      await open('angular-guide');
+      respond('angular-guide', apiFail('NOT_FOUND'), 404);
+
+      await changeLanguage('en');
+
+      expect(TestBed.inject(Router).url).toBe('/posts/angular-guide');
+      expectRequest('angular-guide', 'en').flush(
+        apiOk(post('angular-guide', 'Angular guide')),
+      );
+      harness.detectChanges();
+      expect(el('app-error-page')).toBeNull();
+      expect(el('.post-detail__title')?.textContent?.trim()).toBe(
+        'Angular guide',
+      );
+    });
+
+    it('đổi ngôn ngữ khi đang tải: hủy request mang ngôn ngữ cũ, gọi lại bằng ngôn ngữ mới', async () => {
+      await open('angular');
+
+      await changeLanguage('en');
+
+      const reqs = backend.match('/api/v1/posts/angular');
+      expect(reqs.length).toBe(2);
+      expect(reqs[0].cancelled).toBe(true);
+      expect(reqs[1].request.headers.get('Accept-Language')).toBe('en');
+      reqs[1].flush(apiOk(post('angular', 'Angular')));
+      harness.detectChanges();
+      expect(el('.post-detail__title')?.textContent?.trim()).toBe('Angular');
     });
   });
 

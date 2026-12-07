@@ -118,7 +118,7 @@
                         >{{ lang.name }}</span
                       >
                     } @else {
-                      <!-- href để hover thấy URL; bấm thì chỉ đổi ngôn ngữ, chuyển slug do effect đổi ngôn ngữ làm -->
+                      <!-- href để hover thấy URL; bấm thì chỉ đổi ngôn ngữ, chuyển slug do followLanguage() làm -->
                       <a
                         [attr.href]="'/posts/' + lang.slug"
                         [attr.hreflang]="lang.code"
