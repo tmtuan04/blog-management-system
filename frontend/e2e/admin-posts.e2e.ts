@@ -197,8 +197,7 @@ test.describe('danh sách bài viết admin', () => {
     await dialog.getByRole('button', { name: 'Xóa' }).click();
 
     await expect(dialog).toBeHidden();
-    // Toast "Đã xóa bài viết." chưa hiện được: component app-toast là việc C1. C1 merge thì thêm:
-    // await expect(page.getByText('Đã xóa bài viết.')).toBeVisible();
+    await expect(page.getByText('Đã xóa bài viết.')).toBeVisible();
     await expect(target).toHaveCount(0);
     await expect(row(page, 'E2E bài giữ lại')).toBeVisible();
     await expect(page.locator('.page-tabs__link').first()).toHaveText(

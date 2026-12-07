@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
+import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
 
 /**
  * Layout đăng nhập, đăng ký, quên/đặt lại mật khẩu, OAuth callback (docs/phase-4-frontend.md mục 3.6).
@@ -9,14 +10,20 @@ import { LanguageSwitcherComponent } from '../../shared/components/language-swit
  */
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterOutlet, RouterLink, TranslatePipe, LanguageSwitcherComponent],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    TranslatePipe,
+    LanguageSwitcherComponent,
+    ThemeToggleComponent,
+  ],
   template: `
     <div class="auth-layout">
       <header class="auth-layout__header">
         <a class="brand" routerLink="/">{{ 'common.site_name' | translate }}</a>
         <div class="d-flex align-items-center gap-1">
           <app-language-switcher />
-          <!-- C1 (UC10): <app-theme-toggle /> -->
+          <app-theme-toggle />
         </div>
       </header>
 

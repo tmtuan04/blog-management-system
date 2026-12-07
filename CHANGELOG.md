@@ -6,6 +6,14 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Added
 
+- Toast thông báo và đổi giao diện sáng/tối (UC10, việc C1 phase 4, nhánh `feature/fe-toast-theme`):
+  - Script chặn trong `src/index.html` đặt `data-bs-theme` theo localStorage `theme` / `prefers-color-scheme` trước khi CSS tải, không nháy màu.
+  - `ThemeService` (`core/theme`): signal `theme`, `isDark`, `toggle()`, `set()`; ghi localStorage `theme`; theo hệ điều hành khi chưa chọn; đồng bộ giữa các tab.
+  - `ThemeToggleComponent` (`shared/components/theme-toggle`): nút icon trên header public, auth, admin, thanh soạn bài; công tắc "Giao diện tối" trong offcanvas mobile.
+  - `ToastComponent` (`shared/components/toast`), đặt trong `AppComponent`: toast thành công / lỗi theo markup phase 2. `ToastService` thêm tự ẩn sau 5 giây (`TOAST_DELAY_MS`) và bỏ thông báo trùng.
+  - Key mới `common.error`; class `.toast__icon--error` (cả `html/scss/` và `frontend/src/styles/`).
+  - Test: `theme.service.spec.ts` (4 test), `toast.service.spec.ts` (3 test); `layouts.spec.ts` thêm `app-theme-toggle` vào thanh soạn bài. E2E: bật kiểm tra toast "Đã xóa bài viết." trong `admin-posts.e2e.ts`, bỏ đoạn đặt theme tạm trong `e2e/support/fixtures.ts`.
+
 - Màn danh sách bài viết admin (UC13, việc A2 phase 4, nhánh `feature/fe-admin-posts`), bước 1 - model và service:
   - `toParams(query)` (`core/api/params.ts`, phần nền): đổi object query thành `HttpParams`, bỏ `undefined`, `null`, `''`; số và boolean đổi thành chuỗi, `0`, `false` vẫn gửi. Hàm đã được nhắc trong `docs/phase-4-huong-dan.md` mục 5 bước 4 nhưng chưa có trong code. Thêm vào bảng "Có sẵn để dùng" của `frontend/README.md`. Unit test `params.spec.ts` (3 test).
   - `features/admin/posts/admin-posts.models.ts`: `PostStatus`, `POST_STATUSES`, `AdminPostListItem` (theo `AdminPostListItemDto`), `PostStatusCounts`, `AdminPostFilters` (`language`, `categoryId`, `q`), `AdminPostQuery` (bộ lọc + `status`, `page`).

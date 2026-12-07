@@ -10,17 +10,20 @@ export interface Toast {
   params?: Record<string, unknown>;
 }
 
+/** Thời gian toast tự ẩn, như mặc định của Bootstrap */
+export const TOAST_DELAY_MS = 5000;
+
 /**
  * Hàng đợi thông báo dùng chung (docs/phase-4-frontend.md mục 3.7).
- *
- * A1 chỉ làm API để interceptor và các màn gọi được ngay. C1 làm component `app-toast`
- * (`.toast-container`, `.toast__icon`, tự ẩn) đọc `toasts()`, và có thể thêm hành vi,
- * nhưng giữ nguyên chữ ký `success(key, params?)`, `error(key, params?)`.
+ * Component `app-toast` (C1) đọc `toasts()` để hiển thị.
+ * Toast tự ẩn sau TOAST_DELAY_MS. Cùng một thông báo đang hiện thì không thêm lần nữa
+ * (ví dụ mất mạng, nhiều request lỗi cùng lúc chỉ hiện một toast).
  */
 @Injectable({ providedIn: 'root' })
 export class ToastService {
   private nextId = 1;
   private readonly items = signal<Toast[]>([]);
+  private readonly timers = new Map<number, ReturnType<typeof setTimeout>>();
 
   readonly toasts = this.items.asReadonly();
 
@@ -33,6 +36,8 @@ export class ToastService {
   }
 
   dismiss(id: number): void {
+    clearTimeout(this.timers.get(id));
+    this.timers.delete(id);
     this.items.update((list) => list.filter((toast) => toast.id !== id));
   }
 
@@ -41,7 +46,19 @@ export class ToastService {
     key: string,
     params?: Record<string, unknown>,
   ): void {
+    const same = this.items().some(
+      (toast) =>
+        toast.type === type &&
+        toast.key === key &&
+        JSON.stringify(toast.params ?? null) === JSON.stringify(params ?? null),
+    );
+    if (same) return;
+
     const toast: Toast = { id: this.nextId++, type, key, params };
     this.items.update((list) => [...list, toast]);
+    this.timers.set(
+      toast.id,
+      setTimeout(() => this.dismiss(toast.id), TOAST_DELAY_MS),
+    );
   }
 }
