@@ -18,6 +18,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { filter } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
+import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
 import { UserMenuComponent } from '../user-menu/user-menu.component';
 
 /**
@@ -37,6 +38,7 @@ import { UserMenuComponent } from '../user-menu/user-menu.component';
     NgbCollapse,
     TranslatePipe,
     LanguageSwitcherComponent,
+    ThemeToggleComponent,
     UserMenuComponent,
   ],
   templateUrl: './public-layout.component.html',

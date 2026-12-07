@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
+import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
 import { UserMenuComponent } from '../user-menu/user-menu.component';
 
 /**
@@ -27,6 +28,7 @@ import { UserMenuComponent } from '../user-menu/user-menu.component';
     RouterLink,
     TranslatePipe,
     LanguageSwitcherComponent,
+    ThemeToggleComponent,
     UserMenuComponent,
   ],
   template: `
@@ -45,7 +47,7 @@ import { UserMenuComponent } from '../user-menu/user-menu.component';
 
       <div class="editor-topbar__actions">
         <app-language-switcher />
-        <!-- C1 (UC10): <app-theme-toggle /> -->
+        <app-theme-toggle />
         <ng-content select="[editorActions]" />
         <app-user-menu variant="editor" />
       </div>

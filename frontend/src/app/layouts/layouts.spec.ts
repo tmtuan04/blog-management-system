@@ -236,7 +236,12 @@ describe('layouts', () => {
         Array.from(actions.children).map((child) =>
           child.tagName.toLowerCase(),
         ),
-      ).toEqual(['app-language-switcher', 'button', 'app-user-menu']);
+      ).toEqual([
+        'app-language-switcher',
+        'app-theme-toggle',
+        'button',
+        'app-user-menu',
+      ]);
       expect(root().querySelector('main.editor-page #postForm')).not.toBeNull();
       expect(hrefs('app-user-menu a')).toEqual([
         '/profile',

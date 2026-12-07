@@ -12,7 +12,7 @@ Nguồn chuẩn: `docs/phase-4-frontend.md` mục 3 (khung), 4 (bảng màn), 5 
 - Gọi `HttpClient` chỉ trong service của khu vực. Service trả Observable đã `unwrap()` / `unwrapPage()`, không giữ trạng thái giao diện.
 - Component màn hình giữ trạng thái bằng signal (`loading`, `items`, `meta`), dùng `inject()`, `ChangeDetectionStrategy.OnPush`.
 - Subscribe phải tự hủy: `takeUntilDestroyed()`, `toSignal()` hoặc pipe `async`.
-- Không thao tác DOM trực tiếp, trừ trong `rich-text-editor`, script chặn theme và `revealErrors` (focus ô lỗi đầu tiên).
+- Không thao tác DOM trực tiếp, trừ trong `rich-text-editor`, script chặn theme, `ThemeService` (đặt `data-bs-theme` trên `<html>`) và `revealErrors` (focus ô lỗi đầu tiên).
 
 ## Dùng cái có sẵn, không tự viết lại
 

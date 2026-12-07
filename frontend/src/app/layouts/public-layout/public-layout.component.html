@@ -70,7 +70,7 @@
 
       <app-language-switcher class="d-none d-md-block" />
 
-      <!-- C1 (UC10): <app-theme-toggle class="d-none d-md-inline-flex" /> -->
+      <app-theme-toggle class="d-none d-md-inline-flex" />
 
       @if (auth.isLoggedIn()) {
         <app-user-menu class="ms-1" variant="public" />
@@ -176,6 +176,8 @@
     </nav>
 
     <!-- C4 (UC09): .public-offcanvas__group "Ngôn ngữ" với .btn-group chọn ngôn ngữ -->
-    <!-- C1 (UC10): .public-offcanvas__group với switch "Giao diện tối" -->
+    <div class="public-offcanvas__group">
+      <app-theme-toggle variant="switch" />
+    </div>
   </div>
 </ng-template>
