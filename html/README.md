@@ -117,7 +117,7 @@ Bản deploy: <https://tmtuan04.github.io/blog-management-system/>, trang đầu
 | Tab ngôn ngữ (sửa bài, sửa trang tĩnh) | `.nav-tabs.translation-tabs`, chấm trạng thái `.translation-tabs__dot` (`--published`, `--draft`, `--none`, `--error`), nhãn `.translation-tabs__origin` ("Gốc"); dòng thông tin bản dịch `.translation-meta` (`__item`, `__slug`, `__end`). Thanh tab cuộn ngang, nhúng [js/translation-tabs.js](js/translation-tabs.js) sau `bootstrap.bundle.min.js` để tab vừa mở tự cuộn vào giữa. Mẫu ở [admin/post-edit.html](admin/post-edit.html) |
 | Chọn ảnh có xem trước | `.thumb-upload__input` (input file ẩn), `__drop` (khung kéo thả, `.is-invalid` khi lỗi), `__title`, `__hint`, `__preview`, `__actions` |
 | Thông báo trong form | `.alert-inline` (lỗi), `.alert-inline--success` |
-| Toast | `.toast` của Bootstrap trong `.toast-container`, icon `.toast__icon`; demo: `data-demo-toast="<trạng thái>"`, mẫu ở cuối [admin/posts.html](admin/posts.html) |
+| Toast | `.toast` của Bootstrap trong `.toast-container`, icon `.toast__icon` (thành công), `.toast__icon--error` (lỗi); demo: `data-demo-toast="<trạng thái>"`, mẫu ở cuối [admin/posts.html](admin/posts.html) |
 | Tab nội dung | `.nav-tabs` của Bootstrap; demo: `data-demo-tab="<trạng thái>"` trên nút tab để tự chọn tab ở trạng thái đó (với `<select>`: `data-demo-select="<trạng thái>"` trên option) |
 | Nút đổi theme | Xem comment đầu [js/theme.js](js/theme.js) |
 | Trạng thái demo | Xem comment đầu [js/demo-state.js](js/demo-state.js). Mở trang với `?demo=empty&auth=super_admin` để vào thẳng một trạng thái |

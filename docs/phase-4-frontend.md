@@ -420,7 +420,7 @@ Mỗi PR tự kiểm tra màn của mình với backend thật, dữ liệu vừ
 - Trạng thái của màn dùng signal: `loading`, `items`, `meta`, `error`. Dùng `inject()` thay cho constructor injection.
 - `ChangeDetectionStrategy.OnPush` cho mọi component.
 - Subscribe trong component phải tự hủy: dùng `takeUntilDestroyed()`, `toSignal()` hoặc pipe `async`.
-- Không thao tác DOM trực tiếp (`document.querySelector`), trừ trong editor, script chặn theme và `revealErrors` (focus ô lỗi đầu tiên).
+- Không thao tác DOM trực tiếp (`document.querySelector`), trừ trong editor, script chặn theme, `ThemeService` (đặt `data-bs-theme` trên `<html>`) và `revealErrors` (focus ô lỗi đầu tiên).
 - Không lưu gì vào `localStorage` ngoài 4 key đã nêu: `auth.accessToken`, `auth.refreshToken`, `lang`, `theme`.
 
 ### 7.3. SCSS
@@ -507,7 +507,7 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | # | Việc | Chờ | Ghi chú |
 | --- | --- | --- | --- |
 | C0 (**đã xong**: PR #81 merge 04/12) | C3 của phase 3 (kiểm tra tổng backend) | | Việc còn lại của phase 3, làm trong lúc chờ A1 |
-| C1 | `ToastService` + component toast; `ThemeService` + nút đổi theme + script chặn trong `index.html` (UC10) | A1 | **Merge sớm** vì mọi màn có thông báo đều cần toast. Theo `html/js/theme.js` và `components/_toast.scss` |
+| C1 (**đã xong**) | `ToastService` + component toast; `ThemeService` + nút đổi theme + script chặn trong `index.html` (UC10) | A1 | **Merge sớm** vì mọi màn có thông báo đều cần toast. Theo `html/js/theme.js` và `components/_toast.scss` |
 | C2 | Trang chủ `/` (UC05): chip danh mục, danh sách thẻ bài, phân trang, sidebar | A1 | Dùng `post-card`, `pagination`, `empty-state` của A1. Gặp chỗ chưa rõ thì hỏi A trước khi làm |
 | C3 | Bài theo danh mục `/categories/:slug` (UC07) | C2 | Dùng lại phần danh sách của C2 |
 | C4 | Bộ chọn ngôn ngữ trên header và offcanvas (UC09): danh sách từ `LanguageService`, đổi ngôn ngữ, đổi slug ở trang danh mục | A3, C3 | `LanguageService` đã có ở A1, C chỉ làm giao diện và gọi `use(code)`. Đổi slug ở chi tiết bài do A3 làm sẵn |
