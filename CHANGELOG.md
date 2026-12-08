@@ -6,6 +6,9 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Added
 
+- Rich text editor (UC13, UC18, việc A4 phase 4, nhánh `feature/fe-rich-text-editor`), bước 0-1 - thư viện và khung component:
+  - Thêm Tiptap 3 vào `frontend/` (Q4): `@tiptap/core`, `@tiptap/pm`, `@tiptap/starter-kit` (đã gồm Link, Underline), `@tiptap/extension-image`, `@tiptap/extensions` (Placeholder).
+  - `RichTextEditorComponent` (`app-rich-text-editor`, `shared/components/rich-text-editor/`): thanh công cụ `.editor__toolbar` theo `html/admin/post-create.html` (10 nút `.editor__tool` chia 4 nhóm bằng `.editor__sep`, `aria-pressed` ở đậm, nghiêng, gạch chân, nhãn `admin.editor.*`). Thẻ host mang class `editor` để `appInvalid` gắn `.editor.is-invalid`. Input `placeholder` (mặc định `admin.editor.placeholder`), `label` (mặc định `admin.editor.content`); mỗi editor một `contentId` cho `aria-controls`. Vùng soạn chưa có (bước 2). Unit test `rich-text-editor.component.spec.ts` (3 test).
 - Màn quản lý ngôn ngữ `/admin/languages` (UC16, việc B2 phase 4, nhánh `feature/fe-admin-languages`), markup theo `html/admin/languages.html`, cách làm theo màn mẫu `/admin/posts`:
   - Route `/admin/languages` trong nhóm `admin-layout`, `roleGuard` với `data: { roles: ['super_admin'] }`, nạp lười `languages.routes.ts`, `title` `admin.languages.title`.
   - `AdminLanguagesService`: `list()` (`GET /admin/languages`), `create()` (`POST`), `update(id)` (`PATCH /admin/languages/:id`, chỉ `name`, `isActive`), `setDefault(id)` (`PATCH /admin/languages/:id/default`), `remove(id)` (`DELETE`). Model `AdminLanguage`, `CreateLanguage`, `UpdateLanguage`.
