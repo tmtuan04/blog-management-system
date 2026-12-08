@@ -47,7 +47,7 @@ const SCREENS: {
     name: 'editor-demo',
     path: '/admin/editor-demo',
     as: 'blog_owner',
-    ready: '.editor__content',
+    ready: '.editor__content[aria-describedby="demoContentError"]',
   },
   // Bài seed có ảnh bìa, 2 ngôn ngữ, bình luận, bài cùng danh mục (UC06)
   {
