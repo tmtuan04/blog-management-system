@@ -42,6 +42,13 @@ const SCREENS: {
     as: 'blog_owner',
     ready: '.empty-state',
   },
+  // TẠM (A4): màn thử rich-text-editor, xóa cùng màn trước khi merge
+  {
+    name: 'editor-demo',
+    path: '/admin/editor-demo',
+    as: 'blog_owner',
+    ready: '.editor__content',
+  },
   // Bài seed có ảnh bìa, 2 ngôn ngữ, bình luận, bài cùng danh mục (UC06)
   {
     name: 'post-detail',
