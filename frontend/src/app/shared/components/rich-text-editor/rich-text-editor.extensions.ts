@@ -43,8 +43,13 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
  * - Không có nội dung thì `''` (Tiptap luôn giữ một `<p></p>`), để `Validators.required` bắt được.
  * - Bỏ các `<p></p>` trống ở cuối: TrailingNode của StarterKit luôn thêm một đoạn trống sau tiêu đề, danh sách,
  *   trích dẫn, ảnh nằm cuối để đặt được con trỏ phía sau, đoạn này không phải nội dung.
+ * - Bỏ `class="language-*"` của khối mã (Tiptap đọc từ nội dung dán vào hoặc khi gõ ```ts): backend bỏ
+ *   `class` khi lưu, giữ lại thì HTML gửi đi khác HTML lưu. Không có tô màu cú pháp nên không mất gì.
  */
 export function editorHtml(editor: Editor): string {
   if (editor.isEmpty) return '';
-  return editor.getHTML().replace(/(<p><\/p>)+$/, '');
+  return editor
+    .getHTML()
+    .replace(/<pre><code class="[^"]*">/g, '<pre><code>')
+    .replace(/(<p><\/p>)+$/, '');
 }

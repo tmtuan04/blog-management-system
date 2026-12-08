@@ -104,6 +104,14 @@ describe('editorHtml', () => {
     );
   });
 
+  it('khối mã bỏ class ngôn ngữ (backend bỏ class khi lưu)', () => {
+    expect(
+      valueOf(
+        '<pre><code class="language-ts">const x = 1;</code></pre><p>a</p>',
+      ),
+    ).toBe('<pre><code>const x = 1;</code></pre><p>a</p>');
+  });
+
   it('chỉ có ảnh vẫn là có nội dung', () => {
     expect(valueOf('<img src="/uploads/images/a.webp">')).toBe(
       '<img src="/uploads/images/a.webp">',
