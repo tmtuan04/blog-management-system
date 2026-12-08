@@ -284,7 +284,7 @@ Dùng ở form bài viết (UC13) và form sửa trang tĩnh (UC18).
 - Giữ nguyên giao diện `.editor` của phase 2: thanh công cụ H2, H3, đậm, nghiêng, gạch chân, danh sách có/không thứ tự, trích dẫn, link, ảnh; vùng soạn dùng `.prose`; placeholder là input của component (bài viết dùng `admin.editor.placeholder`, trang tĩnh dùng `admin.page_edit.content_placeholder`, như phase 2).
 - Là `ControlValueAccessor`: dùng `formControlName="content"` như ô nhập thường. Giá trị là chuỗi HTML; rỗng thì `''` để `Validators.required` bắt được (một `<p></p>` trống tính là rỗng).
 - Chỉ bật những định dạng nằm trong danh sách thẻ backend cho phép (phase 3 mục 3.7): `p, h2, h3, strong, em, u, ul, ol, li, blockquote, a, img, pre, code, br`. Thẻ ngoài danh sách bị backend bỏ khi lưu nên nội dung sẽ khác lúc soạn.
-- Link: chỉ nhận `http://`, `https://`, `mailto:`.
+- Link: chỉ nhận `http://`, `https://`, `mailto:`. Phase 2 không có giao diện nhập link: nút link mở modal nhỏ (`NgbModal`, cùng kiểu modal của B2) có ô địa chỉ, nút Lưu, Hủy, và "Gỡ link" khi con trỏ đang ở trong link. Gõ tên miền không có giao thức thì tự thêm `https://`. Có chữ đang chọn thì gắn link vào chữ đó; không chọn gì thì chèn chính địa chỉ làm chữ.
 - Ảnh: bấm nút ảnh → chọn file → kiểm tra đuôi `jpg/jpeg/png/webp` và ≤ 2MB ở frontend → `POST /uploads/images` → chèn `<img src="/uploads/images/...">`. Trong lúc upload hiện trạng thái `.editor__upload` của phase 2. Lỗi thì hiện dòng lỗi dưới editor.
 - Hiển thị nội dung bài và trang tĩnh bằng `[innerHTML]` trong khối `.prose`. Không dùng `bypassSecurityTrustHtml`: backend đã lọc, Angular lọc thêm một lớp.
 - Bình luận là văn bản thuần: hiện bằng `{{ }}` (không bao giờ `innerHTML`), xuống dòng bằng `white-space: pre-line`.

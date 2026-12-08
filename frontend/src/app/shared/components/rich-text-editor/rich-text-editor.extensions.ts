@@ -1,4 +1,4 @@
-import { Extensions } from '@tiptap/core';
+import { Editor, Extensions } from '@tiptap/core';
 import { Image as ImageExtension } from '@tiptap/extension-image';
 import { Placeholder } from '@tiptap/extensions';
 import { StarterKit } from '@tiptap/starter-kit';
@@ -34,4 +34,15 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
     ImageExtension.configure({ inline: false, allowBase64: false }),
     Placeholder.configure({ placeholder: () => options.placeholder() }),
   ];
+}
+
+/**
+ * HTML của editor để gửi lên form:
+ * - Không có nội dung thì `''` (Tiptap luôn giữ một `<p></p>`), để `Validators.required` bắt được.
+ * - Bỏ các `<p></p>` trống ở cuối: TrailingNode của StarterKit luôn thêm một đoạn trống sau tiêu đề, danh sách,
+ *   trích dẫn, ảnh nằm cuối để đặt được con trỏ phía sau, đoạn này không phải nội dung.
+ */
+export function editorHtml(editor: Editor): string {
+  if (editor.isEmpty) return '';
+  return editor.getHTML().replace(/(<p><\/p>)+$/, '');
 }

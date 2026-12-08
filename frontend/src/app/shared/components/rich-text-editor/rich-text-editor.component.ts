@@ -8,12 +8,18 @@ import {
   effect,
   inject,
   input,
+  signal,
   untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Editor } from '@tiptap/core';
+import { ChainedCommands, Editor } from '@tiptap/core';
+import {
+  EditorLinkDialogComponent,
+  EditorLinkResult,
+} from './editor-link-dialog.component';
 import { editorExtensions } from './rich-text-editor.extensions';
 
 /** Các nút trên thanh công cụ, đúng thứ tự và cách chia nhóm của phase 2 */
@@ -84,6 +90,68 @@ const TOOL_GROUPS: readonly (readonly ToolButton[])[] = [
   ],
 ];
 
+/** Nút bật/tắt một định dạng (mọi nút trừ link, ảnh) */
+type FormatTool = Exclude<EditorTool, 'link' | 'image'>;
+
+interface Format {
+  /** Tên node / mark của Tiptap, dùng cho `isActive` */
+  readonly name: string;
+  readonly attrs?: Record<string, unknown>;
+  readonly toggle: (chain: ChainedCommands) => ChainedCommands;
+}
+
+const FORMATS: Readonly<Record<FormatTool, Format>> = {
+  heading2: {
+    name: 'heading',
+    attrs: { level: 2 },
+    toggle: (c) => c.toggleHeading({ level: 2 }),
+  },
+  heading3: {
+    name: 'heading',
+    attrs: { level: 3 },
+    toggle: (c) => c.toggleHeading({ level: 3 }),
+  },
+  bold: { name: 'bold', toggle: (c) => c.toggleBold() },
+  italic: { name: 'italic', toggle: (c) => c.toggleItalic() },
+  underline: { name: 'underline', toggle: (c) => c.toggleUnderline() },
+  bulletList: { name: 'bulletList', toggle: (c) => c.toggleBulletList() },
+  orderedList: { name: 'orderedList', toggle: (c) => c.toggleOrderedList() },
+  blockquote: { name: 'blockquote', toggle: (c) => c.toggleBlockquote() },
+};
+
+export interface ToolState {
+  /** Định dạng đang bật ở vị trí con trỏ: `.is-active`, `aria-pressed` */
+  readonly active: boolean;
+  /** Bấm được: tắt khi editor chưa sẵn sàng, bị khóa, hoặc định dạng không áp được (ví dụ đậm trong khối mã) */
+  readonly enabled: boolean;
+}
+
+export type ToolbarState = Readonly<Record<EditorTool, ToolState>>;
+
+const ALL_TOOLS = TOOL_GROUPS.flat().map((button) => button.tool);
+
+const TOOLBAR_DISABLED = Object.fromEntries(
+  ALL_TOOLS.map((tool) => [tool, { active: false, enabled: false }]),
+) as ToolbarState;
+
+/** Trạng thái các nút theo vị trí con trỏ hiện tại */
+export function toolbarState(editor: Editor): ToolbarState {
+  const editable = editor.isEditable;
+  const state = { ...TOOLBAR_DISABLED } as Record<EditorTool, ToolState>;
+  for (const [tool, format] of Object.entries(FORMATS) as [
+    FormatTool,
+    Format,
+  ][]) {
+    state[tool] = {
+      active: editor.isActive(format.name, format.attrs),
+      enabled: editable && format.toggle(editor.can().chain()).run(),
+    };
+  }
+  state.link = { active: editor.isActive('link'), enabled: editable };
+  state.image = { active: false, enabled: editable };
+  return state;
+}
+
 let nextId = 0;
 
 /**
@@ -95,7 +163,7 @@ let nextId = 0;
  *
  * @example
  * <app-rich-text-editor formControlName="content" appInvalid placeholder="admin.editor.placeholder" />
- * <app-field-error controlName="content" />
+ * <app-field-error [control]="form.controls.content" [messages]="{ required: 'validation.content_required' }" />
  */
 @Component({
   selector: 'app-rich-text-editor',
@@ -110,11 +178,17 @@ let nextId = 0;
     >
       @for (group of toolGroups; track $index; let last = $last) {
         @for (button of group; track button.tool) {
+          @let state = toolbar()[button.tool];
+          <!-- mousedown preventDefault: bấm nút bằng chuột không làm vùng soạn mất focus và vùng chọn -->
           <button
             type="button"
             class="editor__tool"
-            [attr.aria-pressed]="button.pressable ? false : null"
+            [class.is-active]="state.active"
+            [attr.aria-pressed]="button.pressable ? state.active : null"
             [attr.aria-label]="button.label | translate"
+            [disabled]="!state.enabled"
+            (mousedown)="$event.preventDefault()"
+            (click)="run(button.tool)"
           >
             <i class="bi" [class]="button.icon" aria-hidden="true"></i>
           </button>
@@ -141,9 +215,13 @@ export class RichTextEditorComponent {
   readonly contentId = `rte-content-${++nextId}`;
 
   private readonly translate = inject(TranslateService);
+  private readonly modals = inject(NgbModal);
   private readonly mount = viewChild.required<ElementRef<HTMLElement>>('mount');
   /** Tạo sau lần render đầu tiên, khi đã có thẻ để gắn vào */
   protected editor: Editor | null = null;
+
+  /** Cập nhật sau mỗi thay đổi của editor (gõ, di chuyển con trỏ, bấm nút) */
+  protected readonly toolbar = signal<ToolbarState>(TOOLBAR_DISABLED);
 
   /** Nhãn và placeholder đã dịch, dịch lại khi đổi ngôn ngữ hoặc đổi input */
   private readonly langChange = toSignal(this.translate.onLangChange);
@@ -157,7 +235,7 @@ export class RichTextEditorComponent {
 
   constructor() {
     afterNextRender(() => {
-      this.editor = new Editor({
+      const editor = new Editor({
         element: this.mount().nativeElement,
         extensions: editorExtensions({
           placeholder: () => this.texts().placeholder,
@@ -177,6 +255,9 @@ export class RichTextEditorComponent {
           },
         },
       });
+      editor.on('transaction', () => this.toolbar.set(toolbarState(editor)));
+      this.toolbar.set(toolbarState(editor));
+      this.editor = editor;
     });
 
     // Tiptap không biết signal đổi: vẽ lại để đọc nhãn, placeholder mới
@@ -186,6 +267,57 @@ export class RichTextEditorComponent {
     });
 
     inject(DestroyRef).onDestroy(() => this.editor?.destroy());
+  }
+
+  protected run(tool: EditorTool): void {
+    const editor = this.editor;
+    if (!editor || editor.isDestroyed) return;
+    if (tool === 'link') {
+      void this.editLink(editor);
+    } else if (tool !== 'image') {
+      FORMATS[tool].toggle(editor.chain().focus()).run();
+    }
+    // Ảnh: bước 5 (chọn file, POST /uploads/images)
+  }
+
+  /**
+   * Mở hộp nhập link. Có chữ đang chọn thì gắn link vào chữ đó; con trỏ nằm trong link thì sửa cả link;
+   * không chọn gì thì chèn chính địa chỉ link làm chữ.
+   */
+  private async editLink(editor: Editor): Promise<void> {
+    const current = editor.getAttributes('link')['href'] as string | undefined;
+    const ref = this.modals.open(EditorLinkDialogComponent, {
+      centered: true,
+      ariaLabelledBy: 'editorLinkTitle',
+    });
+    (ref.componentInstance as EditorLinkDialogComponent).open(current ?? '');
+
+    let result: EditorLinkResult;
+    try {
+      result = (await ref.result) as EditorLinkResult;
+    } catch {
+      // Hủy, Esc, bấm ra ngoài: trả focus về vùng soạn, vùng chọn giữ nguyên
+      if (!editor.isDestroyed) editor.commands.focus();
+      return;
+    }
+    if (editor.isDestroyed) return;
+
+    const chain = editor.chain().focus().extendMarkRange('link');
+    if (result === 'remove') {
+      chain.unsetLink().run();
+    } else if (editor.state.selection.empty && !editor.isActive('link')) {
+      chain
+        .insertContent({
+          type: 'text',
+          text: result.href,
+          marks: [{ type: 'link', attrs: { href: result.href } }],
+        })
+        // Chữ gõ tiếp sau link không thuộc link
+        .unsetMark('link')
+        .run();
+    } else {
+      chain.setLink({ href: result.href }).run();
+    }
   }
 
   private redraw(): void {

@@ -1,5 +1,5 @@
 import { Editor } from '@tiptap/core';
-import { editorExtensions } from './rich-text-editor.extensions';
+import { editorExtensions, editorHtml } from './rich-text-editor.extensions';
 
 /** HTML Tiptap xuất ra sau khi nạp `html` với cấu hình của editor */
 function roundTrip(html: string): string {
@@ -78,5 +78,35 @@ describe('editorExtensions', () => {
         '<img src="/uploads/images/a.webp" alt="Ảnh"><img src="data:image/png;base64,AAAA">',
       ),
     ).toBe('<img src="/uploads/images/a.webp" alt="Ảnh">');
+  });
+});
+
+describe('editorHtml', () => {
+  function valueOf(html: string): string {
+    const editor = new Editor({
+      element: null,
+      extensions: editorExtensions({ placeholder: () => '' }),
+      content: html,
+    });
+    const result = editorHtml(editor);
+    editor.destroy();
+    return result;
+  }
+
+  it.each(['', '<p></p>', '<p></p><p></p>'])(
+    'không có nội dung (%s) thì rỗng',
+    (html) => expect(valueOf(html)).toBe(''),
+  );
+
+  it('bỏ đoạn trống ở cuối, giữ đoạn trống ở giữa', () => {
+    expect(valueOf('<h2>a</h2><p></p><p>b</p><p></p><p></p>')).toBe(
+      '<h2>a</h2><p></p><p>b</p>',
+    );
+  });
+
+  it('chỉ có ảnh vẫn là có nội dung', () => {
+    expect(valueOf('<img src="/uploads/images/a.webp">')).toBe(
+      '<img src="/uploads/images/a.webp">',
+    );
   });
 });
