@@ -282,10 +282,15 @@ Pipe `uploadUrl`: đổi đường dẫn API trả (`uploads/images/<uuid>.webp`
 Dùng ở form bài viết (UC13) và form sửa trang tĩnh (UC18).
 
 - Giữ nguyên giao diện `.editor` của phase 2: thanh công cụ H2, H3, đậm, nghiêng, gạch chân, danh sách có/không thứ tự, trích dẫn, link, ảnh; vùng soạn dùng `.prose`; placeholder là input của component (bài viết dùng `admin.editor.placeholder`, trang tĩnh dùng `admin.page_edit.content_placeholder`, như phase 2).
-- Là `ControlValueAccessor`: dùng `formControlName="content"` như ô nhập thường. Giá trị là chuỗi HTML; rỗng thì `''` để `Validators.required` bắt được (một `<p></p>` trống tính là rỗng).
+- Là `ControlValueAccessor`: dùng `formControlName="content"` như ô nhập thường. Giá trị là chuỗi HTML; rỗng thì `''` để `Validators.required` bắt được (một `<p></p>` trống tính là rỗng). Các `<p></p>` trống ở cuối (Tiptap tự thêm sau khối cuối để đặt con trỏ) bị bỏ khỏi giá trị.
+- Component tự gắn `.is-invalid` lên thẻ host và `aria-invalid` lên vùng soạn, không cần `appInvalid`; id của `field-error` truyền vào input `describedBy`. Thẻ host nhận focus (`tabindex="-1"`) và chuyển vào vùng soạn, nên `revealErrors` dùng được như ô nhập thường:
+  `<app-rich-text-editor formControlName="content" describedBy="contentError" />` + `<app-field-error id="contentError" [control]="form.controls.content" [messages]="{ required: 'validation.content_required' }" />`.
 - Chỉ bật những định dạng nằm trong danh sách thẻ backend cho phép (phase 3 mục 3.7): `p, h2, h3, strong, em, u, ul, ol, li, blockquote, a, img, pre, code, br`. Thẻ ngoài danh sách bị backend bỏ khi lưu nên nội dung sẽ khác lúc soạn.
-- Link: chỉ nhận `http://`, `https://`, `mailto:`.
+- Link: chỉ nhận `http://`, `https://`, `mailto:`. Phase 2 không có giao diện nhập link: nút link mở modal nhỏ (`NgbModal`, cùng kiểu modal của B2) có ô địa chỉ, nút Lưu, Hủy, và "Gỡ link" khi con trỏ đang ở trong link. Gõ tên miền không có giao thức thì tự thêm `https://`. Có chữ đang chọn thì gắn link vào chữ đó; không chọn gì thì chèn chính địa chỉ làm chữ.
 - Ảnh: bấm nút ảnh → chọn file → kiểm tra đuôi `jpg/jpeg/png/webp` và ≤ 2MB ở frontend → `POST /uploads/images` → chèn `<img src="/uploads/images/...">`. Trong lúc upload hiện trạng thái `.editor__upload` của phase 2. Lỗi thì hiện dòng lỗi dưới editor.
+  - Khối `.editor__upload` đặt đúng chỗ con trỏ lúc chọn ảnh và dời theo nội dung gõ thêm trong lúc chờ; ảnh chèn vào đúng chỗ đó. Khối này không vào giá trị form.
+  - Signal `uploading()` của component báo còn ảnh đang tải: màn chứa editor (A5, B6) dùng để khóa nút Lưu hoặc báo người viết chờ.
+  - Gọi API qua `UploadService` (`core/upload/`), dùng chung với `thumb-upload` (A5): `uploadImage(file)` trả tiến độ và đường dẫn, `checkImageFile(file)` kiểm tra trước khi gửi, không có toast lỗi (nơi gọi tự hiện lỗi).
 - Hiển thị nội dung bài và trang tĩnh bằng `[innerHTML]` trong khối `.prose`. Không dùng `bypassSecurityTrustHtml`: backend đã lọc, Angular lọc thêm một lớp.
 - Bình luận là văn bản thuần: hiện bằng `{{ }}` (không bao giờ `innerHTML`), xuống dòng bằng `white-space: pre-line`.
 
@@ -484,7 +489,7 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | A1 (**đã xong**: PR #75, #76, #77 merge 01/12) | Khung Angular: project `frontend/`, ESLint, Prettier, proxy, SCSS chép từ phase 2, file dịch, mọi phần ở mục 3.1-3.4, 3.6, 3.7, 3.9 (interceptor, `AuthService`, guard, `LanguageService`, layout, component dùng chung trừ toast, theme, editor), màn 404, 403, script `i18n:check`, `frontend/README.md`. **Màn mẫu form**: đăng nhập `/login` (UC02) + đăng xuất (UC04) | | **Merge sớm** (mục tiêu 02/12). Màn đăng nhập có đủ: validate, lỗi server, 429, loading, `returnUrl`. Có unit test của mục 6.1 |
 | A2 (**đã xong**: PR #80 merge 04/12) | **Màn mẫu danh sách admin**: `/admin/posts` (UC13 danh sách, lọc, xóa) | A1 | **Merge sớm** vì B2, B3, B4 copy theo. Có đủ: bảng, lọc trên query string, phân trang, skeleton, rỗng, `confirm-dialog` có `action`, toast |
 | A3 (**đã xong**) | Chi tiết bài `/posts/:slug` (UC06): nội dung, bài liên quan, dòng ngôn ngữ, đổi slug khi đổi ngôn ngữ; chỗ đặt khối bình luận | A1 | Mở đường cho B5, C4 |
-| A4 | Component `rich-text-editor` (mục 3.8) + upload ảnh | A1 | **Merge sớm** vì A5, B6 cần. Đặt một màn thử tạm trong PR để review, xóa trước khi merge |
+| A4 | Component `rich-text-editor` (mục 3.8) + upload ảnh (**đã xong**) | A1 | **Merge sớm** vì A5, B6 cần. Đặt một màn thử tạm trong PR để review, xóa trước khi merge |
 | A5 | `/admin/posts/new`, `/admin/posts/:id/edit` (UC13): `thumb-upload`, ô chọn nhiều bản dịch, tab ngôn ngữ, xem trước, luồng lưu nhiều bước | A4 | Phần lớn nhất của phase. Có thể tách 2 PR: tạo bài, rồi sửa bài và bản dịch |
 | A6 | `/register` (UC01), `/forgot-password`, `/reset-password` (UC03), nút OAuth + `/oauth/callback` (UC20) | A1 | Nút OAuth trên `/login` đã có (A1); `/register` chép theo. `/login?oauthError=<code>` hiện `error.<code>` (câu chung cho Google và GitHub), nên `auth.error.oauth_no_email` (chỉ nhắc Github) không còn dùng ở Angular, chỉ cần sửa ở `html/` nếu giữ |
 | A7 | Tìm kiếm `/search` (UC19, Should) | A1 | Dùng lại `post-card`, `pagination` |

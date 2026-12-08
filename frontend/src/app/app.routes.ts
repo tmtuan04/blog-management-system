@@ -72,6 +72,16 @@ export const routes: Routes = [
     children: [
       // 'posts/new', 'posts/:id/edit' (A5) đặt ở đây, ngoài admin-layout: màn soạn bài tự bọc
       // nội dung trong <app-editor-layout>
+      // TẠM (A4): màn thử rich-text-editor để review, xóa trước khi merge
+      {
+        path: 'editor-demo',
+        canActivate: [roleGuard],
+        data: { roles: ['blog_owner'] },
+        loadComponent: () =>
+          import('./features/admin/editor-demo/editor-demo-page.component').then(
+            (m) => m.EditorDemoPageComponent,
+          ),
+      },
       {
         path: '',
         component: AdminLayoutComponent,
