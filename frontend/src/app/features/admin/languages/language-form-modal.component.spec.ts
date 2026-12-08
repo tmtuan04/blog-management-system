@@ -49,7 +49,11 @@ describe('LanguageFormModalComponent', () => {
         { provide: NgbActiveModal, useValue: { close, dismiss: vi.fn() } },
         {
           provide: LanguageService,
-          useValue: { defaultLanguage: signal({ name: 'Tiếng Việt' }) },
+          // `current` cho languageInterceptor (Accept-Language)
+          useValue: {
+            current: () => 'vi',
+            defaultLanguage: signal({ name: 'Tiếng Việt' }),
+          },
         },
       ],
     });
@@ -60,7 +64,8 @@ describe('LanguageFormModalComponent', () => {
   afterEach(() => backend.verify());
 
   const root = () => fixture.nativeElement as HTMLElement;
-  const input = (id: string) => root().querySelector<HTMLInputElement>(`#${id}`)!;
+  const input = (id: string) =>
+    root().querySelector<HTMLInputElement>(`#${id}`)!;
 
   function type(id: string, value: string): void {
     const el = input(id);
@@ -69,7 +74,9 @@ describe('LanguageFormModalComponent', () => {
   }
 
   function submit(): void {
-    root().querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+    root()
+      .querySelector<HTMLFormElement>('form')!
+      .dispatchEvent(new Event('submit'));
     fixture.detectChanges();
   }
 
@@ -109,10 +116,15 @@ describe('LanguageFormModalComponent', () => {
 
     backend
       .expectOne('/api/v1/admin/languages')
-      .flush(apiFail('CONFLICT', 'Mã “en” đã có trong danh sách.', [{ field: 'code', message: 'x' }]), {
-        status: 409,
-        statusText: 'Conflict',
-      });
+      .flush(
+        apiFail('CONFLICT', 'Mã “en” đã có trong danh sách.', [
+          { field: 'code', message: 'x' },
+        ]),
+        {
+          status: 409,
+          statusText: 'Conflict',
+        },
+      );
     fixture.detectChanges();
 
     expect(root().querySelector('#languageCodeError')?.textContent).toContain(

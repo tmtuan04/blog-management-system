@@ -496,7 +496,7 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | --- | --- | --- | --- |
 | B0 (**đã xong**: PR #72 merge 28/11) | B6 backend của phase 3 (trang tĩnh UC11, UC18) | | Việc còn lại của phase 3, làm trước |
 | B1 (**đã xong**) | Hồ sơ cá nhân `/profile` (UC12) | A1 | Copy cách làm của màn đăng nhập (A1). Đổi avatar, tên thì header đổi theo |
-| B2 | Ngôn ngữ `/admin/languages` (UC16) | A2 | Copy màn mẫu `/admin/posts`. Modal thêm/sửa dùng `NgbModal` |
+| B2 (**đã xong**) | Ngôn ngữ `/admin/languages` (UC16) | A2 | Copy màn mẫu `/admin/posts`. Modal thêm/sửa dùng `NgbModal` |
 | B3 | Danh mục `/admin/categories` (UC15) | A2 | Cột và ô tên theo danh sách ngôn ngữ đang hoạt động |
 | B4 | Người dùng `/admin/users` (UC14) | A2 | |
 | B5 | Khối bình luận (UC08) trong `/posts/:slug` | A3 | Component `app-comment-section` trong `features/posts/comments/` (A3 đã tạo khung: section, tiêu đề `#comments` có số bình luận), nhận `translationId`, `commentCount` (gồm cả trả lời, từ `GET /posts/:slug`), `canDeleteComments`. Tải theo `translationId()`: đổi ngôn ngữ có thể chỉ đổi input mà giữ component |

@@ -74,7 +74,9 @@ test.describe('UC16 - Super Admin', () => {
     await removeLeftover(request, code);
     await prepare(page);
     await page.goto('/admin/languages');
-    await expect(page.locator('.language-table tbody:not(.placeholder-glow)')).toBeVisible();
+    await expect(
+      page.locator('.language-table tbody:not(.placeholder-glow)'),
+    ).toBeVisible();
 
     // Thêm
     await page.getByRole('button', { name: 'Thêm ngôn ngữ' }).click();

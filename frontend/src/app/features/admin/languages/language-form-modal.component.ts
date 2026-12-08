@@ -16,7 +16,7 @@ import {
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Observable, finalize } from 'rxjs';
-import { ApiError } from '../../../core/api';
+import { isApiError } from '../../../core/api';
 import { errorKey } from '../../../core/i18n/error-key';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { SubmitButtonComponent } from '../../../shared/components/submit-button/submit-button.component';
@@ -117,12 +117,13 @@ export class LanguageFormModalComponent {
       )
       .subscribe({
         next: (saved) => this.modal.close(saved),
-        error: (err: ApiError) => this.onError(err),
+        error: (err: unknown) => this.onError(err),
       });
   }
 
-  private onError(err: ApiError): void {
-    if (err.status === 0 || err.status >= 500) return; // toast của interceptor
+  private onError(err: unknown): void {
+    // Lỗi mạng, 5xx: toast của errorInterceptor. Lỗi không phải ApiError: không có mã để dịch
+    if (!isApiError(err) || err.status === 0 || err.status >= 500) return;
     const code = this.form.controls.code;
     if (err.status === 409 && err.code === 'CONFLICT') {
       // Mã trùng: câu có tham số {{code}}, field-error lấy tham số từ giá trị lỗi

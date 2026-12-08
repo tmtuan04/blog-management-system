@@ -38,11 +38,7 @@ import { AdminLanguage } from './admin-languages.models';
       </p>
     </div>
     <div class="modal-footer border-0 pt-0">
-      <button
-        type="button"
-        class="btn btn-primary"
-        (click)="modal.close()"
-      >
+      <button type="button" class="btn btn-primary" (click)="modal.close()">
         {{ 'common.understood' | translate }}
       </button>
     </div>

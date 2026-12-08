@@ -51,10 +51,9 @@ describe('LanguagesPageComponent', () => {
   let confirmed = true;
   const confirmOpen = vi.fn(async (options: ConfirmOptions) => {
     if (!confirmed) return false;
-    await lastValueFrom(
-      (options.action as () => Observable<unknown>)(),
-      { defaultValue: undefined },
-    );
+    await lastValueFrom((options.action as () => Observable<unknown>)(), {
+      defaultValue: undefined,
+    });
     return true;
   });
 
@@ -70,7 +69,8 @@ describe('LanguagesPageComponent', () => {
         ]),
         { provide: ConfirmService, useValue: { open: confirmOpen } },
         { provide: NgbModal, useValue: { open: openModal } },
-        { provide: LanguageService, useValue: { reload } },
+        // `current` cho languageInterceptor (Accept-Language)
+        { provide: LanguageService, useValue: { reload, current: () => 'vi' } },
       ],
     });
     backend = TestBed.inject(HttpTestingController);
@@ -97,7 +97,9 @@ describe('LanguagesPageComponent', () => {
   it('đang tải: skeleton 3 dòng và câu "Đang tải" cho trình đọc màn hình', async () => {
     await harness.navigateByUrl('/admin/languages');
 
-    expect(root().querySelectorAll('tbody.placeholder-glow tr')).toHaveLength(3);
+    expect(root().querySelectorAll('tbody.placeholder-glow tr')).toHaveLength(
+      3,
+    );
     expect(root().querySelector('[role="status"]')).not.toBeNull();
     backend.expectOne('/api/v1/admin/languages').flush(apiOk([vi_]));
   });
@@ -109,13 +111,17 @@ describe('LanguagesPageComponent', () => {
     expect(rows()[0].textContent).toContain('vi');
     expect(rows()[0].querySelector('.status-badge--success')).not.toBeNull();
     expect(rows()[1].querySelector('.status-badge')).toBeNull();
-    expect(rows()[1].querySelector('.language-table__count')?.textContent).toContain('6');
+    expect(
+      rows()[1].querySelector('.language-table__count')?.textContent,
+    ).toContain('6');
   });
 
   it('ngôn ngữ mặc định: switch bị khóa; ngôn ngữ đã tắt: switch bỏ chọn', async () => {
     await open();
 
-    const switches = rows().map((r) => r.querySelector<HTMLInputElement>('.form-switch input')!);
+    const switches = rows().map((r) =>
+      r.querySelector<HTMLInputElement>('.form-switch input')!,
+    );
     expect(switches[0].disabled).toBe(true);
     expect(switches[1].disabled).toBe(false);
     expect(switches[2].checked).toBe(false);
@@ -126,7 +132,8 @@ describe('LanguagesPageComponent', () => {
     const success = vi.spyOn(toast, 'success');
     await open();
 
-    const input = rows()[1].querySelector<HTMLInputElement>('.form-switch input')!;
+    const input =
+      rows()[1].querySelector<HTMLInputElement>('.form-switch input')!;
     input.checked = false;
     input.dispatchEvent(new Event('change'));
     // Switch về đúng trạng thái đang lưu cho tới khi API xong
@@ -154,13 +161,16 @@ describe('LanguagesPageComponent', () => {
     const error = vi.spyOn(toast, 'error');
     await open();
 
-    const input = rows()[1].querySelector<HTMLInputElement>('.form-switch input')!;
+    const input =
+      rows()[1].querySelector<HTMLInputElement>('.form-switch input')!;
     input.checked = false;
     input.dispatchEvent(new Event('change'));
-    backend.expectOne('/api/v1/admin/languages/2').flush(apiFail('BAD_REQUEST'), {
-      status: 400,
-      statusText: 'Bad Request',
-    });
+    backend
+      .expectOne('/api/v1/admin/languages/2')
+      .flush(apiFail('BAD_REQUEST'), {
+        status: 400,
+        statusText: 'Bad Request',
+      });
     backend.expectOne('/api/v1/admin/languages').flush(apiOk([vi_, en, ja]));
     await settle();
 
@@ -172,20 +182,24 @@ describe('LanguagesPageComponent', () => {
   it('đặt mặc định: PATCH /:id/default rồi tải lại và reload bộ chọn ngôn ngữ', async () => {
     await open();
 
-    const items = Array.from(
-      rows()[1].querySelectorAll<HTMLButtonElement>('.dropdown-item'),
-    );
-    // Menu chỉ render khi mở dropdown: gọi thẳng hành vi qua component
-    const page = harness.routeDebugElement!.componentInstance as LanguagesPageComponent;
-    expect(items).toHaveLength(0);
-    page.setDefault(en);
+    // Ngôn ngữ mặc định không có nút "Đặt làm mặc định"; ngôn ngữ đang hoạt động thì có và bấm được
+    const setDefaultButton = (row: Element) =>
+      Array.from(
+        row.querySelectorAll<HTMLButtonElement>('.dropdown-item'),
+      ).find((b) => b.textContent?.includes('admin.languages.set_default'));
+    expect(setDefaultButton(rows()[0])).toBeUndefined();
+    const button = setDefaultButton(rows()[1])!;
+    expect(button.disabled).toBe(false);
+    button.click();
 
     backend
       .expectOne('/api/v1/admin/languages/2/default')
       .flush(apiOk({ ...en, isDefault: true }));
     backend
       .expectOne('/api/v1/admin/languages')
-      .flush(apiOk([{ ...en, isDefault: true }, { ...vi_, isDefault: false }, ja]));
+      .flush(
+        apiOk([{ ...en, isDefault: true }, { ...vi_, isDefault: false }, ja]),
+      );
     await settle();
 
     expect(reload).toHaveBeenCalledTimes(1);
@@ -198,7 +212,8 @@ describe('LanguagesPageComponent', () => {
       result: Promise.resolve(),
     });
     await open();
-    const page = harness.routeDebugElement!.componentInstance as LanguagesPageComponent;
+    const page = harness.routeDebugElement!
+      .componentInstance as LanguagesPageComponent;
 
     await page.remove(en);
 
@@ -210,7 +225,8 @@ describe('LanguagesPageComponent', () => {
     const toast = TestBed.inject(ToastService);
     const success = vi.spyOn(toast, 'success');
     await open();
-    const page = harness.routeDebugElement!.componentInstance as LanguagesPageComponent;
+    const page = harness.routeDebugElement!
+      .componentInstance as LanguagesPageComponent;
 
     const done = page.remove(ja);
     await Promise.resolve();
@@ -230,7 +246,8 @@ describe('LanguagesPageComponent', () => {
   it('bấm Hủy ở hộp xác nhận: không xóa, không tải lại', async () => {
     confirmed = false;
     await open();
-    const page = harness.routeDebugElement!.componentInstance as LanguagesPageComponent;
+    const page = harness.routeDebugElement!
+      .componentInstance as LanguagesPageComponent;
 
     await page.remove(ja);
 
@@ -240,10 +257,12 @@ describe('LanguagesPageComponent', () => {
 
   it('lỗi tải (5xx): không hiện bảng', async () => {
     await harness.navigateByUrl('/admin/languages');
-    backend.expectOne('/api/v1/admin/languages').flush(apiFail('INTERNAL_ERROR'), {
-      status: 500,
-      statusText: 'Server Error',
-    });
+    backend
+      .expectOne('/api/v1/admin/languages')
+      .flush(apiFail('INTERNAL_ERROR'), {
+        status: 500,
+        statusText: 'Server Error',
+      });
     harness.detectChanges();
 
     expect(root().querySelector('table')).toBeNull();
