@@ -41,6 +41,7 @@
       "quote": "Trích dẫn",
       "toolbar": "Định dạng",
       "underline": "Gạch chân",
+      "upload_failed": "Không tải được ảnh lên. Kiểm tra kết nối rồi thử lại.",
       "upload_progress": "Tiến độ tải ảnh",
       "uploading": "Đang tải ảnh lên..."
     },
@@ -438,6 +439,7 @@
     "email_taken": "Email này đã được đăng ký.",
     "full_name": "Họ tên cần từ 2 đến 150 ký tự.",
     "image_too_large": "Ảnh “{{file}}” nặng {{size}}. Chọn ảnh JPG, PNG hoặc WebP tối đa 2MB.",
+    "image_type": "Ảnh “{{file}}” không đúng định dạng. Chọn ảnh JPG, PNG hoặc WebP, tối đa 2MB.",
     "language_code_taken": "Mã “{{code}}” đã có trong danh sách.",
     "link_href": "Link phải bắt đầu bằng http://, https:// hoặc mailto: và không có khoảng trắng.",
     "name_required": "Nhập họ tên.",

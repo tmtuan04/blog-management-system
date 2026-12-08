@@ -2,6 +2,7 @@ import { Editor, Extensions } from '@tiptap/core';
 import { Image as ImageExtension } from '@tiptap/extension-image';
 import { Placeholder } from '@tiptap/extensions';
 import { StarterKit } from '@tiptap/starter-kit';
+import { UploadPlaceholder } from './upload-placeholder';
 
 /** Link chỉ nhận `http://`, `https://`, `mailto:` (docs/phase-4-frontend.md mục 3.8, giống `HREF_PATTERN` của backend) */
 export const ALLOWED_HREF = /^(https?:|mailto:)/i;
@@ -33,6 +34,7 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
     // Ảnh là khối riêng, không nằm trong <p>. Không nhận ảnh base64: ảnh luôn qua POST /uploads/images
     ImageExtension.configure({ inline: false, allowBase64: false }),
     Placeholder.configure({ placeholder: () => options.placeholder() }),
+    UploadPlaceholder,
   ];
 }
 

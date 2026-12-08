@@ -1,3 +1,4 @@
+import { formatNumber } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,15 +13,38 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import {
+  AbstractControl,
+  ControlValueAccessor,
+  NgControl,
+} from '@angular/forms';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ChainedCommands, Editor } from '@tiptap/core';
+import { finalize } from 'rxjs';
+import { isApiError } from '../../../core/api';
+import { errorKey } from '../../../core/i18n/error-key';
+import { LanguageService } from '../../../core/i18n/language.service';
+import {
+  IMAGE_ACCEPT,
+  ImageFileError,
+  UploadService,
+  checkImageFile,
+} from '../../../core/upload/upload.service';
+import { controlVersion, showsError } from '../../forms';
+import { UploadUrlPipe } from '../../pipes/upload-url.pipe';
 import {
   EditorLinkDialogComponent,
   EditorLinkResult,
 } from './editor-link-dialog.component';
-import { editorExtensions } from './rich-text-editor.extensions';
+import { editorExtensions, editorHtml } from './rich-text-editor.extensions';
+import {
+  addUploadPlaceholder,
+  createUploadPlaceholderDom,
+  findUploadPlaceholder,
+  removeUploadPlaceholder,
+} from './upload-placeholder';
 
 /** Các nút trên thanh công cụ, đúng thứ tự và cách chia nhóm của phase 2 */
 export type EditorTool =
@@ -152,23 +176,39 @@ export function toolbarState(editor: Editor): ToolbarState {
   return state;
 }
 
+/** Câu lỗi upload ảnh dưới editor */
+interface UploadError {
+  readonly key: string;
+  readonly params?: Record<string, unknown>;
+}
+
 let nextId = 0;
 
 /**
  * Rich text editor (`.editor` của phase 2), dùng ở form bài viết (UC13) và form sửa trang tĩnh (UC18).
  * docs/phase-4-frontend.md mục 3.8.
  *
- * Thẻ host mang luôn class `editor`, nên `appInvalid` gắn lên thẻ là có `.editor.is-invalid` đúng như SCSS
- * phase 2; `field-error` đặt ngay sau thẻ.
+ * Là form control: giá trị là chuỗi HTML, `''` khi không có nội dung để `Validators.required` bắt được.
+ * Tự gắn `.is-invalid` lên thẻ host (`.editor.is-invalid` của SCSS) và `aria-invalid` lên vùng soạn khi ô
+ * đã chạm mà sai, không cần `appInvalid`. `field-error` đặt ngay sau thẻ, id của nó truyền vào `describedBy`.
+ * `revealErrors` đặt focus vào thẻ host thì focus chuyển vào vùng soạn.
+ *
+ * Nút ảnh: chọn file, kiểm tra đuôi và dung lượng, `POST /uploads/images`, chèn `<img src="/uploads/images/...">`
+ * đúng chỗ con trỏ lúc bấm. `uploading()` cho màn biết còn ảnh đang tải (để khóa nút Lưu nếu cần).
  *
  * @example
- * <app-rich-text-editor formControlName="content" appInvalid placeholder="admin.editor.placeholder" />
- * <app-field-error [control]="form.controls.content" [messages]="{ required: 'validation.content_required' }" />
+ * <app-rich-text-editor formControlName="content" placeholder="admin.editor.placeholder" describedBy="contentError" />
+ * <app-field-error id="contentError" [control]="form.controls.content" [messages]="{ required: 'validation.content_required' }" />
  */
 @Component({
   selector: 'app-rich-text-editor',
   imports: [TranslatePipe],
-  host: { class: 'editor d-block' },
+  host: {
+    class: 'editor d-block',
+    tabindex: '-1',
+    '[class.is-invalid]': 'invalid()',
+    '(focus)': 'focus()',
+  },
   template: `
     <div
       class="editor__toolbar"
@@ -201,27 +241,78 @@ let nextId = 0;
 
     <!-- Tiptap gắn vùng soạn div.editor__content.prose (id = contentId) vào đây -->
     <div #mount></div>
+
+    <!-- Nút ảnh mở hộp chọn file này; ẩn hẳn, không vào thứ tự Tab -->
+    <input
+      #fileInput
+      type="file"
+      class="visually-hidden"
+      tabindex="-1"
+      aria-hidden="true"
+      [accept]="imageAccept"
+      (change)="onFileSelected(fileInput)"
+    />
+    @if (uploadError(); as error) {
+      <div class="invalid-feedback d-block" role="alert">
+        {{ error.key | translate: error.params }}
+      </div>
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RichTextEditorComponent {
+export class RichTextEditorComponent implements ControlValueAccessor {
   /** Key dịch của placeholder: bài viết `admin.editor.placeholder`, trang tĩnh `admin.page_edit.content_placeholder` */
   readonly placeholder = input('admin.editor.placeholder');
   /** Key dịch của `aria-label` vùng soạn */
   readonly label = input('admin.editor.content');
+  /** Id của `field-error` (và câu gợi ý nếu có), gắn vào `aria-describedby` của vùng soạn */
+  readonly describedBy = input<string>();
 
   protected readonly toolGroups = TOOL_GROUPS;
+  protected readonly imageAccept = IMAGE_ACCEPT;
   /** Id riêng cho vùng soạn: một trang có nhiều editor (mỗi tab ngôn ngữ một cái) */
   readonly contentId = `rte-content-${++nextId}`;
 
   private readonly translate = inject(TranslateService);
+  private readonly language = inject(LanguageService);
   private readonly modals = inject(NgbModal);
+  private readonly uploads = inject(UploadService);
+  private readonly destroyRef = inject(DestroyRef);
+  /** formControlName / formControl trên chính thẻ này: component tự làm value accessor của nó */
+  private readonly ngControl = inject(NgControl, {
+    self: true,
+    optional: true,
+  });
   private readonly mount = viewChild.required<ElementRef<HTMLElement>>('mount');
+  private readonly fileInput =
+    viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
   /** Tạo sau lần render đầu tiên, khi đã có thẻ để gắn vào */
   protected editor: Editor | null = null;
 
   /** Cập nhật sau mỗi thay đổi của editor (gõ, di chuyển con trỏ, bấm nút) */
   protected readonly toolbar = signal<ToolbarState>(TOOLBAR_DISABLED);
+
+  // ControlValueAccessor
+  /** Giá trị form ghi vào trước khi Tiptap được tạo */
+  private value = '';
+  private readonly disabled = signal(false);
+  private onChange: (value: string) => void = () => undefined;
+  private onTouched: () => void = () => undefined;
+  /** formControlName chỉ có control sau ngOnChanges của nó: gán khi tạo Tiptap */
+  private readonly control = signal<AbstractControl | null>(null);
+  private readonly controlChanged = controlVersion(() => this.control());
+  protected readonly invalid = computed(() => {
+    this.controlChanged();
+    const control = this.control();
+    return !!control && showsError(control);
+  });
+
+  // Upload ảnh
+  private readonly pendingUploads = signal(0);
+  /** Còn ảnh đang tải lên: lưu lúc này thì bài thiếu ảnh đó */
+  readonly uploading = computed(() => this.pendingUploads() > 0);
+  protected readonly uploadError = signal<UploadError | null>(null);
+  private nextUploadId = 0;
 
   /** Nhãn và placeholder đã dịch, dịch lại khi đổi ngôn ngữ hoặc đổi input */
   private readonly langChange = toSignal(this.translate.onLangChange);
@@ -234,9 +325,13 @@ export class RichTextEditorComponent {
   });
 
   constructor() {
+    if (this.ngControl) this.ngControl.valueAccessor = this;
+
     afterNextRender(() => {
       const editor = new Editor({
         element: this.mount().nativeElement,
+        content: this.value,
+        editable: !this.disabled(),
         extensions: editorExtensions({
           placeholder: () => this.texts().placeholder,
         }),
@@ -244,6 +339,7 @@ export class RichTextEditorComponent {
           // Hàm, không phải object: ProseMirror gọi lại mỗi lần vẽ nên nhãn đổi theo ngôn ngữ
           attributes: () => {
             const { label, placeholder } = this.texts();
+            const describedBy = this.describedBy();
             return {
               id: this.contentId,
               class: 'editor__content prose',
@@ -251,22 +347,64 @@ export class RichTextEditorComponent {
               'aria-multiline': 'true',
               'aria-label': label,
               'aria-placeholder': placeholder,
+              ...(describedBy ? { 'aria-describedby': describedBy } : {}),
+              ...(this.invalid() ? { 'aria-invalid': 'true' } : {}),
             };
           },
         },
       });
       editor.on('transaction', () => this.toolbar.set(toolbarState(editor)));
+      editor.on('update', () => {
+        this.value = editorHtml(editor);
+        this.onChange(this.value);
+      });
+      editor.on('blur', () => this.onTouched());
       this.toolbar.set(toolbarState(editor));
       this.editor = editor;
+      this.control.set(this.ngControl?.control ?? null);
     });
 
-    // Tiptap không biết signal đổi: vẽ lại để đọc nhãn, placeholder mới
+    // Tiptap không biết signal đổi: vẽ lại để đọc nhãn, placeholder, trạng thái lỗi mới
     effect(() => {
       this.texts();
+      this.describedBy();
+      this.invalid();
       untracked(() => this.redraw());
     });
 
-    inject(DestroyRef).onDestroy(() => this.editor?.destroy());
+    this.destroyRef.onDestroy(() => this.editor?.destroy());
+  }
+
+  /** Đặt focus vào vùng soạn */
+  focus(): void {
+    const editor = this.editor;
+    if (editor && !editor.isDestroyed) editor.commands.focus();
+  }
+
+  writeValue(value: string | null | undefined): void {
+    this.value = value ?? '';
+    const editor = this.editor;
+    // Giá trị chính editor vừa phát ra thì không nạp lại, để con trỏ không nhảy
+    if (editor && !editor.isDestroyed && this.value !== editorHtml(editor)) {
+      editor.commands.setContent(this.value, { emitUpdate: false });
+    }
+  }
+
+  registerOnChange(fn: (value: string) => void): void {
+    this.onChange = fn;
+  }
+
+  registerOnTouched(fn: () => void): void {
+    this.onTouched = fn;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.disabled.set(disabled);
+    const editor = this.editor;
+    if (editor && !editor.isDestroyed) {
+      editor.setEditable(!disabled, false);
+      this.toolbar.set(toolbarState(editor));
+    }
   }
 
   protected run(tool: EditorTool): void {
@@ -274,10 +412,96 @@ export class RichTextEditorComponent {
     if (!editor || editor.isDestroyed) return;
     if (tool === 'link') {
       void this.editLink(editor);
-    } else if (tool !== 'image') {
+    } else if (tool === 'image') {
+      this.fileInput().nativeElement.click();
+    } else {
       FORMATS[tool].toggle(editor.chain().focus()).run();
     }
-    // Ảnh: bước 5 (chọn file, POST /uploads/images)
+  }
+
+  protected onFileSelected(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    // Xóa để chọn lại đúng file đó (sau khi lỗi) vẫn có sự kiện change
+    input.value = '';
+    const editor = this.editor;
+    if (!file || !editor || editor.isDestroyed) return;
+    this.uploadError.set(null);
+    const problem = checkImageFile(file);
+    if (problem) {
+      this.uploadError.set(this.fileError(problem, file));
+      return;
+    }
+    this.upload(editor, file);
+  }
+
+  private upload(editor: Editor, file: File): void {
+    const id = ++this.nextUploadId;
+    const placeholder = createUploadPlaceholderDom(
+      this.mount().nativeElement.ownerDocument,
+      {
+        uploading: this.translate.instant('admin.editor.uploading') as string,
+        progress: this.translate.instant(
+          'admin.editor.upload_progress',
+        ) as string,
+      },
+    );
+    addUploadPlaceholder(editor, id, placeholder.dom);
+    this.pendingUploads.update((count) => count + 1);
+    this.uploads
+      .uploadImage(file)
+      .pipe(
+        finalize(() => {
+          removeUploadPlaceholder(editor, id);
+          this.pendingUploads.update((count) => count - 1);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (event) => {
+          if (event.type === 'progress') placeholder.setPercent(event.percent);
+          else this.insertImage(editor, id, event.image.path);
+        },
+        error: (err: unknown) =>
+          this.uploadError.set(this.uploadFailure(err, file)),
+      });
+  }
+
+  /** Chèn ảnh vào chỗ khối chờ (đã dời theo nội dung gõ thêm trong lúc chờ), không lấy focus */
+  private insertImage(editor: Editor, id: number, path: string): void {
+    if (editor.isDestroyed) return;
+    const pos =
+      findUploadPlaceholder(editor.state, id) ?? editor.state.selection.from;
+    editor
+      .chain()
+      .insertContentAt(pos, {
+        type: 'image',
+        attrs: { src: toUploadUrl(path) },
+      })
+      .run();
+  }
+
+  private fileError(problem: ImageFileError, file: File): UploadError {
+    if (problem === 'type') {
+      return { key: 'validation.image_type', params: { file: file.name } };
+    }
+    const locale = this.language.uiLang();
+    const size = `${formatNumber(file.size / 1024 / 1024, locale, '1.0-1')}MB`;
+    return {
+      key: 'validation.image_too_large',
+      params: { file: file.name, size },
+    };
+  }
+
+  private uploadFailure(err: unknown, file: File): UploadError {
+    // Lỗi mạng, 5xx (không có toast vì skipErrorToast), lỗi lạ
+    if (!isApiError(err) || err.status === 0 || err.status >= 500) {
+      return { key: 'admin.editor.upload_failed' };
+    }
+    // Đuôi đúng nhưng nội dung không phải ảnh đó (backend đọc MIME thật): backend chỉ có message tiếng Việt (Q5)
+    if (err.code === 'VALIDATION_ERROR') {
+      return { key: 'validation.image_type', params: { file: file.name } };
+    }
+    return { key: errorKey(err.code) };
   }
 
   /**
@@ -324,4 +548,11 @@ export class RichTextEditorComponent {
     const editor = this.editor;
     if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr);
   }
+}
+
+const uploadUrl = new UploadUrlPipe();
+
+/** `uploads/images/<uuid>.webp` → `/uploads/images/<uuid>.webp`, cùng quy tắc với pipe `uploadUrl` */
+function toUploadUrl(path: string): string {
+  return uploadUrl.transform(path) ?? path;
 }
