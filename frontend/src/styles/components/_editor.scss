@@ -79,6 +79,21 @@
     pointer-events: none;
     content: attr(aria-placeholder);
   }
+
+  // Tiptap (chỉ có ở frontend/): vùng soạn luôn giữ một <p> trống nên :empty không khớp.
+  // Extension Placeholder gắn .is-editor-empty và data-placeholder lên đoạn đó.
+  > p.is-editor-empty:first-child::before {
+    float: left;
+    height: 0;
+    color: var(--bl-muted);
+    pointer-events: none;
+    content: attr(data-placeholder);
+  }
+
+  // Ảnh đang được chọn (bấm vào ảnh, Delete để xóa)
+  img.ProseMirror-selectednode {
+    outline: 2px solid var(--bl-accent);
+  }
 }
 
 .editor.is-invalid .editor__content {

@@ -1,5 +1,20 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { Editor } from '@tiptap/core';
+import { editorExtensions } from './rich-text-editor.extensions';
 
 /** Các nút trên thanh công cụ, đúng thứ tự và cách chia nhóm của phase 2 */
 export type EditorTool =
@@ -110,7 +125,7 @@ let nextId = 0;
       }
     </div>
 
-    <!-- Tiptap gắn vùng soạn (.editor__content.prose, id = contentId) vào đây -->
+    <!-- Tiptap gắn vùng soạn div.editor__content.prose (id = contentId) vào đây -->
     <div #mount></div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,4 +139,57 @@ export class RichTextEditorComponent {
   protected readonly toolGroups = TOOL_GROUPS;
   /** Id riêng cho vùng soạn: một trang có nhiều editor (mỗi tab ngôn ngữ một cái) */
   readonly contentId = `rte-content-${++nextId}`;
+
+  private readonly translate = inject(TranslateService);
+  private readonly mount = viewChild.required<ElementRef<HTMLElement>>('mount');
+  /** Tạo sau lần render đầu tiên, khi đã có thẻ để gắn vào */
+  protected editor: Editor | null = null;
+
+  /** Nhãn và placeholder đã dịch, dịch lại khi đổi ngôn ngữ hoặc đổi input */
+  private readonly langChange = toSignal(this.translate.onLangChange);
+  private readonly texts = computed(() => {
+    this.langChange();
+    return {
+      label: this.translate.instant(this.label()) as string,
+      placeholder: this.translate.instant(this.placeholder()) as string,
+    };
+  });
+
+  constructor() {
+    afterNextRender(() => {
+      this.editor = new Editor({
+        element: this.mount().nativeElement,
+        extensions: editorExtensions({
+          placeholder: () => this.texts().placeholder,
+        }),
+        editorProps: {
+          // Hàm, không phải object: ProseMirror gọi lại mỗi lần vẽ nên nhãn đổi theo ngôn ngữ
+          attributes: () => {
+            const { label, placeholder } = this.texts();
+            return {
+              id: this.contentId,
+              class: 'editor__content prose',
+              role: 'textbox',
+              'aria-multiline': 'true',
+              'aria-label': label,
+              'aria-placeholder': placeholder,
+            };
+          },
+        },
+      });
+    });
+
+    // Tiptap không biết signal đổi: vẽ lại để đọc nhãn, placeholder mới
+    effect(() => {
+      this.texts();
+      untracked(() => this.redraw());
+    });
+
+    inject(DestroyRef).onDestroy(() => this.editor?.destroy());
+  }
+
+  private redraw(): void {
+    const editor = this.editor;
+    if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr);
+  }
 }
