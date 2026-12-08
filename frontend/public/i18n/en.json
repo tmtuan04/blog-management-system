@@ -53,11 +53,16 @@
       "col_default": "Default",
       "col_name": "Display name",
       "col_translations": "Post translations",
+      "create_success": "Language {{name}} added.",
       "default": "Default",
+      "default_success": "{{name}} is now the default language.",
+      "delete_success": "Language {{name}} deleted.",
       "delete_title": "Delete language?",
       "delete_warning": "Category names and static page content in this language are also deleted. This cannot be undone.",
+      "disable_success": "{{name}} deactivated.",
       "edit_title": "Edit language",
       "enable_first": "Activate the language before making it the default",
+      "enable_success": "{{name}} activated.",
       "in_use_text": "This language has {{count}} post translations. You can deactivate it to hide it from the public site.",
       "in_use_title": "Cannot delete language",
       "name": "Display name",
@@ -65,7 +70,8 @@
       "set_default": "Set as default",
       "static_text_note": "Menu, button and footer text for the new language is shown in {{language}} until its interface translation file is added.",
       "subtitle": "There is always exactly one default language. Inactive languages are hidden from the language switcher and the public site.",
-      "title": "Languages"
+      "title": "Languages",
+      "update_success": "Changes to {{name}} saved."
     },
     "nav": {
       "back_to_blog": "Back to blog",

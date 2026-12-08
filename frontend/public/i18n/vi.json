@@ -53,11 +53,16 @@
       "col_default": "Mặc định",
       "col_name": "Tên hiển thị",
       "col_translations": "Bản dịch bài",
+      "create_success": "Đã thêm ngôn ngữ {{name}}.",
       "default": "Mặc định",
+      "default_success": "Đã đặt {{name}} làm ngôn ngữ mặc định.",
+      "delete_success": "Đã xóa ngôn ngữ {{name}}.",
       "delete_title": "Xóa ngôn ngữ?",
       "delete_warning": "Tên danh mục và nội dung trang tĩnh ở ngôn ngữ này cũng bị xóa. Không thể hoàn tác.",
+      "disable_success": "Đã tắt ngôn ngữ {{name}}.",
       "edit_title": "Sửa ngôn ngữ",
       "enable_first": "Bật ngôn ngữ trước khi đặt làm mặc định",
+      "enable_success": "Đã bật ngôn ngữ {{name}}.",
       "in_use_text": "Ngôn ngữ đang có {{count}} bản dịch bài viết. Bạn có thể tắt ngôn ngữ để ẩn khỏi trang public.",
       "in_use_title": "Không thể xóa ngôn ngữ",
       "name": "Tên hiển thị",
@@ -65,7 +70,8 @@
       "set_default": "Đặt làm mặc định",
       "static_text_note": "Chữ trên menu, nút bấm và footer của ngôn ngữ mới hiện bằng {{language}} cho tới khi có file dịch giao diện.",
       "subtitle": "Luôn có đúng 1 ngôn ngữ mặc định. Ngôn ngữ đã tắt bị ẩn khỏi bộ chọn ngôn ngữ và trang public.",
-      "title": "Ngôn ngữ"
+      "title": "Ngôn ngữ",
+      "update_success": "Đã lưu thay đổi ngôn ngữ {{name}}."
     },
     "nav": {
       "back_to_blog": "Về trang blog",

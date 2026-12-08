@@ -59,6 +59,12 @@ const SCREENS: {
     path: '/posts/khong-co-bai-nay',
     ready: '.not-found',
   },
+  {
+    name: 'admin-languages',
+    path: '/admin/languages',
+    as: 'super_admin',
+    ready: '.language-table tbody:not(.placeholder-glow)',
+  },
   { name: '404', path: '/khong-co-trang-nay', ready: '.not-found' },
   { name: '403', path: '/403', ready: '.not-found' },
 ];
