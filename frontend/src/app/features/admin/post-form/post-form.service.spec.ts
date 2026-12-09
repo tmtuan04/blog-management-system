@@ -93,17 +93,15 @@ describe('PostFormService', () => {
       .create({ languageCode: 'vi', categoryId: 3, translation: fields })
       .subscribe({ error: (e: ApiError) => (error = e) });
 
-    backend
-      .expectOne('/api/v1/admin/posts')
-      .flush(
-        apiFail('VALIDATION_ERROR', 'Dữ liệu không hợp lệ', [
-          {
-            field: 'translation.title',
-            message: 'Tiêu đề cần từ 5 đến 255 ký tự.',
-          },
-        ]),
-        { status: 400, statusText: 'Bad Request' },
-      );
+    backend.expectOne('/api/v1/admin/posts').flush(
+      apiFail('VALIDATION_ERROR', 'Dữ liệu không hợp lệ', [
+        {
+          field: 'translation.title',
+          message: 'Tiêu đề cần từ 5 đến 255 ký tự.',
+        },
+      ]),
+      { status: 400, statusText: 'Bad Request' },
+    );
 
     expect(error?.errors).toEqual([
       {
