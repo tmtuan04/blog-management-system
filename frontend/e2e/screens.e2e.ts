@@ -16,8 +16,20 @@ const SCREENS: {
   ready?: string;
   lang?: 'vi' | 'en';
 }[] = [
-  { name: 'home', path: '/' },
-  { name: 'home-owner', path: '/', as: 'blog_owner' },
+  // Trang chủ (UC05): chờ thẻ bài đầu tiên hiện, tức danh sách đã tải xong, không còn skeleton
+  { name: 'home', path: '/', ready: '.post-list app-post-card:first-child' },
+  {
+    name: 'home-owner',
+    path: '/',
+    as: 'blog_owner',
+    ready: '.post-list app-post-card:first-child',
+  },
+  {
+    name: 'home-en',
+    path: '/',
+    lang: 'en',
+    ready: '.post-list app-post-card:first-child',
+  },
   { name: 'login', path: '/login', ready: '.auth-card' },
   {
     name: 'login-registered',
