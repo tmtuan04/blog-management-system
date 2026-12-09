@@ -488,8 +488,8 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | --- | --- | --- | --- |
 | A1 (**đã xong**: PR #75, #76, #77 merge 01/12) | Khung Angular: project `frontend/`, ESLint, Prettier, proxy, SCSS chép từ phase 2, file dịch, mọi phần ở mục 3.1-3.4, 3.6, 3.7, 3.9 (interceptor, `AuthService`, guard, `LanguageService`, layout, component dùng chung trừ toast, theme, editor), màn 404, 403, script `i18n:check`, `frontend/README.md`. **Màn mẫu form**: đăng nhập `/login` (UC02) + đăng xuất (UC04) | | **Merge sớm** (mục tiêu 02/12). Màn đăng nhập có đủ: validate, lỗi server, 429, loading, `returnUrl`. Có unit test của mục 6.1 |
 | A2 (**đã xong**: PR #80 merge 04/12) | **Màn mẫu danh sách admin**: `/admin/posts` (UC13 danh sách, lọc, xóa) | A1 | **Merge sớm** vì B2, B3, B4 copy theo. Có đủ: bảng, lọc trên query string, phân trang, skeleton, rỗng, `confirm-dialog` có `action`, toast |
-| A3 (**đã xong**) | Chi tiết bài `/posts/:slug` (UC06): nội dung, bài liên quan, dòng ngôn ngữ, đổi slug khi đổi ngôn ngữ; chỗ đặt khối bình luận | A1 | Mở đường cho B5, C4 |
-| A4 | Component `rich-text-editor` (mục 3.8) + upload ảnh (**đã xong**) | A1 | **Merge sớm** vì A5, B6 cần. Đặt một màn thử tạm trong PR để review, xóa trước khi merge |
+| A3 (**đã xong**: PR #85 merge 07/12) | Chi tiết bài `/posts/:slug` (UC06): nội dung, bài liên quan, dòng ngôn ngữ, đổi slug khi đổi ngôn ngữ; chỗ đặt khối bình luận | A1 | Mở đường cho B5, C4 |
+| A4 (**đã xong**: PR #87 merge 08/12) | Component `rich-text-editor` (mục 3.8) + upload ảnh | A1 | **Merge sớm** vì A5, B6 cần. Đặt một màn thử tạm trong PR để review, xóa trước khi merge. **Còn sót**: màn thử `/admin/editor-demo` (`features/admin/editor-demo/`, route trong `app.routes.ts`, dòng `editor-demo` trong `e2e/screens.e2e.ts`) đã lên `dev`, chưa xóa |
 | A5 | `/admin/posts/new`, `/admin/posts/:id/edit` (UC13): `thumb-upload`, ô chọn nhiều bản dịch, tab ngôn ngữ, xem trước, luồng lưu nhiều bước | A4 | Phần lớn nhất của phase. Có thể tách 2 PR: tạo bài, rồi sửa bài và bản dịch |
 | A6 | `/register` (UC01), `/forgot-password`, `/reset-password` (UC03), nút OAuth + `/oauth/callback` (UC20) | A1 | Nút OAuth trên `/login` đã có (A1); `/register` chép theo. `/login?oauthError=<code>` hiện `error.<code>` (câu chung cho Google và GitHub), nên `auth.error.oauth_no_email` (chỉ nhắc Github) không còn dùng ở Angular, chỉ cần sửa ở `html/` nếu giữ |
 | A7 | Tìm kiếm `/search` (UC19, Should) | A1 | Dùng lại `post-card`, `pagination` |
@@ -500,8 +500,8 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | # | Việc | Chờ | Ghi chú |
 | --- | --- | --- | --- |
 | B0 (**đã xong**: PR #72 merge 28/11) | B6 backend của phase 3 (trang tĩnh UC11, UC18) | | Việc còn lại của phase 3, làm trước |
-| B1 (**đã xong**) | Hồ sơ cá nhân `/profile` (UC12) | A1 | Copy cách làm của màn đăng nhập (A1). Đổi avatar, tên thì header đổi theo |
-| B2 (**đã xong**) | Ngôn ngữ `/admin/languages` (UC16) | A2 | Copy màn mẫu `/admin/posts`. Modal thêm/sửa dùng `NgbModal` |
+| B1 (**đã xong**: PR #79 merge 04/12) | Hồ sơ cá nhân `/profile` (UC12) | A1 | Copy cách làm của màn đăng nhập (A1). Đổi avatar, tên thì header đổi theo |
+| B2 (**đã xong**: PR #86 merge 08/12) | Ngôn ngữ `/admin/languages` (UC16) | A2 | Copy màn mẫu `/admin/posts`. Modal thêm/sửa dùng `NgbModal` |
 | B3 | Danh mục `/admin/categories` (UC15) | A2 | Cột và ô tên theo danh sách ngôn ngữ đang hoạt động |
 | B4 | Người dùng `/admin/users` (UC14) | A2 | |
 | B5 | Khối bình luận (UC08) trong `/posts/:slug` | A3 | Component `app-comment-section` trong `features/posts/comments/` (A3 đã tạo khung: section, tiêu đề `#comments` có số bình luận), nhận `translationId`, `commentCount` (gồm cả trả lời, từ `GET /posts/:slug`), `canDeleteComments`. Tải theo `translationId()`: đổi ngôn ngữ có thể chỉ đổi input mà giữ component |
@@ -512,7 +512,7 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | # | Việc | Chờ | Ghi chú |
 | --- | --- | --- | --- |
 | C0 (**đã xong**: PR #81 merge 04/12) | C3 của phase 3 (kiểm tra tổng backend) | | Việc còn lại của phase 3, làm trong lúc chờ A1 |
-| C1 (**đã xong**) | `ToastService` + component toast; `ThemeService` + nút đổi theme + script chặn trong `index.html` (UC10) | A1 | **Merge sớm** vì mọi màn có thông báo đều cần toast. Theo `html/js/theme.js` và `components/_toast.scss` |
+| C1 (**đã xong**: PR #84 merge 07/12) | `ToastService` + component toast; `ThemeService` + nút đổi theme + script chặn trong `index.html` (UC10) | A1 | **Merge sớm** vì mọi màn có thông báo đều cần toast. Theo `html/js/theme.js` và `components/_toast.scss` |
 | C2 | Trang chủ `/` (UC05): chip danh mục, danh sách thẻ bài, phân trang, sidebar | A1 | Dùng `post-card`, `pagination`, `empty-state` của A1. Gặp chỗ chưa rõ thì hỏi A trước khi làm |
 | C3 | Bài theo danh mục `/categories/:slug` (UC07) | C2 | Dùng lại phần danh sách của C2 |
 | C4 | Bộ chọn ngôn ngữ trên header và offcanvas (UC09): danh sách từ `LanguageService`, đổi ngôn ngữ, đổi slug ở trang danh mục | A3, C3 | `LanguageService` đã có ở A1, C chỉ làm giao diện và gọi `use(code)`. Đổi slug ở chi tiết bài do A3 làm sẵn |
