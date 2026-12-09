@@ -1,0 +1,85 @@
+<div class="site-body">
+      <main class="site-body__main">
+            <h1 class="visually-hidden">{{ 'post.latest' | translate }}</h1>
+
+            <nav class="category-chips" [attr.aria-label]="'post.categories' | translate">
+                  <a class="category-chip is-active" routerLink="/" aria-current="page">{{
+                        'common.all' | translate
+                        }}</a>
+                  @for (category of categories(); track category.id) {
+                  <a class="category-chip" [routerLink]="['/categories', category.slug]">{{
+                        category.name
+                        }}</a>
+                  }
+            </nav>
+
+            @if (loading()) {
+            <app-post-card-skeleton class="post-list" [count]="5" />
+            } @else if (!failed()) {
+            @if (posts().length) {
+            <div class="post-list">
+                  @for (post of posts(); track post.slug) {
+                  <app-post-card [post]="post" />
+                  }
+            </div>
+            <app-pagination [meta]="meta()" />
+            } @else {
+            <app-empty-state icon="bi-translate" title="post.empty_language_title" text="post.empty_language_text" />
+            }
+            }
+            <!-- Lỗi mạng, 5xx: errorInterceptor đã hiện toast -->
+      </main>
+
+      <aside class="site-body__aside">
+            @if (popularLoading()) {
+            <section class="aside-section placeholder-glow" aria-hidden="true">
+                  <span class="placeholder col-6 aside-section__title"></span>
+                  @for (i of [1, 2, 3]; track i) {
+                  <div class="post-card post-card--compact post-card--skeleton">
+                        <div class="post-card__body">
+                              <div class="post-card__author">
+                                    <span class="placeholder avatar avatar--sm"></span><span
+                                          class="placeholder col-5"></span>
+                              </div>
+                              <span class="placeholder col-11 post-card__title"></span>
+                        </div>
+                  </div>
+                  }
+            </section>
+            } @else if (popular().length) {
+            <section class="aside-section" aria-labelledby="mostReadHeading">
+                  <h2 class="aside-section__title" id="mostReadHeading">
+                        {{ 'post.most_read' | translate }}
+                  </h2>
+                  <ol class="list-unstyled mb-0">
+                        @for (post of popular(); track post.slug) {
+                        <li><app-post-card [post]="post" variant="compact" /></li>
+                        }
+                  </ol>
+            </section>
+            }
+
+            @if (categories().length) {
+            <section class="aside-section" aria-labelledby="categoriesHeading">
+                  <h2 class="aside-section__title" id="categoriesHeading">
+                        {{ 'post.categories' | translate }}
+                  </h2>
+                  <div class="category-chips category-chips--wrap">
+                        @for (category of categories(); track category.id) {
+                        <a class="category-chip" [routerLink]="['/categories', category.slug]">{{ category.name }}
+                              <span class="category-chip__count">{{
+                                    category.postCount
+                                    }}</span></a>
+                        }
+                  </div>
+            </section>
+            }
+
+            <!-- B6: link lấy từ GET /pages, trang bị ẩn thì không hiện (UC11) -->
+            <nav class="aside-links" [attr.aria-label]="'footer.label' | translate">
+                  <a routerLink="/pages/about">{{ 'footer.about' | translate }}</a>
+                  <a routerLink="/pages/contact">{{ 'footer.contact' | translate }}</a>
+                  <a routerLink="/pages/privacy">{{ 'footer.privacy' | translate }}</a>
+            </nav>
+      </aside>
+</div>
