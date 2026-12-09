@@ -6,6 +6,10 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Added
 
+- Màn soạn bài (UC13, việc A5 phase 4, nhánh `feature/fe-post-form`), bước 1 - route và khung màn:
+  - Route `/admin/posts/new` (`PostCreatePageComponent`, tiêu đề `admin.post_form.create_title`) và `/admin/posts/:id/edit` (`PostEditPageComponent`, nhận `id` bằng `input()`, tiêu đề `admin.post_form.edit_title`) trong `features/admin/post-form/`. Khai báo trong nhóm `admin` của `app.routes.ts`, ngoài `admin-layout`, trước nhóm đó; `roleGuard` với `roles: ['blog_owner']` (Super Admin cũng vào được). Hai màn mới có thanh trên của `app-editor-layout` và `h1` ẩn, chưa có form.
+  - Unit test `app.routes.spec.ts`: khách về `/login?returnUrl=...`, `user` gặp màn 403, `blog_owner` và `super_admin` vào màn trong `editor-layout`, màn sửa nhận `id` từ URL, `/admin/editor-demo` trả 404 (thêm 6 test).
+  - `docs/phase-4-frontend.md` mục 4.3: ghi 6 điểm đã chốt cho A5 (bản dịch lưu lỗi ở màn tạo bài chuyển sang màn sửa kèm nội dung, tab bản dịch trống thì bỏ qua, một nút Lưu ở màn sửa bài, vị trí nút "Xem trên blog", xem trước không dùng iframe, ngôn ngữ gốc mặc định).
 - Rich text editor (UC13, UC18, việc A4 phase 4, nhánh `feature/fe-rich-text-editor`), bước 0-1 - thư viện và khung component:
   - Thêm Tiptap 3 vào `frontend/` (Q4): `@tiptap/core`, `@tiptap/pm`, `@tiptap/starter-kit` (đã gồm Link, Underline), `@tiptap/extension-image`, `@tiptap/extensions` (Placeholder).
   - `RichTextEditorComponent` (`app-rich-text-editor`, `shared/components/rich-text-editor/`): thanh công cụ `.editor__toolbar` theo `html/admin/post-create.html` (10 nút `.editor__tool` chia 4 nhóm bằng `.editor__sep`, `aria-pressed` ở đậm, nghiêng, gạch chân, nhãn `admin.editor.*`). Thẻ host mang class `editor` để `appInvalid` gắn `.editor.is-invalid`. Input `placeholder` (mặc định `admin.editor.placeholder`), `label` (mặc định `admin.editor.content`); mỗi editor một `contentId` cho `aria-controls`. Vùng soạn chưa có (bước 2). Unit test `rich-text-editor.component.spec.ts` (3 test).
@@ -543,6 +547,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Removed
 
+- Màn thử tạm `/admin/editor-demo` của việc A4 (sót lại khi merge PR #87): thư mục `frontend/src/app/features/admin/editor-demo/`, route trong `app.routes.ts`, màn `editor-demo` trong `e2e/screens.e2e.ts` (việc A5, bước 1).
 - UC17 - Quản lý bản dịch giao diện (requirements 2.2, D5), nhánh `feature/be-remove-ui-translations`:
   - Route `GET /ui-translations/:code`, `GET /admin/ui-translations`, `POST /admin/ui-translations`, `PUT /admin/ui-translations/:key/:code`, `DELETE /admin/ui-translations/:key`; module `ui-translations`, model `UiTranslation`.
   - Phần nền: `RedisKeys.uiTranslations`, `CachePrefix.ui`, `CacheTtl.ui` trong `common/utils/redis-keys.ts`; `UiTranslation` trong `infra/database/models.ts`.

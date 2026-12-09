@@ -342,6 +342,15 @@ Cột "Người" theo requirements mục 1.4 và mục 8.3. Cột "API" là rout
 
 Màn soạn bài dùng `editor-layout`. `thumbnail: null` khi bỏ ảnh. Nút "Xem trên blog" chỉ bật khi bản dịch đang `published`.
 
+Đã chốt khi làm A5 (09/12), cho những chỗ bảng trên và HTML phase 2 chưa nói rõ:
+
+- **Bản dịch lưu lỗi ở màn tạo bài**: vẫn chuyển sang `/admin/posts/:id/edit`, mang nội dung các bản dịch lỗi theo (router `state`), mở sẵn các tab đó ở dạng "Bản dịch mới" có chấm đỏ để sửa và lưu lại.
+- **Tab bản dịch ở màn tạo bài**: để trống cả tiêu đề, tóm tắt và nội dung thì bỏ qua, không gọi API (như dòng gợi ý `admin.post_form.translation_optional_hint`). Đã nhập một phần thì kiểm tra như bản gốc.
+- **Nút Lưu ở màn sửa bài**: một nút trên thanh trên. Lưu phần dùng chung (`PATCH /admin/posts/:id`) nếu có thay đổi, rồi lưu từng tab có thay đổi (`PATCH` bản dịch đã có, `POST` bản dịch mới). Mỗi phần báo lỗi riêng; tab lỗi có chấm đỏ.
+- **Nút "Xem trên blog"**: `post-edit.html` không có nút này. Đặt trong `translation-meta` của từng tab, dùng key có sẵn `admin.posts.view_on_blog`, khóa khi bản dịch không `published`.
+- **Xem trước**: modal `post-preview` hiện nội dung trong `.prose` ngay trong trang, không dùng iframe như `html/js/post-preview.js`. Chế độ mobile chỉ thu hẹp khung; media query theo màn thật nên khác bản mobile thật ở các chỗ đổi bố cục theo breakpoint.
+- **Ngôn ngữ gốc mặc định khi tạo bài**: ngôn ngữ giao diện đang chọn nếu đang hoạt động, không thì `defaultLanguage`.
+
 ### 4.4. Quản trị hệ thống (B, quyền `super_admin`)
 
 | Route | UC | Từ HTML | API | Ghi chú |
