@@ -284,6 +284,31 @@ describe('PostCreatePageComponent', () => {
       ),
     ).toEqual(['admin.post_form.category_placeholder', 'Travel']);
   });
+  it('thanh trên: link về danh sách, trạng thái "Nháp" (đang gửi thì "Đang lưu..."), nút Xem trước rồi Lưu', async () => {
+    const { page, q, qa, submit, stable } = await setup();
+    const text = (selector: string) =>
+      q(selector)?.textContent?.replace(/\s+/g, ' ').trim();
+    const back = q<HTMLAnchorElement>('.editor-topbar > a.icon-btn')!;
+    expect(back.getAttribute('href')).toBe('/admin/posts');
+    expect(back.getAttribute('aria-label')).toBe('admin.post_form.back');
+    expect(text('.editor-topbar__status')).toBe('post.status.draft');
+    expect(
+      qa('.editor-topbar__actions > .btn').map((b) =>
+        b.textContent?.replace(/\s+/g, ' ').trim(),
+      ),
+    ).toEqual(['admin.post_form.preview', 'common.save']);
+
+    page.form.patchValue({ categoryId: 3, original: ORIGINAL });
+    await submit();
+    expect(text('.editor-topbar__status')).toBe('common.saving');
+    backend.expectOne('/api/v1/admin/posts').flush(apiFail('INTERNAL_ERROR'), {
+      status: 500,
+      statusText: 'Server Error',
+    });
+    await stable();
+    expect(text('.editor-topbar__status')).toBe('post.status.draft');
+  });
+
   describe('Xem trước', () => {
     const modal = () =>
       document.querySelector<HTMLElement>('ngb-modal-window.post-preview');

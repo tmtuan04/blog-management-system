@@ -1,4 +1,9 @@
 <app-editor-layout>
+  <!-- Trạng thái trên thanh trên như phase 2: bài chưa lưu là "Nháp", đang gửi thì "Đang lưu..." như màn sửa bài -->
+  <span class="editor-topbar__status" editorStatus>{{
+    (saving() ? 'common.saving' : 'post.status.draft') | translate
+  }}</span>
+
   <!-- Mở hộp xem trước (post-preview.component.ts). Màn hẹp chỉ hiện icon -->
   <button
     type="button"
@@ -7,7 +12,7 @@
     [attr.aria-label]="'admin.post_form.preview' | translate"
     (click)="openPreview()"
   >
-    <i class="bi bi-eye" aria-hidden="true"></i>
+    <i class="bi bi-eye me-md-1" aria-hidden="true"></i>
     <span class="d-none d-md-inline">{{
       'admin.post_form.preview' | translate
     }}</span>
