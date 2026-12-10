@@ -350,6 +350,7 @@ Màn soạn bài dùng `editor-layout`. `thumbnail: null` khi bỏ ảnh. Nút "
 - **Nút "Xem trên blog"**: `post-edit.html` không có nút này. Đặt trong `translation-meta` của từng tab, dùng key có sẵn `admin.posts.view_on_blog`, khóa khi bản dịch không `published`.
 - **Xem trước**: modal `post-preview` hiện nội dung trong `.prose` ngay trong trang, không dùng iframe như `html/js/post-preview.js`. Chế độ mobile chỉ thu hẹp khung; media query theo màn thật nên khác bản mobile thật ở các chỗ đổi bố cục theo breakpoint.
 - **Ngôn ngữ gốc mặc định khi tạo bài**: ngôn ngữ giao diện đang chọn nếu đang hoạt động, không thì `defaultLanguage`.
+- **Đổi ngôn ngữ gốc khi tạo bài**: nội dung tab gốc giữ nguyên, chỉ đổi nhãn ngôn ngữ; ngôn ngữ mới bị bỏ khỏi ô "Bản dịch". Khác `html/js/post-language-select.js` (nội dung đi theo ngôn ngữ, đổi ngôn ngữ gốc thì nội dung đã viết bị ẩn): thường đổi ngôn ngữ gốc là để sửa lựa chọn sai sau khi đã viết. Bỏ chọn một bản dịch thì ẩn tab, nội dung đã nhập giữ lại nếu chọn lại.
 
 ### 4.4. Quản trị hệ thống (B, quyền `super_admin`)
 

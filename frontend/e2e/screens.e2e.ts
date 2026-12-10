@@ -42,6 +42,13 @@ const SCREENS: {
     as: 'blog_owner',
     ready: '.empty-state',
   },
+  // Màn viết bài (UC13, A5): danh mục đã tải, editor đã gắn
+  {
+    name: 'post-create',
+    path: '/admin/posts/new',
+    as: 'blog_owner',
+    ready: '#postCategory:has(option + option)',
+  },
   // Bài seed có ảnh bìa, 2 ngôn ngữ, bình luận, bài cùng danh mục (UC06)
   {
     name: 'post-detail',
