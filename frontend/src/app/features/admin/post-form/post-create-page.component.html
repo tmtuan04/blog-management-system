@@ -1,4 +1,18 @@
 <app-editor-layout>
+  <!-- Mở hộp xem trước (post-preview.component.ts). Màn hẹp chỉ hiện icon -->
+  <button
+    type="button"
+    class="btn btn-outline-secondary btn-sm"
+    editorActions
+    [attr.aria-label]="'admin.post_form.preview' | translate"
+    (click)="openPreview()"
+  >
+    <i class="bi bi-eye" aria-hidden="true"></i>
+    <span class="d-none d-md-inline">{{
+      'admin.post_form.preview' | translate
+    }}</span>
+  </button>
+
   <!-- Nút ở thanh trên, ngoài <form>: gửi form bằng thuộc tính form="postForm" -->
   <button
     type="submit"

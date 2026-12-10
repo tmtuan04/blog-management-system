@@ -18,6 +18,8 @@ import {
 import { ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
+  NgbModal,
+  NgbModalRef,
   NgbNav,
   NgbNavContent,
   NgbNavItem,
@@ -75,6 +77,11 @@ import {
   translationsToCreate,
 } from './post-form.form';
 import { PostFormService } from './post-form.service';
+import {
+  PostPreviewComponent,
+  PreviewContent,
+  PreviewTab,
+} from './post-preview.component';
 import { PostTranslationFormComponent } from './post-translation-form.component';
 
 /** Một bản dịch lưu lỗi sau khi tạo bài */
@@ -110,6 +117,8 @@ export interface LanguageTab {
  * gắn lỗi vào ô, chấm đỏ trên tab lỗi, mở tab lỗi đầu tiên. Thành công thì `POST /admin/posts/:id/translations`
  * lần lượt từng tab bản dịch đã nhập, rồi sang màn sửa bài; bản dịch lỗi mang theo nội dung qua router state
  * (`PostEditNavigationState`) và báo "Đã lưu bài, N bản dịch chưa lưu được". Khóa nút Lưu khi còn ảnh đang tải.
+ *
+ * Xem trước: nút ở thanh trên mở `PostPreviewComponent` với tab đang mở; đổi ngôn ngữ trong hộp thì tab đổi theo.
  */
 @Component({
   selector: 'app-post-create-page',
@@ -141,6 +150,7 @@ export class PostCreatePageComponent {
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly modals = inject(NgbModal);
 
   protected readonly originalTab = ORIGINAL_TAB;
   protected readonly messages = POST_FORM_MESSAGES;
@@ -210,6 +220,17 @@ export class PostCreatePageComponent {
     );
   });
 
+  /** Lựa chọn của ô "Ngôn ngữ xem trước" trong hộp xem trước */
+  private readonly previewTabs = computed<PreviewTab[]>(() =>
+    this.tabs().map((tab) => ({
+      id: tab.id,
+      code: tab.code,
+      name: this.languageName(tab.code),
+      role: tab.id === ORIGINAL_TAB ? 'original' : 'translation',
+    })),
+  );
+  private preview: NgbModalRef | null = null;
+
   /** Nhóm ô của tab bản dịch đã bỏ chọn: chọn lại thì nội dung vẫn còn */
   private readonly removedTranslations = new Map<string, TranslationForm>();
 
@@ -232,6 +253,9 @@ export class PostCreatePageComponent {
         takeUntilDestroyed(),
       )
       .subscribe(([previous, next]) => this.syncTranslations(previous, next));
+
+    // Rời màn khi hộp xem trước đang mở (nút Back của trình duyệt): đóng hộp theo
+    this.destroyRef.onDestroy(() => this.preview?.dismiss());
   }
 
   protected languageName(code: string): string {
@@ -243,6 +267,39 @@ export class PostCreatePageComponent {
     // Tab vừa bỏ chọn: ngbNavOutlet còn kiểm tra pane của nó một lần trước khi hủy, nhóm ô đã cất vào removedTranslations
     return (this.form.controls.translations.controls[tab.code] ??
       this.removedTranslations.get(tab.code))!;
+  }
+
+  /** Mở hộp xem trước (docs mục 4.3): tab đang mở của form là ngôn ngữ xem trước */
+  protected openPreview(): void {
+    const ref = this.modals.open(PostPreviewComponent, {
+      fullscreen: true,
+      windowClass: 'post-preview',
+      ariaLabelledBy: 'postPreviewTitle',
+    });
+    (ref.componentInstance as PostPreviewComponent).source.set({
+      tabs: this.previewTabs,
+      activeTab: this.activeTab,
+      read: (tabId) => this.previewContent(tabId),
+    });
+    this.preview = ref;
+    const clear = () => (this.preview = null);
+    ref.result.then(clear, clear);
+  }
+
+  private previewContent(tabId: string): PreviewContent {
+    const tab = this.tabs().find((t) => t.id === tabId) ?? this.tabs()[0];
+    const { title, excerpt, content, status } = this.groupOf(tab).getRawValue();
+    const { categoryId, thumbnail } = this.form.getRawValue();
+    return {
+      title,
+      excerpt,
+      content,
+      status,
+      categoryName:
+        this.categories().find((category) => category.id === categoryId)
+          ?.name ?? null,
+      thumbnail,
+    };
   }
 
   protected submit(formElement: HTMLFormElement): void {

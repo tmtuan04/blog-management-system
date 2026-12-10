@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { LanguageService } from '../../../core/i18n/language.service';
+import { registerAppLocales } from '../../../core/i18n/locale';
 import { Language } from '../../../core/models/language.model';
 import {
   apiFail,
@@ -54,6 +55,8 @@ function languageStub(current: string) {
 }
 
 describe('PostCreatePageComponent', () => {
+  beforeAll(() => registerAppLocales());
+
   let language: ReturnType<typeof languageStub>;
   let backend: HttpTestingController;
 
@@ -281,6 +284,56 @@ describe('PostCreatePageComponent', () => {
       ),
     ).toEqual(['admin.post_form.category_placeholder', 'Travel']);
   });
+  describe('Xem trước', () => {
+    const modal = () =>
+      document.querySelector<HTMLElement>('ngb-modal-window.post-preview');
+    const modalText = (selector: string) =>
+      modal()
+        ?.querySelector(selector)
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim();
+
+    it('mở hộp với tab đang mở; đổi ngôn ngữ trong hộp thì tab trên form đổi theo; rời màn thì đóng hộp', async () => {
+      const { fixture, page, stable, q, activeTab } = await setup();
+      page.form.patchValue({ categoryId: 3, original: ORIGINAL });
+      page.form.controls.translationCodes.setValue(['en']);
+      await stable();
+      page.form.controls.translations.controls['en'].controls.title.setValue(
+        'Ha Giang notes',
+      );
+
+      const button = q<HTMLButtonElement>(
+        'button[aria-label="admin.post_form.preview"]',
+      )!;
+      expect(button.type).toBe('button');
+      button.click();
+      await stable();
+
+      expect(modal()?.querySelector('.modal-dialog')?.classList).toContain(
+        'modal-fullscreen',
+      );
+      expect(modal()?.getAttribute('aria-labelledby')).toBe('postPreviewTitle');
+      expect(modalText('.post-detail__title')).toBe('Ha Giang notes');
+      expect(
+        modal()?.querySelector('.post-preview__page')?.getAttribute('lang'),
+      ).toBe('en');
+      expect(modalText('.post-detail__category')).toBe('Du lịch');
+
+      const select = modal()!.querySelector<HTMLSelectElement>(
+        '#postPreviewLanguage',
+      )!;
+      select.value = 'original';
+      select.dispatchEvent(new Event('change'));
+      await stable();
+      expect(modalText('.post-detail__title')).toBe('Ghi chép Hà Giang');
+      expect(activeTab()).toBe('Tiếng Việt admin.posts.original_language');
+
+      // Hộp đóng có hiệu ứng mờ dần: chờ tới khi gỡ khỏi trang
+      fixture.destroy();
+      await vi.waitFor(() => expect(modal()).toBeNull());
+    });
+  });
+
   describe('Lưu', () => {
     const POSTS_URL = '/api/v1/admin/posts';
     const translationsUrl = (id = 42) => `${POSTS_URL}/${id}/translations`;

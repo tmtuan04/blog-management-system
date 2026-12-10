@@ -164,6 +164,8 @@
     "post_preview": {
       "desktop": "Desktop",
       "device": "Screen size",
+      "empty_content": "No content yet.",
+      "empty_title": "Untitled",
       "frame_title": "Post preview",
       "language": "Preview language",
       "mobile": "Mobile"

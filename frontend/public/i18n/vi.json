@@ -164,6 +164,8 @@
     "post_preview": {
       "desktop": "Desktop",
       "device": "Kích thước màn hình",
+      "empty_content": "Chưa có nội dung.",
+      "empty_title": "Chưa có tiêu đề",
       "frame_title": "Bản xem trước bài viết",
       "language": "Ngôn ngữ xem trước",
       "mobile": "Mobile"
