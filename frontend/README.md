@@ -101,6 +101,7 @@ Màn mẫu form: [features/auth/login/](src/app/features/auth/login/) (validate,
 | `<button type="submit" class="btn btn-primary" appSubmitButton [loading]="saving()">` | Nút gửi có spinner, khóa khi đang gửi; `loadingText="auth.logging_in"` để đổi chữ                                            |
 | `<app-rich-text-editor #editor formControlName="content" describedBy="contentError" />` | Ô soạn rich text (Tiptap), chỉ cho định dạng backend giữ lại, upload ảnh ngay trong ô. Không cần `appInvalid`; giá trị rỗng là `''`. Khóa nút lưu khi `editor.uploading()`. Đổi chữ gợi ý: `placeholder="key"` (docs mục 3.8) |
 | `<app-thumb-upload #thumb formControlName="thumbnail" labelledBy="labelId" />` | Ô ảnh thumbnail: khung kéo thả hoặc ảnh xem trước + Đổi ảnh / Xóa ảnh. Chọn là upload ngay; giá trị là đường dẫn `uploads/images/...`, `null` khi không có ảnh. Lỗi chọn/tải ảnh hiện dưới khung; lỗi backend của field dùng `app-field-error`. Khóa nút lưu khi `thumb.uploading()` |
+| `<app-multi-select formControlName="codes" [options]="[{ value, label }]" labelledBy="labelId" placeholder="key" searchLabel="key" noMatch="key" countUnit="key" />` | Ô chọn nhiều dạng dropdown có ô tìm (bỏ dấu), "Chọn tất cả", chip + "+N", "Tất cả (N ...)" khi chọn hết. Giá trị là mảng `value` theo thứ tự `options`. Tối đa chip: `[maxChips]` (mặc định 3) |
 
 ### Thêm component dùng chung
 
