@@ -158,7 +158,8 @@
       "translation_optional_hint": "Translations are optional. Leave both title and content empty to keep only the original; you can add translations later on the edit page.",
       "translation_placeholder": "Select languages",
       "translation_search": "Search languages",
-      "translations": "Translations by language"
+      "translations": "Translations by language",
+      "translations_failed": "The post was saved, but {{count}} translation(s) couldn't be saved. Fix them in the tabs marked with a red dot, then save again."
     },
     "post_preview": {
       "desktop": "Desktop",

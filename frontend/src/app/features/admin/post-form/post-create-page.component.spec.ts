@@ -1,13 +1,19 @@
 import { HttpTestingController } from '@angular/common/http/testing';
-import { computed, signal } from '@angular/core';
+import { WritableSignal, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { Router } from '@angular/router';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { Language } from '../../../core/models/language.model';
 import {
+  apiFail,
   apiOk,
   provideApiTesting,
 } from '../../../core/testing/provide-api-testing';
+import { ThumbUploadComponent } from '../../../shared/components/thumb-upload/thumb-upload.component';
+import { ToastService } from '../../../shared/components/toast/toast.service';
 import { PostCreatePageComponent } from './post-create-page.component';
+import { AdminPostDetail } from './post-form.models';
 
 const LANGUAGES: Language[] = [
   { code: 'vi', name: 'Tiếng Việt', isDefault: true },
@@ -19,6 +25,20 @@ const CATEGORIES = [
   { id: 3, name: 'Du lịch', slug: 'du-lich' },
   { id: 5, name: 'Lập trình', slug: 'lap-trinh' },
 ];
+
+const ORIGINAL = { title: 'Ghi chép Hà Giang', content: '<p>Nội dung</p>' };
+
+function createdPost(id = 42): AdminPostDetail {
+  return {
+    id,
+    languageCode: 'vi',
+    category: { id: 3, name: 'Du lịch' },
+    thumbnail: null,
+    translations: [],
+    createdAt: '2026-12-10T00:00:00.000Z',
+    updatedAt: '2026-12-10T00:00:00.000Z',
+  };
+}
 
 function languageStub(current: string) {
   const languages = signal(LANGUAGES);
@@ -78,6 +98,25 @@ describe('PostCreatePageComponent', () => {
         ?.textContent?.replace(/\s+/g, ' ')
         .trim();
     const stable = () => fixture.whenStable();
+    const navigate = vi
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+    const toast = TestBed.inject(ToastService);
+    const toastSuccess = vi.spyOn(toast, 'success');
+    const toastError = vi.spyOn(toast, 'error');
+    /** Bấm Lưu: nút ở thanh trên gửi form qua thuộc tính form, test phát thẳng sự kiện submit */
+    const submit = async () => {
+      q('#postForm')!.dispatchEvent(new Event('submit'));
+      await stable();
+    };
+    const alertText = () =>
+      q('#postForm .alert-inline[role="alert"]')?.textContent?.trim() ?? null;
+    const saveButton = () => q<HTMLButtonElement>('button[form="postForm"]')!;
+    /** Tab có chấm đỏ, kèm chữ "(có lỗi)" ẩn cho trình đọc màn hình */
+    const errorTabs = () =>
+      qa('.translation-tabs .nav-link')
+        .filter((tab) => tab.querySelector('.translation-tabs__dot--error'))
+        .map((tab) => tab.textContent?.replace(/\s+/g, ' ').trim());
     return {
       fixture,
       page,
@@ -88,6 +127,13 @@ describe('PostCreatePageComponent', () => {
       activePane,
       activePaneHead,
       stable,
+      navigate,
+      toastSuccess,
+      toastError,
+      submit,
+      alertText,
+      saveButton,
+      errorTabs,
     };
   }
 
@@ -234,5 +280,232 @@ describe('PostCreatePageComponent', () => {
         o.textContent?.trim(),
       ),
     ).toEqual(['admin.post_form.category_placeholder', 'Travel']);
+  });
+  describe('Lưu', () => {
+    const POSTS_URL = '/api/v1/admin/posts';
+    const translationsUrl = (id = 42) => `${POSTS_URL}/${id}/translations`;
+
+    it('form sai: không gọi API, báo lỗi trên đầu form, đánh dấu ô lỗi', async () => {
+      const { submit, alertText, q } = await setup();
+      await submit();
+      backend.expectNone(POSTS_URL);
+      expect(alertText()).toBe('admin.post_form.save_error');
+      expect(q('#postCategory')?.classList).toContain('is-invalid');
+    });
+
+    it('chỉ tab bản dịch sai: chấm đỏ trên tab, mở tab đó, focus ô lỗi, câu save_error_tab', async () => {
+      const { page, stable, submit, alertText, activeTab, errorTabs } =
+        await setup();
+      page.form.patchValue({ categoryId: 3, original: ORIGINAL });
+      page.form.controls.translationCodes.setValue(['en', 'fr']);
+      await stable();
+      // Tab English đã nhập dở (tiêu đề quá ngắn), tab Français để trống
+      page.form.controls.translations.controls['en'].controls.title.setValue(
+        'Ha',
+      );
+      expect(activeTab()).toBe('Tiếng Việt admin.posts.original_language');
+
+      await submit();
+      backend.expectNone(POSTS_URL);
+      expect(alertText()).toBe('admin.post_form.save_error_tab');
+      expect(activeTab()).toBe('English admin.post_form.tab_has_error');
+      expect(errorTabs()).toEqual(['English admin.post_form.tab_has_error']);
+      expect(document.activeElement?.id).toBe('postTitle-en');
+    });
+
+    it('chỉ có tab bản gốc: câu save_error (không nhắc tới tab)', async () => {
+      const { page, submit, alertText } = await setup();
+      page.form.patchValue({ categoryId: 3 });
+      await submit();
+      expect(alertText()).toBe('admin.post_form.save_error');
+    });
+
+    it('thành công, không có bản dịch: POST /admin/posts, toast, sang màn sửa bài thay URL hiện tại', async () => {
+      const { page, submit, navigate, toastSuccess, toastError } =
+        await setup();
+      page.form.patchValue({ categoryId: 3, original: ORIGINAL });
+      await submit();
+
+      const req = backend.expectOne(POSTS_URL);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({
+        languageCode: 'vi',
+        categoryId: 3,
+        translation: { ...ORIGINAL, status: 'draft' },
+      });
+      req.flush(apiOk(createdPost()), { status: 201, statusText: 'Created' });
+
+      expect(toastSuccess).toHaveBeenCalledWith('admin.post_form.save_success');
+      expect(toastError).not.toHaveBeenCalled();
+      expect(navigate).toHaveBeenCalledWith(['/admin/posts', 42, 'edit'], {
+        state: { failedTranslations: [] },
+        replaceUrl: true,
+      });
+    });
+
+    it('bản dịch lưu lần lượt, bỏ tab trống; bản lỗi không chặn bản sau và mang nội dung qua router state', async () => {
+      const { page, stable, submit, navigate, toastSuccess, toastError } =
+        await setup();
+      page.form.patchValue({ categoryId: 3, original: ORIGINAL });
+      page.form.controls.translationCodes.setValue(['en', 'fr']);
+      await stable();
+      // Tab English để trống: không gửi
+      const fr = { title: 'Carnet de Ha Giang', content: '<p>Contenu</p>' };
+      page.form.controls.translations.controls['fr'].patchValue(fr);
+      const frValue =
+        page.form.controls.translations.controls['fr'].getRawValue();
+      await submit();
+
+      backend
+        .expectOne(POSTS_URL)
+        .flush(apiOk(createdPost()), { status: 201, statusText: 'Created' });
+      const frReq = backend.expectOne(translationsUrl());
+      expect(frReq.request.body).toEqual({
+        languageCode: 'fr',
+        ...fr,
+        status: 'draft',
+      });
+      frReq.flush(
+        apiFail('VALIDATION_ERROR', 'Dữ liệu không hợp lệ', [
+          { field: 'title', message: 'Tiêu đề đã có' },
+        ]),
+        { status: 400, statusText: 'Bad Request' },
+      );
+
+      expect(toastSuccess).not.toHaveBeenCalled();
+      expect(toastError).toHaveBeenCalledWith(
+        'admin.post_form.translations_failed',
+        { count: 1 },
+      );
+      expect(navigate).toHaveBeenCalledWith(['/admin/posts', 42, 'edit'], {
+        state: {
+          failedTranslations: [
+            {
+              languageCode: 'fr',
+              value: frValue,
+              code: 'VALIDATION_ERROR',
+              errors: [{ field: 'title', message: 'Tiêu đề đã có' }],
+            },
+          ],
+        },
+        replaceUrl: true,
+      });
+    });
+
+    it('nhiều bản dịch: gửi bản sau khi bản trước xong (không song song)', async () => {
+      const { page, stable, submit, navigate } = await setup();
+      page.form.patchValue({ categoryId: 3, original: ORIGINAL });
+      page.form.controls.translationCodes.setValue(['en', 'fr']);
+      await stable();
+      page.form.controls.translations.controls['en'].patchValue({
+        title: 'Ha Giang notes',
+        content: '<p>Content</p>',
+      });
+      page.form.controls.translations.controls['fr'].patchValue({
+        title: 'Carnet de Ha Giang',
+        content: '<p>Contenu</p>',
+      });
+      await submit();
+
+      backend.expectOne(POSTS_URL).flush(apiOk(createdPost()));
+      const enReq = backend.expectOne(translationsUrl());
+      expect(enReq.request.body.languageCode).toBe('en');
+      enReq.flush(apiFail('CONFLICT'), { status: 409, statusText: 'Conflict' });
+
+      const frReq = backend.expectOne(translationsUrl());
+      expect(frReq.request.body.languageCode).toBe('fr');
+      expect(navigate).not.toHaveBeenCalled();
+      frReq.flush(apiOk(createdPost()));
+
+      const state = navigate.mock.calls[0][1]?.state as {
+        failedTranslations: { languageCode: string; code: string }[];
+      };
+      expect(
+        state.failedTranslations.map((f) => [f.languageCode, f.code]),
+      ).toEqual([['en', 'CONFLICT']]);
+    });
+
+    it('400 với lỗi bản gốc (translation.title): gắn vào ô của tab gốc, chấm đỏ tab gốc, không sang trang', async () => {
+      const { page, stable, submit, alertText, errorTabs, navigate, q } =
+        await setup();
+      page.form.patchValue({ categoryId: 3, original: ORIGINAL });
+      page.form.controls.translationCodes.setValue(['en']);
+      await stable();
+      await submit();
+
+      backend
+        .expectOne(POSTS_URL)
+        .flush(
+          apiFail('VALIDATION_ERROR', 'Dữ liệu không hợp lệ', [
+            { field: 'translation.title', message: 'Tiêu đề quá ngắn' },
+          ]),
+          { status: 400, statusText: 'Bad Request' },
+        );
+      await stable();
+
+      backend.expectNone(translationsUrl());
+      expect(navigate).not.toHaveBeenCalled();
+      expect(
+        page.form.controls.original.controls.title.hasError('server'),
+      ).toBe(true);
+      expect(errorTabs()).toEqual([
+        expect.stringMatching(/^Tiếng Việt .*admin\.post_form\.tab_has_error$/),
+      ]);
+      expect(alertText()).toBe('admin.post_form.save_error_tab');
+      expect(q('#postTitle-vi')?.classList).toContain('is-invalid');
+    });
+
+    it('lỗi không gắn được vào ô (404 danh mục đã xóa): câu theo mã lỗi trên đầu form', async () => {
+      const { page, submit, alertText, navigate, stable } = await setup();
+      page.form.patchValue({ categoryId: 3, original: ORIGINAL });
+      await submit();
+      backend
+        .expectOne(POSTS_URL)
+        .flush(apiFail('NOT_FOUND'), { status: 404, statusText: 'Not Found' });
+      await stable();
+      expect(alertText()).toBe('error.not_found');
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('5xx: không thêm thông báo trên form (errorInterceptor đã hiện toast), mở lại nút Lưu', async () => {
+      const { page, submit, alertText, saveButton, stable } = await setup();
+      page.form.patchValue({ categoryId: 3, original: ORIGINAL });
+      await submit();
+      expect(saveButton().getAttribute('aria-busy')).toBe('true');
+      backend.expectOne(POSTS_URL).flush(apiFail('INTERNAL_ERROR'), {
+        status: 500,
+        statusText: 'Server Error',
+      });
+      await stable();
+      expect(alertText()).toBeNull();
+      expect(saveButton().getAttribute('aria-busy')).not.toBe('true');
+    });
+
+    it('đang gửi: bấm Lưu lần nữa không gửi thêm', async () => {
+      const { page, submit } = await setup();
+      page.form.patchValue({ categoryId: 3, original: ORIGINAL });
+      await submit();
+      await submit();
+      backend.expectOne(POSTS_URL).flush(apiOk(createdPost()));
+    });
+
+    it('còn ảnh đang tải: khóa nút Lưu, gửi form cũng không gọi API', async () => {
+      const { fixture, page, submit, saveButton, stable } = await setup();
+      page.form.patchValue({ categoryId: 3, original: ORIGINAL });
+      const thumb = fixture.debugElement.query(
+        By.directive(ThumbUploadComponent),
+      ).componentInstance as unknown as { pending: WritableSignal<boolean> };
+      thumb.pending.set(true);
+      await stable();
+      expect(saveButton().disabled).toBe(true);
+      expect(saveButton().title).toBe('admin.editor.uploading');
+
+      await submit();
+      backend.expectNone(POSTS_URL);
+
+      thumb.pending.set(false);
+      await stable();
+      expect(saveButton().disabled).toBe(false);
+    });
   });
 });

@@ -1,9 +1,36 @@
 <app-editor-layout>
+  <!-- Nút ở thanh trên, ngoài <form>: gửi form bằng thuộc tính form="postForm" -->
+  <button
+    type="submit"
+    form="postForm"
+    class="btn btn-primary btn-sm"
+    editorActions
+    appSubmitButton
+    [loading]="saving()"
+    [disabled]="uploading()"
+    [attr.title]="uploading() ? ('admin.editor.uploading' | translate) : null"
+  >
+    {{ 'common.save' | translate }}
+  </button>
+
   <h1 class="visually-hidden">
     {{ 'admin.post_form.create_title' | translate }}
   </h1>
 
-  <form id="postForm" #formEl [formGroup]="form" novalidate>
+  <form
+    id="postForm"
+    #formEl
+    [formGroup]="form"
+    novalidate
+    (ngSubmit)="submit(formEl)"
+  >
+    @if (formError(); as error) {
+      <div class="alert-inline mb-4" role="alert">
+        <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+        <div>{{ error | translate }}</div>
+      </div>
+    }
+
     <!-- Phần dùng chung cho mọi bản dịch (bảng posts) -->
     <section
       class="post-form__shared"
@@ -17,7 +44,8 @@
           class="form-select"
           id="postLanguage"
           formControlName="languageCode"
-          aria-describedby="postLanguageHint"
+          aria-describedby="postLanguageHint postLanguageError"
+          appInvalid
         >
           @for (lang of languages(); track lang.code) {
             <option [value]="lang.code">{{ lang.name }}</option>
@@ -26,6 +54,11 @@
         <div class="form-text" id="postLanguageHint">
           {{ 'admin.post_form.original_language_hint' | translate }}
         </div>
+        <!-- Lỗi backend: ngôn ngữ vừa bị tắt -->
+        <app-field-error
+          id="postLanguageError"
+          [control]="form.controls.languageCode"
+        />
       </div>
 
       <!-- Ô "Bản dịch": mỗi ngôn ngữ được chọn có một tab soạn bên dưới. Ngôn ngữ gốc không có trong danh sách -->
@@ -100,15 +133,27 @@
       class="nav-tabs translation-tabs"
       [(activeId)]="activeTab"
       [destroyOnHide]="false"
+      [animation]="false"
       [attr.aria-label]="'admin.post_form.translations' | translate"
     >
       @for (tab of tabs(); track tab.id) {
         <li [ngbNavItem]="tab.id">
           <button type="button" ngbNavLink>
+            @if (errorTabs().has(tab.id)) {
+              <span
+                class="translation-tabs__dot translation-tabs__dot--error"
+                aria-hidden="true"
+              ></span>
+            }
             {{ languageName(tab.code) }}
             @if (tab.id === originalTab) {
               <span class="translation-tabs__origin">{{
                 'admin.posts.original_language' | translate
+              }}</span>
+            }
+            @if (errorTabs().has(tab.id)) {
+              <span class="visually-hidden">{{
+                'admin.post_form.tab_has_error' | translate
               }}</span>
             }
           </button>

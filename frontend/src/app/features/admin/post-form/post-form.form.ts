@@ -6,6 +6,7 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
+import { ApiErrorCode, FieldError } from '../../../core/api';
 import { AppValidators } from '../../../shared/forms';
 import { PostStatus } from '../posts/admin-posts.models';
 import {
@@ -229,6 +230,25 @@ export function translationsToCreate(
       if (!translation || isBlankTranslation(translation)) return [];
       return [{ languageCode: code, ...toTranslationFields(translation) }];
     });
+}
+
+/** Một bản dịch chưa lưu được sau khi tạo bài (`POST /admin/posts/:id/translations` lỗi) */
+export interface FailedTranslation {
+  languageCode: string;
+  /** Nội dung đã nhập, để màn sửa bài điền lại vào tab "Bản dịch mới" */
+  value: TranslationValue;
+  /** Mã lỗi của API; lỗi mạng: `NETWORK_ERROR` */
+  code: ApiErrorCode;
+  /** Lỗi theo field (400), gắn lại vào ô ở màn sửa bài */
+  errors: FieldError[];
+}
+
+/**
+ * Router state khi màn tạo bài chuyển sang `/admin/posts/:id/edit` (docs/phase-4-frontend.md mục 4.3
+ * "Đã chốt khi làm A5"): bản dịch lỗi mang theo nội dung để không mất bài người dùng vừa viết.
+ */
+export interface PostEditNavigationState {
+  failedTranslations?: FailedTranslation[];
 }
 
 // ---------------------------------------------------------------------------
