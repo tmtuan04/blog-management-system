@@ -158,11 +158,14 @@
       "translation_optional_hint": "Bản dịch không bắt buộc. Để trống cả tiêu đề và nội dung thì bài chỉ có bản gốc, có thể thêm bản dịch sau ở trang sửa bài.",
       "translation_placeholder": "Chọn ngôn ngữ",
       "translation_search": "Tìm ngôn ngữ",
-      "translations": "Bản dịch theo ngôn ngữ"
+      "translations": "Bản dịch theo ngôn ngữ",
+      "translations_failed": "Đã lưu bài viết, {{count}} bản dịch chưa lưu được. Sửa lại ở các tab có chấm đỏ rồi bấm Lưu."
     },
     "post_preview": {
       "desktop": "Desktop",
       "device": "Kích thước màn hình",
+      "empty_content": "Chưa có nội dung.",
+      "empty_title": "Chưa có tiêu đề",
       "frame_title": "Bản xem trước bài viết",
       "language": "Ngôn ngữ xem trước",
       "mobile": "Mobile"

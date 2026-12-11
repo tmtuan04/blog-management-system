@@ -13,7 +13,10 @@ import {
   UploadEvent,
   UploadService,
   checkImageFile,
+  imageFileError,
+  imageUploadFailure,
 } from './upload.service';
+import { registerAppLocales } from '../i18n/locale';
 
 function file(name: string, size = 10): File {
   return new File([new Uint8Array(size)], name);
@@ -95,5 +98,56 @@ describe('UploadService', () => {
 
     expect(error?.status).toBe(500);
     expect(toast).not.toHaveBeenCalled();
+  });
+});
+
+describe('imageFileError, imageUploadFailure', () => {
+  beforeAll(() => registerAppLocales());
+
+  const apiError = (status: number, code: string): ApiError => ({
+    status,
+    code: code as ApiError['code'],
+    message: code,
+    errors: [],
+  });
+
+  it('sai đuôi: validation.image_type kèm tên file', () => {
+    expect(imageFileError('type', file('a.gif'), 'vi')).toEqual({
+      key: 'validation.image_type',
+      params: { file: 'a.gif' },
+    });
+  });
+
+  it('quá dung lượng: số MB theo ngôn ngữ', () => {
+    const big = file('lon.png', IMAGE_MAX_BYTES * 1.25);
+    expect(imageFileError('size', big, 'vi').params).toEqual({
+      file: 'lon.png',
+      size: '2,5MB',
+    });
+    expect(imageFileError('size', big, 'en').params?.['size']).toBe('2.5MB');
+  });
+
+  it('lỗi mạng, 5xx, lỗi lạ: admin.editor.upload_failed', () => {
+    const png = file('a.png');
+    expect(imageUploadFailure(apiError(0, 'NETWORK_ERROR'), png).key).toBe(
+      'admin.editor.upload_failed',
+    );
+    expect(imageUploadFailure(apiError(503, 'INTERNAL_ERROR'), png).key).toBe(
+      'admin.editor.upload_failed',
+    );
+    expect(imageUploadFailure(new Error('x'), png).key).toBe(
+      'admin.editor.upload_failed',
+    );
+  });
+
+  it('400 VALIDATION_ERROR: validation.image_type; mã khác: error.<mã>', () => {
+    const png = file('a.png');
+    expect(imageUploadFailure(apiError(400, 'VALIDATION_ERROR'), png)).toEqual({
+      key: 'validation.image_type',
+      params: { file: 'a.png' },
+    });
+    expect(imageUploadFailure(apiError(429, 'TOO_MANY_REQUESTS'), png)).toEqual(
+      { key: 'error.too_many_requests' },
+    );
   });
 });

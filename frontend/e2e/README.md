@@ -40,7 +40,7 @@ Test làm thay đổi phiên (đăng xuất, đổi mật khẩu) phải tự đ
 - Tìm phần tử theo vai trò và câu chữ người dùng thấy: `page.getByRole('button', { name: 'Đăng xuất' })`. Câu chữ theo `vi` (config cố định `locale: 'vi-VN'`); cần `en` hoặc theme tối thì gọi `prepare(page, { lang: 'en', theme: 'dark' })` trước `page.goto`.
 - Phần chỉ có ở mobile hoặc desktop: `isMobile(page)`, `test.skip(...)`.
 - Không dùng `page.waitForTimeout`: `expect(...)` tự chờ tới 15 giây.
-- Test tạo dữ liệu (tài khoản, bài, danh mục) thì tạo dữ liệu riêng qua API và đặt tên có hậu tố ngẫu nhiên (`randomUUID().slice(0, 8)`), không sửa dữ liệu seed. Ba project chạy song song: tên dựng từ `Date.now()` + bộ đếm vẫn trùng giữa các worker, và tạo bài cùng tiêu đề cùng lúc thì backend trả 409 vì trùng slug. Mẫu: `admin-posts.e2e.ts` (Super Admin tạo Blog Owner mới bằng `POST /admin/users`).
+- Test tạo dữ liệu (tài khoản, bài, danh mục) thì tạo dữ liệu riêng qua API và đặt tên có hậu tố ngẫu nhiên (`randomUUID().slice(0, 8)`), không sửa dữ liệu seed. Ba project chạy song song: tên dựng từ `Date.now()` + bộ đếm vẫn trùng giữa các worker, và tạo bài cùng tiêu đề cùng lúc thì backend trả 409 vì trùng slug. Cần Blog Owner riêng thì dùng `newOwner(page, request, '<tiền tố email>')` và `unique()` trong `support/owners.ts` (Super Admin tạo tài khoản bằng `POST /admin/users`, đặt token vào trang). Mẫu: `admin-posts.e2e.ts`, `post-create.e2e.ts`.
 - Mục trong menu `ngbDropdown` là `link` hoặc `button`, không có role `menuitem`: `row.getByRole('button', { name: 'Xóa' })`. Tên link trùng một phần với chữ khác trong dòng thì thêm `exact: true`.
 
 ## Chụp ảnh cho PR

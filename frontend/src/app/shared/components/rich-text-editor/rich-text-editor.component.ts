@@ -1,4 +1,3 @@
-import { formatNumber } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -23,14 +22,14 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ChainedCommands, Editor } from '@tiptap/core';
 import { finalize } from 'rxjs';
-import { isApiError } from '../../../core/api';
-import { errorKey } from '../../../core/i18n/error-key';
 import { LanguageService } from '../../../core/i18n/language.service';
 import {
   IMAGE_ACCEPT,
-  ImageFileError,
+  ImageUploadError,
   UploadService,
   checkImageFile,
+  imageFileError,
+  imageUploadFailure,
 } from '../../../core/upload/upload.service';
 import { controlVersion, showsError } from '../../forms';
 import { UploadUrlPipe } from '../../pipes/upload-url.pipe';
@@ -176,12 +175,6 @@ export function toolbarState(editor: Editor): ToolbarState {
   return state;
 }
 
-/** Câu lỗi upload ảnh dưới editor */
-interface UploadError {
-  readonly key: string;
-  readonly params?: Record<string, unknown>;
-}
-
 let nextId = 0;
 
 /**
@@ -311,7 +304,7 @@ export class RichTextEditorComponent implements ControlValueAccessor {
   private readonly pendingUploads = signal(0);
   /** Còn ảnh đang tải lên: lưu lúc này thì bài thiếu ảnh đó */
   readonly uploading = computed(() => this.pendingUploads() > 0);
-  protected readonly uploadError = signal<UploadError | null>(null);
+  protected readonly uploadError = signal<ImageUploadError | null>(null);
   private nextUploadId = 0;
 
   /** Nhãn và placeholder đã dịch, dịch lại khi đổi ngôn ngữ hoặc đổi input */
@@ -428,7 +421,9 @@ export class RichTextEditorComponent implements ControlValueAccessor {
     this.uploadError.set(null);
     const problem = checkImageFile(file);
     if (problem) {
-      this.uploadError.set(this.fileError(problem, file));
+      this.uploadError.set(
+        imageFileError(problem, file, this.language.uiLang()),
+      );
       return;
     }
     this.upload(editor, file);
@@ -462,7 +457,7 @@ export class RichTextEditorComponent implements ControlValueAccessor {
           else this.insertImage(editor, id, event.image.path);
         },
         error: (err: unknown) =>
-          this.uploadError.set(this.uploadFailure(err, file)),
+          this.uploadError.set(imageUploadFailure(err, file)),
       });
   }
 
@@ -478,30 +473,6 @@ export class RichTextEditorComponent implements ControlValueAccessor {
         attrs: { src: toUploadUrl(path) },
       })
       .run();
-  }
-
-  private fileError(problem: ImageFileError, file: File): UploadError {
-    if (problem === 'type') {
-      return { key: 'validation.image_type', params: { file: file.name } };
-    }
-    const locale = this.language.uiLang();
-    const size = `${formatNumber(file.size / 1024 / 1024, locale, '1.0-1')}MB`;
-    return {
-      key: 'validation.image_too_large',
-      params: { file: file.name, size },
-    };
-  }
-
-  private uploadFailure(err: unknown, file: File): UploadError {
-    // Lỗi mạng, 5xx (không có toast vì skipErrorToast), lỗi lạ
-    if (!isApiError(err) || err.status === 0 || err.status >= 500) {
-      return { key: 'admin.editor.upload_failed' };
-    }
-    // Đuôi đúng nhưng nội dung không phải ảnh đó (backend đọc MIME thật): backend chỉ có message tiếng Việt (Q5)
-    if (err.code === 'VALIDATION_ERROR') {
-      return { key: 'validation.image_type', params: { file: file.name } };
-    }
-    return { key: errorKey(err.code) };
   }
 
   /**
