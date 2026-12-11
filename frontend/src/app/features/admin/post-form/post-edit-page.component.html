@@ -101,6 +101,175 @@
             />
           </div>
         </section>
+
+        <!-- Mọi tab giữ trong DOM (destroyOnHide false) như màn tạo bài: editor không phải tạo lại,
+             revealErrors tìm được ô lỗi ở tab đang ẩn -->
+        <ul
+          ngbNav
+          #nav="ngbNav"
+          class="nav-tabs translation-tabs"
+          [(activeId)]="activeTab"
+          [destroyOnHide]="false"
+          [animation]="false"
+          [attr.aria-label]="'admin.post_form.translations' | translate"
+        >
+          @for (tab of tabs(); track tab.code) {
+            @let isOriginal = tab.code === post.languageCode;
+            <li [ngbNavItem]="tab.code">
+              <button type="button" ngbNavLink>
+                <span
+                  class="translation-tabs__dot"
+                  [class]="dotClass(tab)"
+                  aria-hidden="true"
+                ></span>
+                {{ languageName(tab.code) }}
+                @if (isOriginal) {
+                  <span class="translation-tabs__origin">{{
+                    'admin.posts.original_language' | translate
+                  }}</span>
+                }
+                @if (tab.kind === 'missing') {
+                  <span class="translation-tabs__missing">{{
+                    'admin.post_form.no_translation_short' | translate
+                  }}</span>
+                }
+                @if (tab.kind === 'saved' && tab.disabledLanguage) {
+                  <span class="translation-tabs__missing">{{
+                    'admin.post_form.language_disabled_short' | translate
+                  }}</span>
+                }
+              </button>
+              <ng-template ngbNavContent>
+                @if (tab.kind === 'saved') {
+                  @let translation = tab.translation;
+                  <!-- Thông tin của bản đã lưu: slug chỉ đọc (đổi theo tiêu đề khi lưu), lượt xem, ngày đăng -->
+                  <div class="translation-meta">
+                    <span class="translation-meta__item"
+                      ><span>{{ 'admin.post_form.slug' | translate }}</span
+                      ><span class="translation-meta__slug">{{
+                        translation.slug
+                      }}</span></span
+                    >
+                    <span class="translation-meta__item"
+                      ><i class="bi bi-eye" aria-hidden="true"></i
+                      >{{ translation.viewCount }}
+                      <span>{{ 'post.views' | translate }}</span></span
+                    >
+                    @if (translation.publishedAt) {
+                      <span class="translation-meta__item"
+                        ><i class="bi bi-calendar3" aria-hidden="true"></i
+                        ><span>{{
+                          'admin.post_form.published_on' | translate
+                        }}</span>
+                        <time [attr.datetime]="translation.publishedAt">{{
+                          translation.publishedAt | localDate
+                        }}</time></span
+                      >
+                    }
+                    <!-- Phase 2 không có nút này (docs mục 4.3): khóa khi bản dịch chưa đăng.
+                         Ngôn ngữ đã tắt không có trang public nên không có nút -->
+                    @if (!tab.disabledLanguage) {
+                      @if (translation.status === 'published') {
+                        <a
+                          class="btn btn-outline-secondary btn-sm translation-meta__end"
+                          [routerLink]="['/posts', translation.slug]"
+                          target="_blank"
+                          rel="noopener"
+                          (click)="viewOnBlog(tab.code)"
+                        >
+                          <i
+                            class="bi bi-box-arrow-up-right me-1"
+                            aria-hidden="true"
+                          ></i
+                          ><span>{{
+                            'admin.posts.view_on_blog' | translate
+                          }}</span>
+                        </a>
+                      } @else {
+                        <button
+                          type="button"
+                          class="btn btn-outline-secondary btn-sm translation-meta__end"
+                          disabled
+                        >
+                          <i
+                            class="bi bi-box-arrow-up-right me-1"
+                            aria-hidden="true"
+                          ></i
+                          ><span>{{
+                            'admin.posts.view_on_blog' | translate
+                          }}</span>
+                        </button>
+                      }
+                    }
+                    @if (isOriginal) {
+                      <span
+                        [class.translation-meta__end]="tab.disabledLanguage"
+                        >{{
+                          'admin.post_form.original_not_deletable' | translate
+                        }}</span
+                      >
+                    }
+                  </div>
+
+                  <app-post-translation-form
+                    [group]="groupOf(form, tab.code)"
+                    [code]="tab.code"
+                    [languageName]="languageName(tab.code)"
+                    [role]="isOriginal ? 'original' : 'translation'"
+                  />
+                } @else if (tab.kind === 'missing') {
+                  <div class="empty-state">
+                    <i
+                      class="bi bi-translate empty-state__icon"
+                      aria-hidden="true"
+                    ></i>
+                    <h2 class="empty-state__title">
+                      <span>{{
+                        'admin.post_form.no_translation_title' | translate
+                      }}</span>
+                      {{ languageName(tab.code) }}
+                    </h2>
+                    <p class="empty-state__text">
+                      {{ 'admin.post_form.no_translation_text' | translate }}
+                    </p>
+                    <button
+                      type="button"
+                      class="btn btn-primary"
+                      (click)="addTranslation(tab.code)"
+                    >
+                      <i class="bi bi-plus-lg me-1" aria-hidden="true"></i
+                      ><span>{{
+                        'admin.post_form.add_translation' | translate
+                      }}</span>
+                    </button>
+                  </div>
+                } @else {
+                  <!-- Bản dịch mới: điền sẵn nội dung bản gốc, chưa có slug, lượt xem -->
+                  <div
+                    class="alert-inline alert-inline--success mb-4"
+                    role="status"
+                  >
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                    <div>
+                      {{
+                        'admin.post_form.prefilled_hint'
+                          | translate
+                            : { language: languageName(post.languageCode) }
+                      }}
+                    </div>
+                  </div>
+                  <app-post-translation-form
+                    [group]="groupOf(form, tab.code)"
+                    [code]="tab.code"
+                    [languageName]="languageName(tab.code)"
+                    role="new"
+                  />
+                }
+              </ng-template>
+            </li>
+          }
+        </ul>
+        <div [ngbNavOutlet]="nav"></div>
       </form>
     }
     <!-- 'failed': errorInterceptor đã hiện toast, phần thân để trống -->

@@ -2,6 +2,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { LanguageService } from '../../../core/i18n/language.service';
+import { registerAppLocales } from '../../../core/i18n/locale';
 import { Language } from '../../../core/models/language.model';
 import {
   apiFail,
@@ -9,11 +10,12 @@ import {
   provideApiTesting,
 } from '../../../core/testing/provide-api-testing';
 import { PostEditPageComponent } from './post-edit-page.component';
-import { AdminPostDetail } from './post-form.models';
+import { AdminPostDetail, AdminPostTranslation } from './post-form.models';
 
 const LANGUAGES: Language[] = [
   { code: 'vi', name: 'Tiếng Việt', isDefault: true },
   { code: 'en', name: 'English', isDefault: false },
+  { code: 'ja', name: '日本語', isDefault: false },
 ];
 
 const CATEGORIES = [
@@ -47,6 +49,44 @@ function post(overrides: Partial<AdminPostDetail> = {}): AdminPostDetail {
   };
 }
 
+/** Bản dịch không phải bản gốc */
+function translation(
+  code: string,
+  overrides: Partial<AdminPostTranslation> = {},
+): AdminPostTranslation {
+  return {
+    code,
+    isOriginal: false,
+    title: `Title ${code}`,
+    slug: `title-${code}`,
+    excerpt: null,
+    content: `<p>Content ${code}</p>`,
+    status: 'draft',
+    viewCount: 0,
+    publishedAt: null,
+    updatedAt: '2026-09-02T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+/** Bài có bản gốc vi, bản English đã đăng, bản tiếng Pháp (ngôn ngữ đã tắt) lưu trữ; chưa có bản 日本語 */
+function postWithTranslations(): AdminPostDetail {
+  const base = post();
+  return post({
+    translations: [
+      base.translations[0],
+      translation('en', {
+        title: 'Angular tutorial',
+        slug: 'angular-tutorial',
+        status: 'published',
+        viewCount: 30,
+        publishedAt: '2026-09-03T00:00:00.000Z',
+      }),
+      translation('fr', { status: 'archived' }),
+    ],
+  });
+}
+
 function languageStub(current: string) {
   const languages = signal(LANGUAGES);
   return {
@@ -63,6 +103,8 @@ function languageStub(current: string) {
 describe('PostEditPageComponent', () => {
   let language: ReturnType<typeof languageStub>;
   let backend: HttpTestingController;
+
+  beforeAll(() => registerAppLocales());
 
   async function setup(id = '42') {
     language = languageStub('vi');
@@ -97,7 +139,38 @@ describe('PostEditPageComponent', () => {
         });
       await stable();
     };
-    return { fixture, page: fixture.componentInstance, q, stable, respond };
+    const qa = <T extends HTMLElement = HTMLElement>(selector: string) =>
+      Array.from(root.querySelectorAll<T>(selector));
+    const text = (el: Element | null | undefined) =>
+      el?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
+    const tabLinks = () => qa('.translation-tabs .nav-link');
+    /** Mở tab có chữ `label`, trả pane của tab đó (theo aria-controls) */
+    const openTab = async (label: string) => {
+      const link = tabLinks().find((tab) => text(tab)?.startsWith(label));
+      expect(link, `tab ${label}`).toBeDefined();
+      link!.click();
+      await stable();
+      return root.querySelector<HTMLElement>(
+        `#${link!.getAttribute('aria-controls')}`,
+      )!;
+    };
+    const dotOf = (label: string) =>
+      tabLinks()
+        .find((tab) => text(tab)?.startsWith(label))
+        ?.querySelector('.translation-tabs__dot')?.className;
+    return {
+      fixture,
+      page: fixture.componentInstance,
+      root,
+      q,
+      qa,
+      text,
+      tabLinks,
+      openTab,
+      dotOf,
+      stable,
+      respond,
+    };
   }
 
   afterEach(() => backend.verify());
@@ -205,5 +278,181 @@ describe('PostEditPageComponent', () => {
     expect(q<HTMLSelectElement>('#postCategory')!.selectedOptions[0].text).toBe(
       'Programming',
     );
+  });
+  describe('tab ngôn ngữ', () => {
+    it('thứ tự: bản gốc, ngôn ngữ đang hoạt động, rồi ngôn ngữ đã tắt; mở sẵn tab gốc', async () => {
+      const { tabLinks, text, respond } = await setup();
+      await respond(postWithTranslations());
+      expect(tabLinks().map(text)).toEqual([
+        'Tiếng Việt admin.posts.original_language',
+        'English',
+        '日本語 admin.post_form.no_translation_short',
+        'FR admin.post_form.language_disabled_short',
+      ]);
+      expect(tabLinks()[0].classList).toContain('active');
+    });
+
+    it('chấm trạng thái: đã đăng xanh, nháp vàng, lưu trữ và chưa có là chấm rỗng', async () => {
+      const { dotOf, respond } = await setup();
+      await respond(
+        post({
+          translations: [
+            post().translations[0],
+            translation('en', { status: 'draft' }),
+            translation('fr', { status: 'archived' }),
+          ],
+        }),
+      );
+      expect(dotOf('Tiếng Việt')).toContain('translation-tabs__dot--published');
+      expect(dotOf('English')).toContain('translation-tabs__dot--draft');
+      expect(dotOf('日本語')).toContain('translation-tabs__dot--none');
+      expect(dotOf('FR')).toContain('translation-tabs__dot--none');
+    });
+
+    it('tab gốc: slug, lượt xem, ngày đăng, Xem trên blog, không xóa riêng được; form bản gốc', async () => {
+      const { openTab, text, respond } = await setup();
+      await respond(postWithTranslations());
+      const pane = await openTab('Tiếng Việt');
+      const meta = pane.querySelector('.translation-meta')!;
+      expect(text(meta.querySelector('.translation-meta__slug'))).toBe(
+        'huong-dan-angular',
+      );
+      expect(text(meta)).toContain('120 post.views');
+      expect(meta.querySelector('time')?.getAttribute('datetime')).toBe(
+        '2026-09-01T00:00:00.000Z',
+      );
+      expect(text(meta.querySelector('time'))).toBe('01/09/2026');
+      const link = meta.querySelector<HTMLAnchorElement>('a.btn')!;
+      expect(link.getAttribute('href')).toBe('/posts/huong-dan-angular');
+      expect(link.target).toBe('_blank');
+      expect(text(meta)).toContain('admin.post_form.original_not_deletable');
+      expect(text(pane.querySelector('.post-form__head p'))).toBe(
+        'admin.post_form.original · Tiếng Việt',
+      );
+      expect(
+        pane.querySelector<HTMLTextAreaElement>('#postTitle-vi')!.value,
+      ).toBe('Hướng dẫn Angular');
+    });
+
+    it('Xem trên blog ở tab khác ngôn ngữ giao diện: chuyển ngôn ngữ trước khi mở tab mới', async () => {
+      const { root, openTab, respond } = await setup();
+      await respond(postWithTranslations());
+      const pane = await openTab('English');
+      const link = pane.querySelector<HTMLAnchorElement>(
+        '.translation-meta a.btn',
+      )!;
+      expect(link.getAttribute('href')).toBe('/posts/angular-tutorial');
+      // jsdom không mở tab mới: chặn hành vi mặc định sau khi các handler đã chạy
+      root.addEventListener('click', (event) => event.preventDefault());
+      link.click();
+      expect(language.use).toHaveBeenCalledWith('en');
+    });
+
+    it('Xem trên blog ở tab cùng ngôn ngữ giao diện: không đổi ngôn ngữ', async () => {
+      const { root, openTab, respond } = await setup();
+      await respond(postWithTranslations());
+      const pane = await openTab('Tiếng Việt');
+      root.addEventListener('click', (event) => event.preventDefault());
+      pane.querySelector<HTMLAnchorElement>('.translation-meta a.btn')!.click();
+      expect(language.use).not.toHaveBeenCalled();
+    });
+
+    it('bản dịch chưa đăng: nút Xem trên blog bị khóa, chưa có ngày đăng', async () => {
+      const { openTab, respond } = await setup();
+      await respond(
+        post({ translations: [post().translations[0], translation('en')] }),
+      );
+      const pane = await openTab('English');
+      const meta = pane.querySelector('.translation-meta')!;
+      expect(meta.querySelector('a')).toBeNull();
+      expect(meta.querySelector<HTMLButtonElement>('button')?.disabled).toBe(
+        true,
+      );
+      expect(meta.querySelector('time')).toBeNull();
+      expect(meta.textContent).not.toContain('original_not_deletable');
+      expect(
+        pane.querySelector<HTMLTextAreaElement>('#postTitle-en')!.value,
+      ).toBe('Title en');
+    });
+
+    it('ngôn ngữ đã tắt: tab mã viết hoa, sửa được, không có Xem trên blog', async () => {
+      const { openTab, text, respond } = await setup();
+      await respond(postWithTranslations());
+      const pane = await openTab('FR');
+      expect(text(pane.querySelector('.post-form__head p'))).toBe(
+        'admin.post_form.translation · FR',
+      );
+      expect(pane.querySelector('.translation-meta .btn')).toBeNull();
+      expect(
+        pane.querySelector<HTMLTextAreaElement>('#postTitle-fr')!.disabled,
+      ).toBe(false);
+    });
+
+    it('chưa có bản dịch: empty-state; Thêm bản dịch điền sẵn nội dung đang có ở tab gốc, trạng thái Nháp', async () => {
+      const { page, openTab, text, dotOf, tabLinks, stable, respond } =
+        await setup();
+      await respond(postWithTranslations());
+      const state = page.state();
+      if (state.status !== 'ready') throw new Error('chưa tải xong');
+      // Sửa tiêu đề bản gốc (chưa lưu): bản dịch mới lấy theo nội dung đang sửa
+      state.form.controls.translations.controls['vi'].controls.title.setValue(
+        'Tiêu đề đang sửa',
+      );
+
+      let pane = await openTab('日本語');
+      expect(text(pane.querySelector('.empty-state__title'))).toBe(
+        'admin.post_form.no_translation_title 日本語',
+      );
+      expect(pane.querySelector('app-post-translation-form')).toBeNull();
+      pane.querySelector<HTMLButtonElement>('.empty-state .btn')!.click();
+      await stable();
+
+      pane = await openTab('日本語');
+      expect(pane.querySelector('.empty-state')).toBeNull();
+      expect(text(pane.querySelector('.alert-inline[role="status"]'))).toBe(
+        'admin.post_form.prefilled_hint',
+      );
+      expect(text(pane.querySelector('.post-form__head p'))).toBe(
+        'admin.post_form.new_translation · 日本語',
+      );
+      expect(
+        state.form.controls.translations.controls['ja'].getRawValue(),
+      ).toEqual({
+        title: 'Tiêu đề đang sửa',
+        excerpt: '',
+        content: '<p>Nội dung</p>',
+        status: 'draft',
+      });
+      expect(dotOf('日本語')).toContain('translation-tabs__dot--draft');
+      // Vẫn ở tab vừa thêm
+      expect(
+        text(tabLinks().find((tab) => tab.classList.contains('active'))),
+      ).toBe('日本語');
+    });
+
+    it('tải lại bài: bỏ bản dịch mới chưa lưu, mở lại tab gốc', async () => {
+      const { fixture, page, openTab, tabLinks, text, respond, stable } =
+        await setup();
+      await respond(postWithTranslations());
+      const pane = await openTab('日本語');
+      pane.querySelector<HTMLButtonElement>('.empty-state .btn')!.click();
+      await stable();
+
+      fixture.componentRef.setInput('id', '43');
+      await stable();
+      backend
+        .expectOne('/api/v1/admin/posts/43')
+        .flush(apiOk({ ...postWithTranslations(), id: 43 }));
+      await stable();
+      expect(text(tabLinks()[2])).toBe(
+        '日本語 admin.post_form.no_translation_short',
+      );
+      expect(tabLinks()[0].classList).toContain('active');
+      const state = page.state();
+      expect(
+        state.status === 'ready' &&
+          state.form.controls.translations.contains('ja'),
+      ).toBe(false);
+    });
   });
 });

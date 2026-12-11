@@ -130,6 +130,7 @@
       "edit_title": "Sửa bài viết",
       "excerpt": "Tóm tắt",
       "excerpt_placeholder": "Tóm tắt ngắn hiện trên thẻ bài viết (không bắt buộc, tối đa 500 ký tự)",
+      "language_disabled_short": "· Ngôn ngữ đã tắt",
       "new_translation": "Bản dịch mới",
       "no_translation_short": "· Chưa có",
       "no_translation_text": "Thêm bản dịch để bài viết hiện khi người đọc chọn ngôn ngữ này. Form sẽ điền sẵn nội dung bản gốc để bạn dịch lại.",
