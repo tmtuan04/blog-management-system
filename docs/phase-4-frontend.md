@@ -1,13 +1,13 @@
 # Phase 4 - Xây dựng frontend (Angular)
 
-| Mục       | Nội dung                                                                                                                                                                                                                                                                                                                   |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Phiên bản | 1.0 (theo requirements 2.2)                                                                                                                                                                                                                                                                                                |
-| Ngày tạo  | 26/11/2026                                                                                                                                                                                                                                                                                                                 |
-| Thời gian | ~2,5 tuần (13 ngày làm việc, 30/11 - 16/12/2026)                                                                                                                                                                                                                                                                           |
-| Phân công | A ~45%, B ~40%, C ~15% (mục 8)                                                                                                                                                                                                                                                                                             |
-| Đầu vào   | [requirements.md](requirements.md) (mục 1.5 - Phase 4, mục 3 - 7), [phase-2-html.md](phase-2-html.md) (mục 5 - danh sách màn, mục 7 - quy ước), thư mục `html/` (markup, SCSS, file dịch `html/i18n/`), [phase-3-backend.md](phase-3-backend.md) (mục 3 - format response, mục 4 - danh sách API), Swagger tại `/api-docs` |
-| Đầu ra    | Thư mục `frontend/`: ứng dụng Angular chạy với backend ở local, mọi use case Must chạy được từ giao diện                                                                                                                                                                                                                   |
+| Mục | Nội dung |
+| --- | --- |
+| Phiên bản | 1.0 (theo requirements 2.2) |
+| Ngày tạo | 26/11/2026 |
+| Thời gian | ~2,5 tuần (13 ngày làm việc, 30/11 - 16/12/2026) |
+| Phân công | A ~45%, B ~40%, C ~15% (mục 8) |
+| Đầu vào | [requirements.md](requirements.md) (mục 1.5 - Phase 4, mục 3 - 7), [phase-2-html.md](phase-2-html.md) (mục 5 - danh sách màn, mục 7 - quy ước), thư mục `html/` (markup, SCSS, file dịch `html/i18n/`), [phase-3-backend.md](phase-3-backend.md) (mục 3 - format response, mục 4 - danh sách API), Swagger tại `/api-docs` |
+| Đầu ra | Thư mục `frontend/`: ứng dụng Angular chạy với backend ở local, mọi use case Must chạy được từ giao diện |
 
 ---
 
@@ -32,15 +32,15 @@ Ngày 26/11, phase 3 còn B6 (trang tĩnh UC11, UC18), C3 (kiểm tra tổng) v�
 
 ### 1.3. Những gì nhận lại từ phase 2 và phase 3
 
-| Từ                                                                                             | Nhận                                                                     | Dùng ở phase 4                                                    |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `html/scss/`                                                                                   | Design tokens, theme sáng/tối, layout, component                         | Chép vào `frontend/src/styles/` ở A1 (mục 3.7)                    |
-| `html/public/`, `html/admin/`                                                                  | Markup từng màn, khối bọc `<!-- component: ... -->`, các trạng thái demo | Cắt thành component theo mục 5                                    |
-| `html/i18n/vi.json`, `en.json`                                                                 | ~360 key chữ tĩnh                                                        | Chép vào `frontend/public/i18n/` ở A1 (mục 3.4)                   |
-| `html/js/theme.js`                                                                             | Đổi sáng/tối không nháy màu                                              | Chuyển thành `ThemeService` + script chặn trong `index.html` (C1) |
-| `html/js/multi-select.js`, `translation-tabs.js`, `post-preview.js`, `post-language-select.js` | Hành vi của form bài viết                                                | Viết lại bằng Angular trong A5, chỉ giữ markup và class           |
-| `invalid-feedback` trong HTML                                                                  | Câu báo lỗi validate                                                     | Key `validation.*`, cùng câu với message của DTO backend          |
-| Backend                                                                                        | Format response, `code` lỗi, bảng route                                  | Mục 3.1, 3.3 và cột "API" ở mục 4                                 |
+| Từ | Nhận | Dùng ở phase 4 |
+| --- | --- | --- |
+| `html/scss/` | Design tokens, theme sáng/tối, layout, component | Chép vào `frontend/src/styles/` ở A1 (mục 3.7) |
+| `html/public/`, `html/admin/` | Markup từng màn, khối bọc `<!-- component: ... -->`, các trạng thái demo | Cắt thành component theo mục 5 |
+| `html/i18n/vi.json`, `en.json` | ~360 key chữ tĩnh | Chép vào `frontend/public/i18n/` ở A1 (mục 3.4) |
+| `html/js/theme.js` | Đổi sáng/tối không nháy màu | Chuyển thành `ThemeService` + script chặn trong `index.html` (C1) |
+| `html/js/multi-select.js`, `translation-tabs.js`, `post-preview.js`, `post-language-select.js` | Hành vi của form bài viết | Viết lại bằng Angular trong A5, chỉ giữ markup và class |
+| `invalid-feedback` trong HTML | Câu báo lỗi validate | Key `validation.*`, cùng câu với message của DTO backend |
+| Backend | Format response, `code` lỗi, bảng route | Mục 3.1, 3.3 và cột "API" ở mục 4 |
 
 `html/js/demo-state.js`, thanh demo và mọi thuộc tính `data-demo*` **không** chuyển sang Angular: trạng thái demo thành trạng thái thật của component (mục 5).
 
@@ -50,21 +50,21 @@ Ngày 26/11, phase 3 còn B6 (trang tĩnh UC11, UC18), C3 (kiểm tra tổng) v�
 
 ### 2.1. Công cụ
 
-| Thành phần                                                     | Lựa chọn                                                                                                                                                                         |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Framework                                                      | Angular CLI bản ổn định mới nhất lúc tạo project, khóa major trong `package.json`. TypeScript strict, `strictTemplates`                                                          |
-| Kiểu component                                                 | Standalone component, chia theo tính năng: mỗi khu vực một thư mục trong `features/`, nạp lười bằng `loadChildren` (Q1, mục 10)                                                  |
-| Trạng thái                                                     | Signals trong service (`signal`, `computed`). Không dùng NgRx                                                                                                                    |
-| Gọi API                                                        | `HttpClient` + functional interceptor                                                                                                                                            |
-| Form                                                           | Reactive Forms (`FormBuilder`, `Validators`)                                                                                                                                     |
-| CSS                                                            | Bootstrap 5.3.8 (khóa đúng bản như `html/`), SCSS, Bootstrap Icons                                                                                                               |
-| Component Bootstrap (dropdown, modal, offcanvas, tooltip, tab) | `@ng-bootstrap/ng-bootstrap`, bản khớp major của Angular (Q3). Không nạp `bootstrap.bundle.js`                                                                                   |
-| Đa ngôn ngữ                                                    | `@ngx-translate/core` + `@ngx-translate/http-loader`, đổi ngôn ngữ lúc chạy, không build lại (Q2)                                                                                |
-| Rich text editor                                               | Tiptap (`@tiptap/core`, `@tiptap/starter-kit`, `@tiptap/extension-underline`, `@tiptap/extension-link`, `@tiptap/extension-image`) bọc trong một component tự viết (mục 3.8, Q4) |
-| Font                                                           | Google Fonts `Inter`, `Source Serif 4`, nạp trong `index.html` như phase 2                                                                                                       |
-| Chạy dev                                                       | `ng serve` cổng 4200, `proxy.conf.json` chuyển `/api` và `/uploads` về `http://localhost:3000`                                                                                   |
-| Test                                                           | Test runner mặc định của Angular CLI (`ng test`). Test trình duyệt và chụp ảnh cho PR: Playwright, dùng Chrome / Edge cài sẵn (`frontend/e2e/README.md`)                         |
-| Code style                                                     | `angular-eslint` + Prettier, cùng cấu hình Prettier với backend                                                                                                                  |
+| Thành phần | Lựa chọn |
+| --- | --- |
+| Framework | Angular CLI bản ổn định mới nhất lúc tạo project, khóa major trong `package.json`. TypeScript strict, `strictTemplates` |
+| Kiểu component | Standalone component, chia theo tính năng: mỗi khu vực một thư mục trong `features/`, nạp lười bằng `loadChildren` (Q1, mục 10) |
+| Trạng thái | Signals trong service (`signal`, `computed`). Không dùng NgRx |
+| Gọi API | `HttpClient` + functional interceptor |
+| Form | Reactive Forms (`FormBuilder`, `Validators`) |
+| CSS | Bootstrap 5.3.8 (khóa đúng bản như `html/`), SCSS, Bootstrap Icons |
+| Component Bootstrap (dropdown, modal, offcanvas, tooltip, tab) | `@ng-bootstrap/ng-bootstrap`, bản khớp major của Angular (Q3). Không nạp `bootstrap.bundle.js` |
+| Đa ngôn ngữ | `@ngx-translate/core` + `@ngx-translate/http-loader`, đổi ngôn ngữ lúc chạy, không build lại (Q2) |
+| Rich text editor | Tiptap (`@tiptap/core`, `@tiptap/starter-kit`, `@tiptap/extension-underline`, `@tiptap/extension-link`, `@tiptap/extension-image`) bọc trong một component tự viết (mục 3.8, Q4) |
+| Font | Google Fonts `Inter`, `Source Serif 4`, nạp trong `index.html` như phase 2 |
+| Chạy dev | `ng serve` cổng 4200, `proxy.conf.json` chuyển `/api` và `/uploads` về `http://localhost:3000` |
+| Test | Test runner mặc định của Angular CLI (`ng test`). Test trình duyệt và chụp ảnh cho PR: Playwright, dùng Chrome / Edge cài sẵn (`frontend/e2e/README.md`) |
+| Code style | `angular-eslint` + Prettier, cùng cấu hình Prettier với backend |
 
 Dev dùng proxy để trình duyệt chỉ thấy một origin (`localhost:4200`), giống phase 5 khi Nginx phục vụ cả bản build lẫn `/api`. Nhờ vậy đường dẫn ảnh `uploads/...` và link OAuth `/api/v1/auth/google` chạy giống nhau ở dev và trên máy ảo. `FRONTEND_URL` của backend giữ `http://localhost:4200` (link đặt lại mật khẩu, chuyển hướng OAuth).
 
@@ -141,28 +141,10 @@ Các phần trong mục này là phần nền. Sửa phần nền (`core/`, `sha
 - Kiểu chung trong `core/api/`:
 
   ```ts
-  interface ApiResponse<T> {
-    success: true;
-    message: string;
-    data: T;
-    meta?: PageMeta;
-  }
-  interface PageMeta {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  }
-  interface Paginated<T> {
-    items: T[];
-    meta: PageMeta;
-  }
-  interface ApiError {
-    status: number;
-    code: string;
-    message: string;
-    errors: { field: string; message: string }[];
-  }
+  interface ApiResponse<T> { success: true; message: string; data: T; meta?: PageMeta }
+  interface PageMeta { page: number; limit: number; total: number; totalPages: number }
+  interface Paginated<T> { items: T[]; meta: PageMeta }
+  interface ApiError { status: number; code: string; message: string; errors: { field: string; message: string }[] }
   ```
 
 - Service khu vực dùng `unwrap()` (lấy `data`) hoặc `unwrapPage()` (lấy `{ items: data, meta }`). Component không đọc `success`, `message` của response.
@@ -174,24 +156,24 @@ Các phần trong mục này là phần nền. Sửa phần nền (`core/`, `sha
 
 Theo Q1 của phase 3: refresh token gửi qua body, frontend lưu `localStorage`.
 
-| Phần             | Cách làm                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Lưu token        | `TokenStorage` ghi `accessToken`, `refreshToken` vào `localStorage` (key `auth.accessToken`, `auth.refreshToken`)                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Trạng thái phiên | `AuthService.user` là signal `AuthUser \| null` (`id`, `fullName`, `email`, `avatar`, `role`). `isLoggedIn`, `role`, `canWrite` (Blog Owner, Super Admin), `isSuperAdmin` là `computed`                                                                                                                                                                                                                                                                                                                                                                                  |
-| Khởi động app    | `provideAppInitializer`: có `refreshToken` thì gọi `GET /auth/me` trước khi router chạy, để guard và header biết role ngay. Lỗi thì xóa token, coi như khách                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Gửi token        | `authInterceptor` thêm `Authorization: Bearer <accessToken>` cho mọi request tới `/api` (route public có `optionalAuth` như `/posts/:slug` cần token để biết quyền xóa bình luận)                                                                                                                                                                                                                                                                                                                                                                                        |
-| Hết hạn          | `refreshInterceptor`: gặp 401 có `code: TOKEN_EXPIRED` thì gọi `POST /auth/refresh` **một lần** cho mọi request đang chờ (dùng chung một Observable), lưu cặp token mới, gửi lại request cũ. Refresh lỗi thì xóa token, chuyển `/login?returnUrl=<url hiện tại>&sessionError=TOKEN_EXPIRED` (UC02). Ngoài ra `authInterceptor` đọc `exp` của access token, đã hết hạn thì refresh **trước** khi gửi: route `optionalAuth` nhận token hết hạn không trả 401 mà coi như khách (mất quyền xóa bình luận). Refresh trước khi gửi mà lỗi thì xóa phiên, gửi request như khách |
-| Nhiều tab        | Refresh token xoay vòng nên hai tab cùng refresh thì một tab bị 401. Trước khi refresh đọc lại `localStorage` (tab khác có thể vừa đổi token); nghe sự kiện `storage` để đồng bộ đăng nhập, đăng xuất giữa các tab                                                                                                                                                                                                                                                                                                                                                       |
-| Bị khóa          | 403 `ACCOUNT_LOCKED` ở bất kỳ request nào: xóa phiên, chuyển `/login?sessionError=ACCOUNT_LOCKED`, hiện `error.account_locked`. 401 khác (không phải `TOKEN_EXPIRED`) cũng hết phiên với `sessionError=UNAUTHORIZED`                                                                                                                                                                                                                                                                                                                                                     |
-| Đăng xuất (UC04) | `POST /auth/logout` với `refreshToken`. Thành công hay lỗi đều xóa token và chuyển `/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Phần | Cách làm |
+| --- | --- |
+| Lưu token | `TokenStorage` ghi `accessToken`, `refreshToken` vào `localStorage` (key `auth.accessToken`, `auth.refreshToken`) |
+| Trạng thái phiên | `AuthService.user` là signal `AuthUser \| null` (`id`, `fullName`, `email`, `avatar`, `role`). `isLoggedIn`, `role`, `canWrite` (Blog Owner, Super Admin), `isSuperAdmin` là `computed` |
+| Khởi động app | `provideAppInitializer`: có `refreshToken` thì gọi `GET /auth/me` trước khi router chạy, để guard và header biết role ngay. Lỗi thì xóa token, coi như khách |
+| Gửi token | `authInterceptor` thêm `Authorization: Bearer <accessToken>` cho mọi request tới `/api` (route public có `optionalAuth` như `/posts/:slug` cần token để biết quyền xóa bình luận) |
+| Hết hạn | `refreshInterceptor`: gặp 401 có `code: TOKEN_EXPIRED` thì gọi `POST /auth/refresh` **một lần** cho mọi request đang chờ (dùng chung một Observable), lưu cặp token mới, gửi lại request cũ. Refresh lỗi thì xóa token, chuyển `/login?returnUrl=<url hiện tại>&sessionError=TOKEN_EXPIRED` (UC02). Ngoài ra `authInterceptor` đọc `exp` của access token, đã hết hạn thì refresh **trước** khi gửi: route `optionalAuth` nhận token hết hạn không trả 401 mà coi như khách (mất quyền xóa bình luận). Refresh trước khi gửi mà lỗi thì xóa phiên, gửi request như khách |
+| Nhiều tab | Refresh token xoay vòng nên hai tab cùng refresh thì một tab bị 401. Trước khi refresh đọc lại `localStorage` (tab khác có thể vừa đổi token); nghe sự kiện `storage` để đồng bộ đăng nhập, đăng xuất giữa các tab |
+| Bị khóa | 403 `ACCOUNT_LOCKED` ở bất kỳ request nào: xóa phiên, chuyển `/login?sessionError=ACCOUNT_LOCKED`, hiện `error.account_locked`. 401 khác (không phải `TOKEN_EXPIRED`) cũng hết phiên với `sessionError=UNAUTHORIZED` |
+| Đăng xuất (UC04) | `POST /auth/logout` với `refreshToken`. Thành công hay lỗi đều xóa token và chuyển `/` |
 
 Guard (functional, khai báo trong route):
 
-| Guard                                  | Dùng cho                                                                                           | Không đạt              |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------- |
-| `authGuard`                            | `/profile`, `/admin/**`                                                                            | `/login?returnUrl=...` |
-| `guestGuard`                           | `/login`, `/register`, `/forgot-password`, `/reset-password`                                       | `/`                    |
-| `roleGuard` + `data: { roles: [...] }` | `/admin/posts/**`: `blog_owner`; `/admin/users`, `categories`, `languages`, `pages`: `super_admin` | Màn 403 (mục 3.6)      |
+| Guard | Dùng cho | Không đạt |
+| --- | --- | --- |
+| `authGuard` | `/profile`, `/admin/**` | `/login?returnUrl=...` |
+| `guestGuard` | `/login`, `/register`, `/forgot-password`, `/reset-password` | `/` |
+| `roleGuard` + `data: { roles: [...] }` | `/admin/posts/**`: `blog_owner`; `/admin/users`, `categories`, `languages`, `pages`: `super_admin` | Màn 403 (mục 3.6) |
 
 `roleGuard` kế thừa role giống backend: `super_admin` qua mọi `roles`, `blog_owner` qua `user`. Guard chỉ để giao diện hợp lý; quyền thật do backend kiểm tra (403 từ API vẫn phải xử lý).
 
@@ -199,16 +181,16 @@ Guard (functional, khai báo trong route):
 
 `errorInterceptor` chuyển mọi `HttpErrorResponse` thành `ApiError` (lỗi mạng hoặc không có body: `status: 0`, `code: 'NETWORK_ERROR'`). Mỗi loại lỗi có một chỗ xử lý:
 
-| Lỗi                                                                                                           | Xử lý ở                                             | Hiện gì                                                                                                                                                          |
-| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 400 `VALIDATION_ERROR` có `errors[]`                                                                          | Component có form, gọi `setServerErrors(form, err)` | Lỗi dưới đúng ô nhập. `field` dạng `translation.title`, `names.vi`, `translations.en.title` map sang đường dẫn control; field thuộc tab khác thì đánh dấu tab đó |
-| 401 `TOKEN_EXPIRED`                                                                                           | `refreshInterceptor` (mục 3.2)                      | Không hiện gì nếu refresh thành công                                                                                                                             |
-| 401 khác, 403 `ACCOUNT_LOCKED`                                                                                | Interceptor                                         | Chuyển `/login` kèm thông báo                                                                                                                                    |
-| 403 `FORBIDDEN` khi mở màn (ví dụ sửa bài của người khác, UC13)                                               | Component màn hình                                  | Màn 403 tại chỗ, giữ nguyên URL                                                                                                                                  |
-| 404 khi mở màn có slug, key, id                                                                               | Component màn hình                                  | Màn 404 tại chỗ, giữ nguyên URL (UC06, UC11)                                                                                                                     |
-| 409, 400 có mã nghiệp vụ (`CATEGORY_IN_USE`, `LANGUAGE_IN_USE`, `LAST_SUPER_ADMIN`, `RESET_TOKEN_INVALID`...) | Component                                           | Toast hoặc `.alert-inline` theo màn HTML phase 2                                                                                                                 |
-| 429                                                                                                           | Component có form                                   | `.alert-inline` với `auth.error.too_many_attempts` hoặc `error.too_many_requests`                                                                                |
-| 0, 500                                                                                                        | Interceptor                                         | Toast `error.network_error` / `error.internal_error`                                                                                                             |
+| Lỗi | Xử lý ở | Hiện gì |
+| --- | --- | --- |
+| 400 `VALIDATION_ERROR` có `errors[]` | Component có form, gọi `setServerErrors(form, err)` | Lỗi dưới đúng ô nhập. `field` dạng `translation.title`, `names.vi`, `translations.en.title` map sang đường dẫn control; field thuộc tab khác thì đánh dấu tab đó |
+| 401 `TOKEN_EXPIRED` | `refreshInterceptor` (mục 3.2) | Không hiện gì nếu refresh thành công |
+| 401 khác, 403 `ACCOUNT_LOCKED` | Interceptor | Chuyển `/login` kèm thông báo |
+| 403 `FORBIDDEN` khi mở màn (ví dụ sửa bài của người khác, UC13) | Component màn hình | Màn 403 tại chỗ, giữ nguyên URL |
+| 404 khi mở màn có slug, key, id | Component màn hình | Màn 404 tại chỗ, giữ nguyên URL (UC06, UC11) |
+| 409, 400 có mã nghiệp vụ (`CATEGORY_IN_USE`, `LANGUAGE_IN_USE`, `LAST_SUPER_ADMIN`, `RESET_TOKEN_INVALID`...) | Component | Toast hoặc `.alert-inline` theo màn HTML phase 2 |
+| 429 | Component có form | `.alert-inline` với `auth.error.too_many_attempts` hoặc `error.too_many_requests` |
+| 0, 500 | Interceptor | Toast `error.network_error` / `error.internal_error` |
 
 **Câu thông báo theo ngôn ngữ đang chọn** (Q2 của phase 3): backend trả `message` tiếng Việt và `code`. Frontend không hiện `message` của backend mà tra key:
 
@@ -229,13 +211,13 @@ Guard (functional, khai báo trong route):
 
 `LanguageService` (A1) giữ `current` (signal mã ngôn ngữ nội dung), `uiLang` (file dịch chữ tĩnh đang dùng: bằng `current`, trừ khi ngôn ngữ đó chưa có file dịch thì là file dự phòng), `languages` (danh sách từ `GET /languages`) và `defaultLanguage`:
 
-| Lúc                        | Làm gì                                                                                                                                                                                                    |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Khởi động                  | Đọc `localStorage` key `lang`. Chưa có thì lấy `navigator.languages` nếu có trong danh sách đang hoạt động, không thì lấy ngôn ngữ `isDefault` (UC09). Mã đã lưu nhưng ngôn ngữ đã bị tắt thì về mặc định |
-| Mọi request                | `languageInterceptor` gửi `Accept-Language: <current>`                                                                                                                                                    |
-| Đổi ngôn ngữ (`use(code)`) | Ghi `localStorage`, `translate.use(code)`, đặt `<html lang>`, cập nhật `current`                                                                                                                          |
-| Sau khi đổi                | Màn hình nào hiện nội dung theo ngôn ngữ thì tự tải lại (xem dưới). Header, footer tải lại danh mục và danh sách trang tĩnh                                                                               |
-| Admin sửa ngôn ngữ (UC16)  | Gọi `languageService.reload()` để bộ chọn trên header cập nhật ngay                                                                                                                                       |
+| Lúc | Làm gì |
+| --- | --- |
+| Khởi động | Đọc `localStorage` key `lang`. Chưa có thì lấy `navigator.languages` nếu có trong danh sách đang hoạt động, không thì lấy ngôn ngữ `isDefault` (UC09). Mã đã lưu nhưng ngôn ngữ đã bị tắt thì về mặc định |
+| Mọi request | `languageInterceptor` gửi `Accept-Language: <current>` |
+| Đổi ngôn ngữ (`use(code)`) | Ghi `localStorage`, `translate.use(code)`, đặt `<html lang>`, cập nhật `current` |
+| Sau khi đổi | Màn hình nào hiện nội dung theo ngôn ngữ thì tự tải lại (xem dưới). Header, footer tải lại danh mục và danh sách trang tĩnh |
+| Admin sửa ngôn ngữ (UC16) | Gọi `languageService.reload()` để bộ chọn trên header cập nhật ngay |
 
 Màn có dữ liệu theo ngôn ngữ đọc API bằng `toObservable(language.current)` kết hợp với tham số route rồi `switchMap`, nên đổi ngôn ngữ là tự gọi lại. Hai màn có slug phụ thuộc ngôn ngữ xử lý riêng (UC09):
 
@@ -250,12 +232,12 @@ Màn có dữ liệu theo ngôn ngữ đọc API bằng `toObservable(language.c
 
 ### 3.6. Layout và route
 
-| Layout          | Dùng cho                                                  | Từ phase 2                                                                                               | Màn hình con dựng                                                                                                                                                                                |
-| --------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `public-layout` | Trang đọc, tìm kiếm, trang tĩnh, hồ sơ, 404, 403          | `_templates/public.html`: header (2 biến thể khách / đã đăng nhập thành `@if`), offcanvas mobile, footer | `.site-body` > `main.site-body__main` (+ `aside.site-body__aside`), hoặc `main.not-found`                                                                                                        |
-| `auth-layout`   | Đăng nhập, đăng ký, quên/đặt lại mật khẩu, OAuth callback | `_templates/auth.html`                                                                                   | `.auth-card` (layout có sẵn `main.auth-layout__main`)                                                                                                                                            |
-| `admin-layout`  | Mọi màn `/admin` trừ màn soạn bài                         | `_templates/admin.html`: sidebar hiện mục theo role                                                      | `main.admin-content` (`.admin-page-header` + nội dung), để màn 403/404 tại chỗ thay được cả vùng này                                                                                             |
-| `editor-layout` | `/admin/posts/new`, `/admin/posts/:id/edit`               | Thanh trên của `admin/post-create.html`, `layouts/_editor.scss`                                          | Không gắn trên route: màn soạn bài bọc nội dung trong `<app-editor-layout>`, gắn thuộc tính `editorStatus` lên trạng thái bài, `editorActions` lên nút "Xem trước", "Lưu" để chèn vào thanh trên |
+| Layout | Dùng cho | Từ phase 2 | Màn hình con dựng |
+| --- | --- | --- | --- |
+| `public-layout` | Trang đọc, tìm kiếm, trang tĩnh, hồ sơ, 404, 403 | `_templates/public.html`: header (2 biến thể khách / đã đăng nhập thành `@if`), offcanvas mobile, footer | `.site-body` > `main.site-body__main` (+ `aside.site-body__aside`), hoặc `main.not-found` |
+| `auth-layout` | Đăng nhập, đăng ký, quên/đặt lại mật khẩu, OAuth callback | `_templates/auth.html` | `.auth-card` (layout có sẵn `main.auth-layout__main`) |
+| `admin-layout` | Mọi màn `/admin` trừ màn soạn bài | `_templates/admin.html`: sidebar hiện mục theo role | `main.admin-content` (`.admin-page-header` + nội dung), để màn 403/404 tại chỗ thay được cả vùng này |
+| `editor-layout` | `/admin/posts/new`, `/admin/posts/:id/edit` | Thanh trên của `admin/post-create.html`, `layouts/_editor.scss` | Không gắn trên route: màn soạn bài bọc nội dung trong `<app-editor-layout>`, gắn thuộc tính `editorStatus` lên trạng thái bài, `editorActions` lên nút "Xem trước", "Lưu" để chèn vào thanh trên |
 
 Header hiện theo trạng thái phiên (requirements, phase 2 mục 4.1): nút "Viết bài" khi `canWrite`; mục "Trang quản trị" khi `isSuperAdmin`; menu "Giới thiệu" và link footer lấy từ `GET /pages`, trang bị ẩn thì không hiện link (UC11).
 
@@ -277,21 +259,21 @@ Router bật `withComponentInputBinding()` (tham số route vào thẳng `input(
 
 **Component trong `shared/` (A1 làm, trừ toast)**
 
-| Component                | Từ phase 2                                         | Ghi chú                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `post-card`              | `.post-card` (`--compact`, `--grid`, `--skeleton`) | Input `post: PostCard`, `variant` (`default`, `grid`, `compact`). Dùng ở trang chủ, danh mục, tìm kiếm, bài liên quan, sidebar. Đang tải: `<app-post-card-skeleton [count]="10" />`                                                                                                                                                                     |
-| `pagination`             | `.pagination-bar`                                  | Input `meta: PageMeta`, output `pageChange`. Ẩn khi `totalPages <= 1`. Mỗi ô là link đổi `?page=` (giữ bộ lọc khác, trang 1 bỏ `page`); nhiều trang thì hiện `1 … 4 5 6 … 10`                                                                                                                                                                           |
-| `confirm-dialog`         | Hộp xác nhận xóa của `admin/posts.html`            | `confirm.open({ title, message, subject, confirmText, danger, action })` trả `Promise<boolean>`. `subject`: tên thứ bị xóa, hiện đậm. Có `action` (Observable hoặc hàm trả Observable) thì giữ modal mở, nút có spinner đến khi xong (trạng thái "đang xóa" của phase 2); lỗi 4xx hiện `error.<code>` trong hộp (ví dụ `CATEGORY_IN_USE`), modal giữ mở |
-| `empty-state`            | `.empty-state`                                     | Input icon, key tiêu đề, key mô tả, slot nút                                                                                                                                                                                                                                                                                                            |
-| `field-error`            | `invalid-feedback`                                 | Nhận control, hiện câu `validation.*` theo lỗi đầu tiên, hoặc lỗi server. `messages` cho lỗi riêng của ô (`{ length: 'validation.full_name' }`)                                                                                                                                                                                                         |
-| `appInvalid` (directive) | `.is-invalid` trên ô nhập                          | Gắn lên ô có `formControlName`: `.is-invalid`, `aria-invalid` cùng lúc với `field-error`, cả khi lỗi đến từ server                                                                                                                                                                                                                                      |
-| `submit-button`          | Nút có `spinner-border-sm` + "Đang lưu..."         | Gắn lên chính thẻ nút để giữ class, `type`, `form`: `<button type="submit" class="btn btn-primary" appSubmitButton [loading]="loading()" loadingText="auth.logging_in">`. Đang gửi thì khóa nút                                                                                                                                                         |
-| `avatar`                 | `.avatar`, `--initials`                            | Chưa có ảnh thì hiện chữ cái đầu của tên                                                                                                                                                                                                                                                                                                                |
-| `language-switcher`      | Bộ chọn `[VI ▾]`                                   | Khung do A1 đặt trên header; C4 làm hành vi                                                                                                                                                                                                                                                                                                             |
-| `theme-toggle`           | `.theme-toggle`                                    | C1 làm                                                                                                                                                                                                                                                                                                                                                  |
-| `toast` + `ToastService` | `.toast-container`, `.toast__icon`                 | C1 làm. `toast.success(key, params?)`, `toast.error(key)`                                                                                                                                                                                                                                                                                               |
-| `rich-text-editor`       | `.editor`                                          | A4 làm (mục 3.8)                                                                                                                                                                                                                                                                                                                                        |
-| `thumb-upload`           | `.thumb-upload`                                    | A5 làm, B1 dùng lại cho avatar nếu hợp                                                                                                                                                                                                                                                                                                                  |
+| Component | Từ phase 2 | Ghi chú |
+| --- | --- | --- |
+| `post-card` | `.post-card` (`--compact`, `--grid`, `--skeleton`) | Input `post: PostCard`, `variant` (`default`, `grid`, `compact`). Dùng ở trang chủ, danh mục, tìm kiếm, bài liên quan, sidebar. Đang tải: `<app-post-card-skeleton [count]="10" />` |
+| `pagination` | `.pagination-bar` | Input `meta: PageMeta`, output `pageChange`. Ẩn khi `totalPages <= 1`. Mỗi ô là link đổi `?page=` (giữ bộ lọc khác, trang 1 bỏ `page`); nhiều trang thì hiện `1 … 4 5 6 … 10` |
+| `confirm-dialog` | Hộp xác nhận xóa của `admin/posts.html` | `confirm.open({ title, message, subject, confirmText, danger, action })` trả `Promise<boolean>`. `subject`: tên thứ bị xóa, hiện đậm. Có `action` (Observable hoặc hàm trả Observable) thì giữ modal mở, nút có spinner đến khi xong (trạng thái "đang xóa" của phase 2); lỗi 4xx hiện `error.<code>` trong hộp (ví dụ `CATEGORY_IN_USE`), modal giữ mở |
+| `empty-state` | `.empty-state` | Input icon, key tiêu đề, key mô tả, slot nút |
+| `field-error` | `invalid-feedback` | Nhận control, hiện câu `validation.*` theo lỗi đầu tiên, hoặc lỗi server. `messages` cho lỗi riêng của ô (`{ length: 'validation.full_name' }`) |
+| `appInvalid` (directive) | `.is-invalid` trên ô nhập | Gắn lên ô có `formControlName`: `.is-invalid`, `aria-invalid` cùng lúc với `field-error`, cả khi lỗi đến từ server |
+| `submit-button` | Nút có `spinner-border-sm` + "Đang lưu..." | Gắn lên chính thẻ nút để giữ class, `type`, `form`: `<button type="submit" class="btn btn-primary" appSubmitButton [loading]="loading()" loadingText="auth.logging_in">`. Đang gửi thì khóa nút |
+| `avatar` | `.avatar`, `--initials` | Chưa có ảnh thì hiện chữ cái đầu của tên |
+| `language-switcher` | Bộ chọn `[VI ▾]` | Khung do A1 đặt trên header; C4 làm hành vi |
+| `theme-toggle` | `.theme-toggle` | C1 làm |
+| `toast` + `ToastService` | `.toast-container`, `.toast__icon` | C1 làm. `toast.success(key, params?)`, `toast.error(key)` |
+| `rich-text-editor` | `.editor` | A4 làm (mục 3.8) |
+| `thumb-upload` | `.thumb-upload` | A5 làm, B1 dùng lại cho avatar nếu hợp |
 
 Pipe `uploadUrl`: đổi đường dẫn API trả (`uploads/images/<uuid>.webp`) thành URL hiển thị (`/uploads/images/<uuid>.webp`). `null` thì component tự hiện ảnh thay thế hoặc ẩn khối ảnh.
 
@@ -327,48 +309,48 @@ Cột "Người" theo requirements mục 1.4 và mục 8.3. Cột "API" là rout
 
 ### 4.1. Trang đọc blog
 
-| Route                       | UC   | Người | Từ HTML                              | API                                                                   | Ghi chú                                                                                                                                                                                                                                                                                         |
-| --------------------------- | ---- | ----- | ------------------------------------ | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                         | UC05 | C     | `public/index.html`                  | `GET /posts?page=`, `/posts/popular`, `/categories`                   | Chip danh mục, thẻ bài, phân trang, sidebar "Đọc nhiều nhất". Loading dùng `post-card--skeleton`, rỗng "Chưa có bài viết ở ngôn ngữ này"                                                                                                                                                        |
-| `/categories/:slug`         | UC07 | C     | `public/category.html`               | `GET /categories/:slug`, `/categories/:slug/posts`                    | Chip đang chọn được tô. Đổi ngôn ngữ thì đổi slug (mục 3.4). Không có → 404                                                                                                                                                                                                                     |
-| `/posts/:slug`              | UC06 | A     | `public/post-detail.html`            | `GET /posts/:slug`, `/posts/:slug/related`                            | Dòng "Bài viết này có ở các ngôn ngữ": bấm thì `language.use(code)` rồi chuyển slug tương ứng. Khối bình luận là component của B (UC08). Không có → 404                                                                                                                                         |
-| (khối trong `/posts/:slug`) | UC08 | B     | khu bình luận của `post-detail.html` | `GET`, `POST /post-translations/:id/comments`, `DELETE /comments/:id` | Input `translationId`. Khách thấy "Đăng nhập để bình luận" (link `/login?returnUrl=`). Trả lời 1 cấp: bình luận trả lời không có nút "Trả lời". Nút xóa theo `canDelete`, xác nhận bằng `confirm-dialog`. Gửi xong thêm vào danh sách, không tải lại cả trang. Nội dung hiện bằng văn bản thuần |
-| `/search?q=`                | UC19 | A     | `public/search.html`                 | `GET /search?q=&page=`                                                | Ô tìm trên header chuyển tới đây. Từ khóa trim, < 2 hoặc > 100 ký tự thì báo lỗi ngay, không gọi API                                                                                                                                                                                            |
-| `/pages/:key`               | UC11 | B     | `public/page.html`                   | `GET /pages/:key`                                                     | Trang ẩn hoặc key sai → 404. Link header, footer lấy từ `GET /pages` (A1 đặt chỗ, B6 nối)                                                                                                                                                                                                       |
-| `**`                        |      | A     | `public/404.html`                    |                                                                       |                                                                                                                                                                                                                                                                                                 |
+| Route | UC | Người | Từ HTML | API | Ghi chú |
+| --- | --- | --- | --- | --- | --- |
+| `/` | UC05 | C | `public/index.html` | `GET /posts?page=`, `/posts/popular`, `/categories` | Chip danh mục, thẻ bài, phân trang, sidebar "Đọc nhiều nhất". Loading dùng `post-card--skeleton`, rỗng "Chưa có bài viết ở ngôn ngữ này" |
+| `/categories/:slug` | UC07 | C | `public/category.html` | `GET /categories/:slug`, `/categories/:slug/posts` | Chip đang chọn được tô. Đổi ngôn ngữ thì đổi slug (mục 3.4). Không có → 404 |
+| `/posts/:slug` | UC06 | A | `public/post-detail.html` | `GET /posts/:slug`, `/posts/:slug/related` | Dòng "Bài viết này có ở các ngôn ngữ": bấm thì `language.use(code)` rồi chuyển slug tương ứng. Khối bình luận là component của B (UC08). Không có → 404 |
+| (khối trong `/posts/:slug`) | UC08 | B | khu bình luận của `post-detail.html` | `GET`, `POST /post-translations/:id/comments`, `DELETE /comments/:id` | Input `translationId`. Khách thấy "Đăng nhập để bình luận" (link `/login?returnUrl=`). Trả lời 1 cấp: bình luận trả lời không có nút "Trả lời". Nút xóa theo `canDelete`, xác nhận bằng `confirm-dialog`. Gửi xong thêm vào danh sách, không tải lại cả trang. Nội dung hiện bằng văn bản thuần |
+| `/search?q=` | UC19 | A | `public/search.html` | `GET /search?q=&page=` | Ô tìm trên header chuyển tới đây. Từ khóa trim, < 2 hoặc > 100 ký tự thì báo lỗi ngay, không gọi API |
+| `/pages/:key` | UC11 | B | `public/page.html` | `GET /pages/:key` | Trang ẩn hoặc key sai → 404. Link header, footer lấy từ `GET /pages` (A1 đặt chỗ, B6 nối) |
+| `**` | | A | `public/404.html` | | |
 
 ### 4.2. Tài khoản
 
-| Route                    | UC         | Người | Từ HTML                                  | API                                                                        | Ghi chú                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------------------------ | ---------- | ----- | ---------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/login`                 | UC02, UC20 | A     | `public/login.html`                      | `POST /auth/login`                                                         | **Màn mẫu form** (A1). Sai → `auth.error.invalid_credentials` (một câu chung), khóa → `auth.error.account_locked`, 429 → `auth.error.too_many_attempts`. Thành công: lưu token, về `returnUrl` hoặc `/`. Có `?registered=1` thì hiện thông báo đăng ký thành công. Có `?oauthError=<code>` thì hiện lỗi OAuth. Có `?sessionError=<code>` (hết phiên, bị khóa khi đang dùng, mục 3.2) thì hiện `error.<code>` |
-| (header)                 | UC04       | A     | menu avatar                              | `POST /auth/logout`                                                        | Làm cùng A1                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `/register`              | UC01       | A     | `public/register.html`                   | `POST /auth/register`                                                      | 409 → lỗi dưới ô email. Thành công → `/login?registered=1`                                                                                                                                                                                                                                                                                                                                                   |
-| `/forgot-password`       | UC03       | A     | `public/forgot-password.html`            | `POST /auth/forgot-password`                                               | Luôn hiện cùng một câu "Nếu email tồn tại..."                                                                                                                                                                                                                                                                                                                                                                |
-| `/reset-password?token=` | UC03       | A     | `public/reset-password.html`             | `POST /auth/reset-password`                                                | `RESET_TOKEN_INVALID` → trạng thái token hết hạn, nút gửi lại yêu cầu. Thiếu `token` trên URL cũng hiện trạng thái đó                                                                                                                                                                                                                                                                                        |
-| (nút OAuth)              | UC20       | A     | `login.html`, `register.html`            | `GET /auth/google`, `/auth/github`                                         | Thẻ `<a href="/api/v1/auth/google">`, chuyển trang thật, không gọi bằng `HttpClient`                                                                                                                                                                                                                                                                                                                         |
-| `/oauth/callback`        | UC20       | A     | (không có, dùng `auth-layout` + spinner) | `POST /auth/oauth/exchange`                                                | Có `?code=` thì đổi lấy token rồi về `/`. Có `?error=` hoặc đổi mã lỗi thì `/login?oauthError=<code>`                                                                                                                                                                                                                                                                                                        |
-| `/profile`               | UC12       | B     | `public/profile.html`                    | `GET`, `PATCH /profile`, `POST /profile/avatar`, `PATCH /profile/password` | `hasPassword = false` thì ẩn ô mật khẩu cũ. Chọn ảnh là upload ngay, kiểm tra đuôi và 2MB trước. Đổi tên hoặc avatar thì cập nhật `AuthService.user` để header đổi theo. Đổi mật khẩu thành công thì mọi refresh token bị thu hồi: báo thành công rồi đăng xuất, chuyển `/login`                                                                                                                             |
+| Route | UC | Người | Từ HTML | API | Ghi chú |
+| --- | --- | --- | --- | --- | --- |
+| `/login` | UC02, UC20 | A | `public/login.html` | `POST /auth/login` | **Màn mẫu form** (A1). Sai → `auth.error.invalid_credentials` (một câu chung), khóa → `auth.error.account_locked`, 429 → `auth.error.too_many_attempts`. Thành công: lưu token, về `returnUrl` hoặc `/`. Có `?registered=1` thì hiện thông báo đăng ký thành công. Có `?oauthError=<code>` thì hiện lỗi OAuth. Có `?sessionError=<code>` (hết phiên, bị khóa khi đang dùng, mục 3.2) thì hiện `error.<code>` |
+| (header) | UC04 | A | menu avatar | `POST /auth/logout` | Làm cùng A1 |
+| `/register` | UC01 | A | `public/register.html` | `POST /auth/register` | 409 → lỗi dưới ô email. Thành công → `/login?registered=1` |
+| `/forgot-password` | UC03 | A | `public/forgot-password.html` | `POST /auth/forgot-password` | Luôn hiện cùng một câu "Nếu email tồn tại..." |
+| `/reset-password?token=` | UC03 | A | `public/reset-password.html` | `POST /auth/reset-password` | `RESET_TOKEN_INVALID` → trạng thái token hết hạn, nút gửi lại yêu cầu. Thiếu `token` trên URL cũng hiện trạng thái đó |
+| (nút OAuth) | UC20 | A | `login.html`, `register.html` | `GET /auth/google`, `/auth/github` | Thẻ `<a href="/api/v1/auth/google">`, chuyển trang thật, không gọi bằng `HttpClient` |
+| `/oauth/callback` | UC20 | A | (không có, dùng `auth-layout` + spinner) | `POST /auth/oauth/exchange` | Có `?code=` thì đổi lấy token rồi về `/`. Có `?error=` hoặc đổi mã lỗi thì `/login?oauthError=<code>` |
+| `/profile` | UC12 | B | `public/profile.html` | `GET`, `PATCH /profile`, `POST /profile/avatar`, `PATCH /profile/password` | `hasPassword = false` thì ẩn ô mật khẩu cũ. Chọn ảnh là upload ngay, kiểm tra đuôi và 2MB trước. Đổi tên hoặc avatar thì cập nhật `AuthService.user` để header đổi theo. Đổi mật khẩu thành công thì mọi refresh token bị thu hồi: báo thành công rồi đăng xuất, chuyển `/login` |
 
 ### 4.3. Quản lý bài viết (A, quyền `blog_owner`)
 
-| Route                   | Từ HTML                  | API                                                                                            | Ghi chú                                                                                                                                                                                                                                                                                                                                                |
-| ----------------------- | ------------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/admin/posts`          | `admin/posts.html`       | `GET /admin/posts`, `GET /admin/posts/counts`, `DELETE /admin/posts/:id`                       | **Màn mẫu danh sách admin** (A2). Tab trạng thái có số đếm từ `/admin/posts/counts` (gửi bộ lọc trừ `status`, `page`; tải lại khi đổi bộ lọc và sau khi xóa), lọc ngôn ngữ, danh mục, ô tìm (debounce 300ms), tất cả ghi lên query string. Xóa qua `confirm-dialog` có `action`, xong toast và tải lại trang hiện tại (trang trống thì lùi một trang)  |
-| `/admin/posts/new`      | `admin/post-create.html` | `POST /uploads/images`, `POST /admin/posts`, `POST /admin/posts/:id/translations`              | Luồng "Lưu" theo phase-3-backend.md mục 4.5: tạo bài + bản gốc trước; lỗi thì đánh dấu tab bản gốc. Thành công thì lưu từng bản dịch, rồi chuyển màn sửa bài; bản dịch lỗi thì báo "Đã lưu bài, N bản dịch chưa lưu được" và giữ nội dung đã nhập. Ô "Bản dịch" chỉ có ngôn ngữ đang hoạt động khác ngôn ngữ gốc. Xem trước desktop/mobile như phase 2 |
-| `/admin/posts/:id/edit` | `admin/post-edit.html`   | `GET`, `PATCH /admin/posts/:id`, `POST`, `PATCH`, `DELETE /admin/posts/:id/translations/:code` | Phần dùng chung lưu riêng với từng tab. Tab chưa có bản dịch: "Thêm bản dịch" điền sẵn nội dung bản gốc. Không có nút xóa ở tab bản gốc. Sửa tiêu đề thì slug đổi: cập nhật slug chỉ đọc từ response. 403 → màn 403, 404 → màn 404. Rời màn khi còn thay đổi chưa lưu thì hỏi lại (`canDeactivate`)                                                    |
+| Route | Từ HTML | API | Ghi chú |
+| --- | --- | --- | --- |
+| `/admin/posts` | `admin/posts.html` | `GET /admin/posts`, `GET /admin/posts/counts`, `DELETE /admin/posts/:id` | **Màn mẫu danh sách admin** (A2). Tab trạng thái có số đếm từ `/admin/posts/counts` (gửi bộ lọc trừ `status`, `page`; tải lại khi đổi bộ lọc và sau khi xóa), lọc ngôn ngữ, danh mục, ô tìm (debounce 300ms), tất cả ghi lên query string. Xóa qua `confirm-dialog` có `action`, xong toast và tải lại trang hiện tại (trang trống thì lùi một trang) |
+| `/admin/posts/new` | `admin/post-create.html` | `POST /uploads/images`, `POST /admin/posts`, `POST /admin/posts/:id/translations` | Luồng "Lưu" theo phase-3-backend.md mục 4.5: tạo bài + bản gốc trước; lỗi thì đánh dấu tab bản gốc. Thành công thì lưu từng bản dịch, rồi chuyển màn sửa bài; bản dịch lỗi thì báo "Đã lưu bài, N bản dịch chưa lưu được" và giữ nội dung đã nhập. Ô "Bản dịch" chỉ có ngôn ngữ đang hoạt động khác ngôn ngữ gốc. Xem trước desktop/mobile như phase 2 |
+| `/admin/posts/:id/edit` | `admin/post-edit.html` | `GET`, `PATCH /admin/posts/:id`, `POST`, `PATCH`, `DELETE /admin/posts/:id/translations/:code` | Phần dùng chung lưu riêng với từng tab. Tab chưa có bản dịch: "Thêm bản dịch" điền sẵn nội dung bản gốc. Không có nút xóa ở tab bản gốc. Sửa tiêu đề thì slug đổi: cập nhật slug chỉ đọc từ response. 403 → màn 403, 404 → màn 404. Rời màn khi còn thay đổi chưa lưu thì hỏi lại (`canDeactivate`) |
 
 Màn soạn bài dùng `editor-layout`. `thumbnail: null` khi bỏ ảnh. Nút "Xem trên blog" chỉ bật khi bản dịch đang `published`.
 
 ### 4.4. Quản trị hệ thống (B, quyền `super_admin`)
 
-| Route                    | UC   | Từ HTML                 | API                                                                                                                               | Ghi chú                                                                                                                                                                                                         |
-| ------------------------ | ---- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/admin/languages`       | UC16 | `admin/languages.html`  | `GET`, `POST /admin/languages`, `PATCH /admin/languages/:id`, `PATCH /admin/languages/:id/default`, `DELETE /admin/languages/:id` | Ngôn ngữ mặc định: switch và nút xóa disabled + tooltip. `LANGUAGE_IN_USE` → báo chỉ được tắt. Xong mỗi thao tác gọi `languageService.reload()`                                                                 |
-| `/admin/categories`      | UC15 | `admin/categories.html` | `GET`, `POST`, `PATCH`, `DELETE /admin/categories`                                                                                | Mỗi ngôn ngữ đang hoạt động một cột và một ô tên trong modal, ngôn ngữ mặc định đứng đầu và bắt buộc. Lỗi `names.<code>` hiện dưới ô của ngôn ngữ đó. `CATEGORY_IN_USE` → báo lỗi trong hộp xác nhận            |
-| `/admin/users`           | UC14 | `admin/users.html`      | `GET`, `POST /admin/users`, `PATCH /admin/users/:id/role`, `PATCH /admin/users/:id/status`                                        | `isSelf` thì khóa nút đổi role, khóa tài khoản. `LAST_SUPER_ADMIN` → toast. Khóa tài khoản qua `confirm-dialog`                                                                                                 |
-| `/admin/pages`           | UC18 | `admin/pages.html`      | `GET /admin/pages`                                                                                                                | Không phân trang, không tìm kiếm                                                                                                                                                                                |
-| `/admin/pages/:key/edit` | UC18 | `admin/page-edit.html`  | `GET`, `PUT /admin/pages/:key`, `POST /uploads/images`                                                                            | Mỗi ngôn ngữ đang hoạt động một tab, mỗi tab tiêu đề + `rich-text-editor`. Lưu mọi tab một lần. Lỗi `translations.<code>.<field>` đánh dấu chấm đỏ trên tab. "Xem trên trang public" mở `/pages/:key` ở tab mới |
+| Route | UC | Từ HTML | API | Ghi chú |
+| --- | --- | --- | --- | --- |
+| `/admin/languages` | UC16 | `admin/languages.html` | `GET`, `POST /admin/languages`, `PATCH /admin/languages/:id`, `PATCH /admin/languages/:id/default`, `DELETE /admin/languages/:id` | Ngôn ngữ mặc định: switch và nút xóa disabled + tooltip. `LANGUAGE_IN_USE` → báo chỉ được tắt. Xong mỗi thao tác gọi `languageService.reload()` |
+| `/admin/categories` | UC15 | `admin/categories.html` | `GET`, `POST`, `PATCH`, `DELETE /admin/categories` | Mỗi ngôn ngữ đang hoạt động một cột và một ô tên trong modal, ngôn ngữ mặc định đứng đầu và bắt buộc. Lỗi `names.<code>` hiện dưới ô của ngôn ngữ đó. `CATEGORY_IN_USE` → báo lỗi trong hộp xác nhận |
+| `/admin/users` | UC14 | `admin/users.html` | `GET`, `POST /admin/users`, `PATCH /admin/users/:id/role`, `PATCH /admin/users/:id/status` | `isSelf` thì khóa nút đổi role, khóa tài khoản. `LAST_SUPER_ADMIN` → toast. Khóa tài khoản qua `confirm-dialog` |
+| `/admin/pages` | UC18 | `admin/pages.html` | `GET /admin/pages` | Không phân trang, không tìm kiếm |
+| `/admin/pages/:key/edit` | UC18 | `admin/page-edit.html` | `GET`, `PUT /admin/pages/:key`, `POST /uploads/images` | Mỗi ngôn ngữ đang hoạt động một tab, mỗi tab tiêu đề + `rich-text-editor`. Lưu mọi tab một lần. Lỗi `translations.<code>.<field>` đánh dấu chấm đỏ trên tab. "Xem trên trang public" mở `/pages/:key` ở tab mới |
 
 ---
 
@@ -376,22 +358,22 @@ Màn soạn bài dùng `editor-layout`. `thumbnail: null` khi bỏ ảnh. Nút "
 
 Mỗi màn làm theo cùng một cách (hướng dẫn từng bước ở [phase-4-huong-dan.md](phase-4-huong-dan.md) mục 5):
 
-| Trong HTML phase 2                                               | Trong Angular                                                                              |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `<!-- component: ten -->` ... `<!-- /component: ten -->`         | Một component. Khối dùng ở nhiều màn đã có trong `shared/` thì dùng lại, không chép markup |
-| `data-i18n="menu.home"`                                          | `{{ 'menu.home' \| translate }}`                                                           |
-| `data-i18n-placeholder="..."`, `data-i18n-aria-label="..."`      | `[placeholder]="'...' \| translate"`, `[attr.aria-label]="'...' \| translate"`             |
-| Dữ liệu giả (tiêu đề, tên, số)                                   | Binding từ API                                                                             |
-| Danh sách lặp lại                                                | `@for (item of items(); track item.id)` + `@empty` cho trạng thái rỗng                     |
-| `data-demo="loading"`, `"empty"`, `"error"`                      | `@if` theo signal `loading()`, `items().length === 0`, lỗi của form                        |
-| `data-demo-auth="..."`                                           | `@if (auth.isLoggedIn())`, `auth.canWrite()`, `auth.isSuperAdmin()`                        |
-| `data-demo-modal`, modal Bootstrap                               | `NgbModal` hoặc `confirm-dialog`                                                           |
-| `data-bs-toggle="dropdown"`, `"offcanvas"`, `"tab"`, `"tooltip"` | `ngbDropdown`, `NgbOffcanvas`, `ngbNav`, `ngbTooltip` (giữ class Bootstrap như phase 2)    |
-| `is-invalid` + `invalid-feedback` viết sẵn                       | `appInvalid` + `field-error`                                                               |
-| `href="../public/login.html"`                                    | `routerLink="/login"`; link ra ngoài app (OAuth) giữ `href`                                |
-| `src="../assets/img/..."`                                        | Ảnh từ API qua pipe `uploadUrl`; ảnh tĩnh của giao diện chép vào `frontend/public/`        |
-| `.is-active` + `aria-current="page"` trên menu                   | `routerLinkActive="is-active"` + `ariaCurrentWhenActive="page"`                            |
-| Thanh demo, `demo-state.js`, `data-demo*`                        | Bỏ                                                                                         |
+| Trong HTML phase 2 | Trong Angular |
+| --- | --- |
+| `<!-- component: ten -->` ... `<!-- /component: ten -->` | Một component. Khối dùng ở nhiều màn đã có trong `shared/` thì dùng lại, không chép markup |
+| `data-i18n="menu.home"` | `{{ 'menu.home' \| translate }}` |
+| `data-i18n-placeholder="..."`, `data-i18n-aria-label="..."` | `[placeholder]="'...' \| translate"`, `[attr.aria-label]="'...' \| translate"` |
+| Dữ liệu giả (tiêu đề, tên, số) | Binding từ API |
+| Danh sách lặp lại | `@for (item of items(); track item.id)` + `@empty` cho trạng thái rỗng |
+| `data-demo="loading"`, `"empty"`, `"error"` | `@if` theo signal `loading()`, `items().length === 0`, lỗi của form |
+| `data-demo-auth="..."` | `@if (auth.isLoggedIn())`, `auth.canWrite()`, `auth.isSuperAdmin()` |
+| `data-demo-modal`, modal Bootstrap | `NgbModal` hoặc `confirm-dialog` |
+| `data-bs-toggle="dropdown"`, `"offcanvas"`, `"tab"`, `"tooltip"` | `ngbDropdown`, `NgbOffcanvas`, `ngbNav`, `ngbTooltip` (giữ class Bootstrap như phase 2) |
+| `is-invalid` + `invalid-feedback` viết sẵn | `appInvalid` + `field-error` |
+| `href="../public/login.html"` | `routerLink="/login"`; link ra ngoài app (OAuth) giữ `href` |
+| `src="../assets/img/..."` | Ảnh từ API qua pipe `uploadUrl`; ảnh tĩnh của giao diện chép vào `frontend/public/` |
+| `.is-active` + `aria-current="page"` trên menu | `routerLinkActive="is-active"` + `ariaCurrentWhenActive="page"` |
+| Thanh demo, `demo-state.js`, `data-demo*` | Bỏ |
 
 Giữ nguyên thứ tự thẻ, class, thuộc tính truy cập (`alt`, `<label>`, `aria-label`) của phase 2. Thấy markup phase 2 sai thì sửa ở cả `html/` lẫn `frontend/` trong cùng PR, hoặc báo người làm màn đó.
 
@@ -476,25 +458,25 @@ Cách đọc bảng giống phase 3:
 
 ### 8.1. Tỉ lệ phân công
 
-| Người | Khối lượng | Phần việc                                                                                                                                                                                                                         |
-| ----- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A     | ~45%       | Khung Angular, đăng nhập/đăng xuất (màn mẫu form), màn mẫu danh sách admin, chi tiết bài (UC06), rich text editor, form bài viết (UC13), đăng ký, quên mật khẩu, OAuth (UC01, UC03, UC20), tìm kiếm (UC19), hoàn thiện cuối phase |
-| B     | ~40%       | Hồ sơ cá nhân (UC12), ngôn ngữ (UC16), danh mục (UC15), người dùng (UC14), bình luận (UC08), trang tĩnh (UC11, UC18)                                                                                                              |
-| C     | ~15%       | Toast, đổi sáng/tối (UC10), trang chủ (UC05), bài theo danh mục (UC07), bộ chọn ngôn ngữ (UC09), kiểm tra tổng                                                                                                                    |
+| Người | Khối lượng | Phần việc |
+| --- | --- | --- |
+| A | ~45% | Khung Angular, đăng nhập/đăng xuất (màn mẫu form), màn mẫu danh sách admin, chi tiết bài (UC06), rich text editor, form bài viết (UC13), đăng ký, quên mật khẩu, OAuth (UC01, UC03, UC20), tìm kiếm (UC19), hoàn thiện cuối phase |
+| B | ~40% | Hồ sơ cá nhân (UC12), ngôn ngữ (UC16), danh mục (UC15), người dùng (UC14), bình luận (UC08), trang tĩnh (UC11, UC18) |
+| C | ~15% | Toast, đổi sáng/tối (UC10), trang chủ (UC05), bài theo danh mục (UC07), bộ chọn ngôn ngữ (UC09), kiểm tra tổng |
 
 Theo requirements 1.4. Hồ sơ cá nhân UC12 trả về B (phase 3 chuyển phần backend sang A vì A còn thời gian; ở phase 4 A đã có editor và form bài viết là phần lớn nhất).
 
 ### 8.2. Thứ tự chung theo đợt
 
-| Đợt | Việc               | Bắt đầu được khi                                          | Mở đường cho                                         |
-| --- | ------------------ | --------------------------------------------------------- | ---------------------------------------------------- |
-| 1   | A1                 | Ngay từ đầu                                               | Mọi việc còn lại                                     |
-| 2   | A2, A3, C1, C2, B1 | A1 đã merge                                               | A2 → B2, B3, B4. A3 → B5, C4. C1 → mọi màn cần toast |
-| 3   | A4, B2, B3, C3     | A4 chờ A1. B2, B3 chờ A2. C3 chờ C2                       | A4 → A5, B6                                          |
-| 4   | A5, A6, B4, B5, C4 | A5 chờ A4. A6 chờ A1. B4 chờ A2. B5 chờ A3. C4 chờ A3, C3 |                                                      |
-| 5   | B6, A7             | B6 chờ A4 và B0 (B6 backend của phase 3). A7 chờ A1       |                                                      |
-| 6   | C5 (kiểm tra tổng) | Mọi việc Must đã merge                                    | A8, các PR sửa lỗi                                   |
-| 7   | A8                 | C5 đã merge                                               | Kết thúc phase: merge `dev` → `master`               |
+| Đợt | Việc | Bắt đầu được khi | Mở đường cho |
+| --- | --- | --- | --- |
+| 1 | A1 | Ngay từ đầu | Mọi việc còn lại |
+| 2 | A2, A3, C1, C2, B1 | A1 đã merge | A2 → B2, B3, B4. A3 → B5, C4. C1 → mọi màn cần toast |
+| 3 | A4, B2, B3, C3 | A4 chờ A1. B2, B3 chờ A2. C3 chờ C2 | A4 → A5, B6 |
+| 4 | A5, A6, B4, B5, C4 | A5 chờ A4. A6 chờ A1. B4 chờ A2. B5 chờ A3. C4 chờ A3, C3 | |
+| 5 | B6, A7 | B6 chờ A4 và B0 (B6 backend của phase 3). A7 chờ A1 | |
+| 6 | C5 (kiểm tra tổng) | Mọi việc Must đã merge | A8, các PR sửa lỗi |
+| 7 | A8 | C5 đã merge | Kết thúc phase: merge `dev` → `master` |
 
 Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** (chặn 3 việc của B) và **A4** (chặn A5, B6). Ưu tiên review và merge ba việc này sớm.
 
@@ -502,54 +484,54 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 
 #### A
 
-| #                                              | Việc                                                                                                                                                                                                                                                                                                                                                                       | Chờ | Ghi chú                                                                                                                                                                                                                                                                |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A1 (**đã xong**: PR #75, #76, #77 merge 01/12) | Khung Angular: project `frontend/`, ESLint, Prettier, proxy, SCSS chép từ phase 2, file dịch, mọi phần ở mục 3.1-3.4, 3.6, 3.7, 3.9 (interceptor, `AuthService`, guard, `LanguageService`, layout, component dùng chung trừ toast, theme, editor), màn 404, 403, script `i18n:check`, `frontend/README.md`. **Màn mẫu form**: đăng nhập `/login` (UC02) + đăng xuất (UC04) |     | **Merge sớm** (mục tiêu 02/12). Màn đăng nhập có đủ: validate, lỗi server, 429, loading, `returnUrl`. Có unit test của mục 6.1                                                                                                                                         |
-| A2 (**đã xong**: PR #80 merge 04/12)           | **Màn mẫu danh sách admin**: `/admin/posts` (UC13 danh sách, lọc, xóa)                                                                                                                                                                                                                                                                                                     | A1  | **Merge sớm** vì B2, B3, B4 copy theo. Có đủ: bảng, lọc trên query string, phân trang, skeleton, rỗng, `confirm-dialog` có `action`, toast                                                                                                                             |
-| A3 (**đã xong**: PR #85 merge 07/12)           | Chi tiết bài `/posts/:slug` (UC06): nội dung, bài liên quan, dòng ngôn ngữ, đổi slug khi đổi ngôn ngữ; chỗ đặt khối bình luận                                                                                                                                                                                                                                              | A1  | Mở đường cho B5, C4                                                                                                                                                                                                                                                    |
-| A4 (**đã xong**: PR #87 merge 08/12)           | Component `rich-text-editor` (mục 3.8) + upload ảnh                                                                                                                                                                                                                                                                                                                        | A1  | **Merge sớm** vì A5, B6 cần. Đặt một màn thử tạm trong PR để review, xóa trước khi merge. **Còn sót**: màn thử `/admin/editor-demo` (`features/admin/editor-demo/`, route trong `app.routes.ts`, dòng `editor-demo` trong `e2e/screens.e2e.ts`) đã lên `dev`, chưa xóa |
-| A5                                             | `/admin/posts/new`, `/admin/posts/:id/edit` (UC13): `thumb-upload`, ô chọn nhiều bản dịch, tab ngôn ngữ, xem trước, luồng lưu nhiều bước                                                                                                                                                                                                                                   | A4  | Phần lớn nhất của phase. Có thể tách 2 PR: tạo bài, rồi sửa bài và bản dịch                                                                                                                                                                                            |
-| A6                                             | `/register` (UC01), `/forgot-password`, `/reset-password` (UC03), nút OAuth + `/oauth/callback` (UC20)                                                                                                                                                                                                                                                                     | A1  | Nút OAuth trên `/login` đã có (A1); `/register` chép theo. `/login?oauthError=<code>` hiện `error.<code>` (câu chung cho Google và GitHub), nên `auth.error.oauth_no_email` (chỉ nhắc Github) không còn dùng ở Angular, chỉ cần sửa ở `html/` nếu giữ                  |
-| A7                                             | Tìm kiếm `/search` (UC19, Should)                                                                                                                                                                                                                                                                                                                                          | A1  | Dùng lại `post-card`, `pagination`                                                                                                                                                                                                                                     |
-| A8                                             | Duyệt lỗi C báo ở C5 thuộc phần nền, kiểm tra `ng build` production, merge `dev` → `master`                                                                                                                                                                                                                                                                                | C5  |                                                                                                                                                                                                                                                                        |
+| # | Việc | Chờ | Ghi chú |
+| --- | --- | --- | --- |
+| A1 (**đã xong**: PR #75, #76, #77 merge 01/12) | Khung Angular: project `frontend/`, ESLint, Prettier, proxy, SCSS chép từ phase 2, file dịch, mọi phần ở mục 3.1-3.4, 3.6, 3.7, 3.9 (interceptor, `AuthService`, guard, `LanguageService`, layout, component dùng chung trừ toast, theme, editor), màn 404, 403, script `i18n:check`, `frontend/README.md`. **Màn mẫu form**: đăng nhập `/login` (UC02) + đăng xuất (UC04) | | **Merge sớm** (mục tiêu 02/12). Màn đăng nhập có đủ: validate, lỗi server, 429, loading, `returnUrl`. Có unit test của mục 6.1 |
+| A2 (**đã xong**: PR #80 merge 04/12) | **Màn mẫu danh sách admin**: `/admin/posts` (UC13 danh sách, lọc, xóa) | A1 | **Merge sớm** vì B2, B3, B4 copy theo. Có đủ: bảng, lọc trên query string, phân trang, skeleton, rỗng, `confirm-dialog` có `action`, toast |
+| A3 (**đã xong**: PR #85 merge 07/12) | Chi tiết bài `/posts/:slug` (UC06): nội dung, bài liên quan, dòng ngôn ngữ, đổi slug khi đổi ngôn ngữ; chỗ đặt khối bình luận | A1 | Mở đường cho B5, C4 |
+| A4 (**đã xong**: PR #87 merge 08/12) | Component `rich-text-editor` (mục 3.8) + upload ảnh | A1 | **Merge sớm** vì A5, B6 cần. Đặt một màn thử tạm trong PR để review, xóa trước khi merge. **Còn sót**: màn thử `/admin/editor-demo` (`features/admin/editor-demo/`, route trong `app.routes.ts`, dòng `editor-demo` trong `e2e/screens.e2e.ts`) đã lên `dev`, chưa xóa |
+| A5 | `/admin/posts/new`, `/admin/posts/:id/edit` (UC13): `thumb-upload`, ô chọn nhiều bản dịch, tab ngôn ngữ, xem trước, luồng lưu nhiều bước | A4 | Phần lớn nhất của phase. Có thể tách 2 PR: tạo bài, rồi sửa bài và bản dịch |
+| A6 | `/register` (UC01), `/forgot-password`, `/reset-password` (UC03), nút OAuth + `/oauth/callback` (UC20) | A1 | Nút OAuth trên `/login` đã có (A1); `/register` chép theo. `/login?oauthError=<code>` hiện `error.<code>` (câu chung cho Google và GitHub), nên `auth.error.oauth_no_email` (chỉ nhắc Github) không còn dùng ở Angular, chỉ cần sửa ở `html/` nếu giữ |
+| A7 | Tìm kiếm `/search` (UC19, Should) | A1 | Dùng lại `post-card`, `pagination` |
+| A8 | Duyệt lỗi C báo ở C5 thuộc phần nền, kiểm tra `ng build` production, merge `dev` → `master` | C5 | |
 
 #### B
 
-| #                                    | Việc                                                                                                      | Chờ    | Ghi chú                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| B0 (**đã xong**: PR #72 merge 28/11) | B6 backend của phase 3 (trang tĩnh UC11, UC18)                                                            |        | Việc còn lại của phase 3, làm trước                                                                                                                                                                                                                                                                                 |
-| B1 (**đã xong**: PR #79 merge 04/12) | Hồ sơ cá nhân `/profile` (UC12)                                                                           | A1     | Copy cách làm của màn đăng nhập (A1). Đổi avatar, tên thì header đổi theo                                                                                                                                                                                                                                           |
-| B2 (**đã xong**: PR #86 merge 08/12) | Ngôn ngữ `/admin/languages` (UC16)                                                                        | A2     | Copy màn mẫu `/admin/posts`. Modal thêm/sửa dùng `NgbModal`                                                                                                                                                                                                                                                         |
-| B3                                   | Danh mục `/admin/categories` (UC15)                                                                       | A2     | Cột và ô tên theo danh sách ngôn ngữ đang hoạt động                                                                                                                                                                                                                                                                 |
-| B4                                   | Người dùng `/admin/users` (UC14)                                                                          | A2     |                                                                                                                                                                                                                                                                                                                     |
-| B5                                   | Khối bình luận (UC08) trong `/posts/:slug`                                                                | A3     | Component `app-comment-section` trong `features/posts/comments/` (A3 đã tạo khung: section, tiêu đề `#comments` có số bình luận), nhận `translationId`, `commentCount` (gồm cả trả lời, từ `GET /posts/:slug`), `canDeleteComments`. Tải theo `translationId()`: đổi ngôn ngữ có thể chỉ đổi input mà giữ component |
-| B6                                   | `/pages/:key` (UC11), link header/footer từ `GET /pages`, `/admin/pages`, `/admin/pages/:key/edit` (UC18) | A4, B0 | Dùng lại `rich-text-editor`, tab ngôn ngữ giống màn sửa bài                                                                                                                                                                                                                                                         |
+| # | Việc | Chờ | Ghi chú |
+| --- | --- | --- | --- |
+| B0 (**đã xong**: PR #72 merge 28/11) | B6 backend của phase 3 (trang tĩnh UC11, UC18) | | Việc còn lại của phase 3, làm trước |
+| B1 (**đã xong**: PR #79 merge 04/12) | Hồ sơ cá nhân `/profile` (UC12) | A1 | Copy cách làm của màn đăng nhập (A1). Đổi avatar, tên thì header đổi theo |
+| B2 (**đã xong**: PR #86 merge 08/12) | Ngôn ngữ `/admin/languages` (UC16) | A2 | Copy màn mẫu `/admin/posts`. Modal thêm/sửa dùng `NgbModal` |
+| B3 | Danh mục `/admin/categories` (UC15) | A2 | Cột và ô tên theo danh sách ngôn ngữ đang hoạt động |
+| B4 | Người dùng `/admin/users` (UC14) | A2 | |
+| B5 | Khối bình luận (UC08) trong `/posts/:slug` | A3 | Component `app-comment-section` trong `features/posts/comments/` (A3 đã tạo khung: section, tiêu đề `#comments` có số bình luận), nhận `translationId`, `commentCount` (gồm cả trả lời, từ `GET /posts/:slug`), `canDeleteComments`. Tải theo `translationId()`: đổi ngôn ngữ có thể chỉ đổi input mà giữ component |
+| B6 | `/pages/:key` (UC11), link header/footer từ `GET /pages`, `/admin/pages`, `/admin/pages/:key/edit` (UC18) | A4, B0 | Dùng lại `rich-text-editor`, tab ngôn ngữ giống màn sửa bài |
 
 #### C
 
-| #                                    | Việc                                                                                                                                                                                                                           | Chờ           | Ghi chú                                                                                                     |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | ----------------------------------------------------------------------------------------------------------- |
-| C0 (**đã xong**: PR #81 merge 04/12) | C3 của phase 3 (kiểm tra tổng backend)                                                                                                                                                                                         |               | Việc còn lại của phase 3, làm trong lúc chờ A1                                                              |
-| C1 (**đã xong**: PR #84 merge 07/12) | `ToastService` + component toast; `ThemeService` + nút đổi theme + script chặn trong `index.html` (UC10)                                                                                                                       | A1            | **Merge sớm** vì mọi màn có thông báo đều cần toast. Theo `html/js/theme.js` và `components/_toast.scss`    |
-| C2 (**đã xong**)                     | Trang chủ `/` (UC05): chip danh mục, danh sách thẻ bài, phân trang, sidebar                                                                                                                                                    | A1            | Dùng `post-card`, `pagination`, `empty-state` của A1. Gặp chỗ chưa rõ thì hỏi A trước khi làm               |
-| C3                                   | Bài theo danh mục `/categories/:slug` (UC07)                                                                                                                                                                                   | C2            | Dùng lại phần danh sách của C2                                                                              |
-| C4                                   | Bộ chọn ngôn ngữ trên header và offcanvas (UC09): danh sách từ `LanguageService`, đổi ngôn ngữ, đổi slug ở trang danh mục                                                                                                      | A3, C3        | `LanguageService` đã có ở A1, C chỉ làm giao diện và gọi `use(code)`. Đổi slug ở chi tiết bài do A3 làm sẵn |
-| C5                                   | Kiểm tra tổng theo mục 9: kịch bản mọi UC Must bằng 4 vai trò, 360px / 768px / 1280px, sáng/tối, `vi`/`en`, Chrome / Edge / Firefox; ghi lỗi thành danh sách, lỗi trong một màn chuyển người làm màn đó, lỗi phần nền chuyển A | Mọi việc Must | Làm sau cùng. Ghi danh sách lỗi vào mô tả PR                                                                |
+| # | Việc | Chờ | Ghi chú |
+| --- | --- | --- | --- |
+| C0 (**đã xong**: PR #81 merge 04/12) | C3 của phase 3 (kiểm tra tổng backend) | | Việc còn lại của phase 3, làm trong lúc chờ A1 |
+| C1 (**đã xong**: PR #84 merge 07/12) | `ToastService` + component toast; `ThemeService` + nút đổi theme + script chặn trong `index.html` (UC10) | A1 | **Merge sớm** vì mọi màn có thông báo đều cần toast. Theo `html/js/theme.js` và `components/_toast.scss` |
+| C2 (**đã xong**) | Trang chủ `/` (UC05): chip danh mục, danh sách thẻ bài, phân trang, sidebar | A1 | Dùng `post-card`, `pagination`, `empty-state` của A1. Gặp chỗ chưa rõ thì hỏi A trước khi làm |
+| C3 | Bài theo danh mục `/categories/:slug` (UC07) | C2 | Dùng lại phần danh sách của C2 |
+| C4 | Bộ chọn ngôn ngữ trên header và offcanvas (UC09): danh sách từ `LanguageService`, đổi ngôn ngữ, đổi slug ở trang danh mục | A3, C3 | `LanguageService` đã có ở A1, C chỉ làm giao diện và gọi `use(code)`. Đổi slug ở chi tiết bài do A3 làm sẵn |
+| C5 | Kiểm tra tổng theo mục 9: kịch bản mọi UC Must bằng 4 vai trò, 360px / 768px / 1280px, sáng/tối, `vi`/`en`, Chrome / Edge / Firefox; ghi lỗi thành danh sách, lỗi trong một màn chuyển người làm màn đó, lỗi phần nền chuyển A | Mọi việc Must | Làm sau cùng. Ghi danh sách lỗi vào mô tả PR |
 
 Hướng dẫn từng bước (cài máy, chạy frontend, quy trình làm một màn, checklist, Git): [phase-4-huong-dan.md](phase-4-huong-dan.md).
 
 ### 8.4. Lịch dự kiến
 
-| Ngày          | A                              | B                          | C                        |
-| ------------- | ------------------------------ | -------------------------- | ------------------------ |
-| 30/11 - 02/12 | A1                             | B0 (B6 backend), review A1 | C0 (C3 backend)          |
-| 03/12         | A2; A8 phase 3 nếu C0 đã merge | B1                         | C1                       |
-| 04/12         | A3                             | B1, B2                     | C2                       |
-| 07/12 - 08/12 | A4                             | B2, B3                     | C2, C3                   |
-| 09/12 - 11/12 | A5                             | B4, B5                     | C3, C4                   |
-| 14/12         | A6                             | B6                         | C4                       |
-| 15/12         | A7, sửa lỗi phần nền           | B6, sửa lỗi C5             | C5                       |
-| 16/12         | A8                             | Sửa lỗi C5                 | Kiểm tra lại sau khi sửa |
+| Ngày | A | B | C |
+| --- | --- | --- | --- |
+| 30/11 - 02/12 | A1 | B0 (B6 backend), review A1 | C0 (C3 backend) |
+| 03/12 | A2; A8 phase 3 nếu C0 đã merge | B1 | C1 |
+| 04/12 | A3 | B1, B2 | C2 |
+| 07/12 - 08/12 | A4 | B2, B3 | C2, C3 |
+| 09/12 - 11/12 | A5 | B4, B5 | C3, C4 |
+| 14/12 | A6 | B6 | C4 |
+| 15/12 | A7, sửa lỗi phần nền | B6, sửa lỗi C5 | C5 |
+| 16/12 | A8 | Sửa lỗi C5 | Kiểm tra lại sau khi sửa |
 
 Nếu đến 09/12 mà A4 chưa merge thì lùi A6 (trừ đăng ký và quên mật khẩu, là Must) và A7 (Should) ra sau, dành thời gian cho A5. B6 là việc Must cuối của B: nếu đến 14/12 B6 backend vẫn chưa merge thì báo A ngay.
 
@@ -600,15 +582,15 @@ Cả nhóm chốt các mục này trước khi bắt đầu A1. Cột "Đề xu�
 
 **Đã chốt (26/11/2026):** Q1-Q6 theo cột "Đề xuất". Q1 vẫn chờ mentor trả lời có bắt buộc `NgModule` không; A1 làm standalone, nếu mentor yêu cầu thì thêm `*.module.ts` cho từng khu vực như cột "Lý do". Q7 chốt trước A5.
 
-| #   | Vấn đề                                                                                          | Đề xuất                                                                                                                                                                  | Lý do                                                                                                                                                                                                                                                                                                                                       |
-| --- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Q1  | Requirements 1.2 ghi "Angular (chia theo module)": dùng `NgModule` hay standalone component?    | Standalone, chia theo khu vực tính năng trong `features/`, mỗi khu vực nạp lười bằng một file route                                                                      | Standalone là mặc định của Angular CLI từ bản 17, `NgModule` không còn được khuyên dùng cho project mới. Vẫn giữ ý "chia theo module": mỗi khu vực tự chứa route, màn, service. Cần hỏi mentor có bắt buộc `NgModule` không; nếu có thì mỗi khu vực thêm một `*.module.ts`, phần còn lại của tài liệu không đổi                             |
-| Q2  | Thư viện i18n: `@angular/localize` hay `ngx-translate`?                                         | `ngx-translate`                                                                                                                                                          | D5 yêu cầu đọc file JSON theo ngôn ngữ, đổi ngôn ngữ lúc chạy và dự phòng về ngôn ngữ mặc định. `@angular/localize` dịch lúc build, mỗi ngôn ngữ một bản build, không đổi được mà không tải lại trang                                                                                                                                       |
-| Q3  | Component động của Bootstrap: `ng-bootstrap` hay `bootstrap.bundle.js`?                         | `ng-bootstrap`                                                                                                                                                           | Dùng nguyên CSS Bootstrap của phase 2, mở/đóng theo dữ liệu của Angular. `bootstrap.bundle.js` sửa DOM ngoài Angular, phải tự khởi tạo và hủy trong từng component                                                                                                                                                                          |
-| Q4  | Thư viện editor?                                                                                | Tiptap, tự bọc thành component                                                                                                                                           | Xuất HTML ngữ nghĩa (`ul`, `ol`, `h2`, `blockquote`) khớp danh sách thẻ của `sanitizeRichText`, chỉ bật đúng các định dạng cần, giao diện thanh công cụ tự dựng nên giữ được `.editor` của phase 2. Quill 2 xuất danh sách dạng `<ol><li data-list="bullet">`, backend bỏ `data-list` nên danh sách gạch đầu dòng bị đổi thành danh sách số |
-| Q5  | Lỗi theo field từ backend chỉ có `message` tiếng Việt, không có `code`. Giao diện `en` hiện gì? | Map các lỗi chỉ backend biết (email trùng, mật khẩu hiện tại sai, mã ngôn ngữ trùng...) sang key `validation.*` ngay trong component; còn lại hiện `message` của backend | Validators của frontend đã bắt gần hết lỗi theo field, phần còn lại ít. Cách khác là thêm `code` cho từng phần tử `errors[]` ở backend, sửa phần nền phase 3                                                                                                                                                                                |
-| Q6  | SCSS dùng chung: chép sang `frontend/` hay import thẳng `html/scss/`?                           | Chép ở A1, sửa cả hai nơi cho đến khi phase 2 đóng                                                                                                                       | `frontend/` tự build được, phase 5 chỉ cần thư mục này. Import thẳng thì không lệch nhau nhưng `frontend/` phụ thuộc `html/` và `html/node_modules`                                                                                                                                                                                         |
-| Q7  | Bản dịch ở ngôn ngữ đã tắt (`GET /admin/posts/:id` vẫn trả) có tab trên màn sửa bài không?      | Có tab, chỉ xem và xóa, không sửa                                                                                                                                        | Requirements UC16 không cho thêm bản dịch mới ở ngôn ngữ đã tắt nhưng không nói về sửa. Cần đối chiếu `PATCH /admin/posts/:id/translations/:code` ở backend trước A5                                                                                                                                                                        |
+| # | Vấn đề | Đề xuất | Lý do |
+| --- | --- | --- | --- |
+| Q1 | Requirements 1.2 ghi "Angular (chia theo module)": dùng `NgModule` hay standalone component? | Standalone, chia theo khu vực tính năng trong `features/`, mỗi khu vực nạp lười bằng một file route | Standalone là mặc định của Angular CLI từ bản 17, `NgModule` không còn được khuyên dùng cho project mới. Vẫn giữ ý "chia theo module": mỗi khu vực tự chứa route, màn, service. Cần hỏi mentor có bắt buộc `NgModule` không; nếu có thì mỗi khu vực thêm một `*.module.ts`, phần còn lại của tài liệu không đổi |
+| Q2 | Thư viện i18n: `@angular/localize` hay `ngx-translate`? | `ngx-translate` | D5 yêu cầu đọc file JSON theo ngôn ngữ, đổi ngôn ngữ lúc chạy và dự phòng về ngôn ngữ mặc định. `@angular/localize` dịch lúc build, mỗi ngôn ngữ một bản build, không đổi được mà không tải lại trang |
+| Q3 | Component động của Bootstrap: `ng-bootstrap` hay `bootstrap.bundle.js`? | `ng-bootstrap` | Dùng nguyên CSS Bootstrap của phase 2, mở/đóng theo dữ liệu của Angular. `bootstrap.bundle.js` sửa DOM ngoài Angular, phải tự khởi tạo và hủy trong từng component |
+| Q4 | Thư viện editor? | Tiptap, tự bọc thành component | Xuất HTML ngữ nghĩa (`ul`, `ol`, `h2`, `blockquote`) khớp danh sách thẻ của `sanitizeRichText`, chỉ bật đúng các định dạng cần, giao diện thanh công cụ tự dựng nên giữ được `.editor` của phase 2. Quill 2 xuất danh sách dạng `<ol><li data-list="bullet">`, backend bỏ `data-list` nên danh sách gạch đầu dòng bị đổi thành danh sách số |
+| Q5 | Lỗi theo field từ backend chỉ có `message` tiếng Việt, không có `code`. Giao diện `en` hiện gì? | Map các lỗi chỉ backend biết (email trùng, mật khẩu hiện tại sai, mã ngôn ngữ trùng...) sang key `validation.*` ngay trong component; còn lại hiện `message` của backend | Validators của frontend đã bắt gần hết lỗi theo field, phần còn lại ít. Cách khác là thêm `code` cho từng phần tử `errors[]` ở backend, sửa phần nền phase 3 |
+| Q6 | SCSS dùng chung: chép sang `frontend/` hay import thẳng `html/scss/`? | Chép ở A1, sửa cả hai nơi cho đến khi phase 2 đóng | `frontend/` tự build được, phase 5 chỉ cần thư mục này. Import thẳng thì không lệch nhau nhưng `frontend/` phụ thuộc `html/` và `html/node_modules` |
+| Q7 | Bản dịch ở ngôn ngữ đã tắt (`GET /admin/posts/:id` vẫn trả) có tab trên màn sửa bài không? | Có tab, chỉ xem và xóa, không sửa | Requirements UC16 không cho thêm bản dịch mới ở ngôn ngữ đã tắt nhưng không nói về sửa. Cần đối chiếu `PATCH /admin/posts/:id/translations/:code` ở backend trước A5 |
 
 ---
 
