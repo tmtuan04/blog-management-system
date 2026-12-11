@@ -1,0 +1,93 @@
+<form #formEl [formGroup]="form" novalidate (ngSubmit)="submit(formEl)">
+  <div class="modal-header border-0 pb-0">
+    <h2 class="modal-title fs-5" id="categoryFormTitle">
+      {{
+        (editing()
+          ? 'admin.categories.edit_title'
+          : 'admin.categories.add_title'
+        ) | translate
+      }}
+    </h2>
+    <button
+      type="button"
+      class="btn-close"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="modal.dismiss()"
+    ></button>
+  </div>
+  <div class="modal-body" formGroupName="names">
+    @if (formError(); as key) {
+      <div class="alert-inline mb-3" role="alert">
+        <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+        <div>{{ key | translate }}</div>
+      </div>
+    }
+    @for (language of languages(); track language.code) {
+      <div class="mb-3">
+        <label
+          class="form-label fw-medium"
+          [for]="'categoryName-' + language.code"
+          >{{ language.name }}
+          @if (language.isDefault) {
+            <span class="text-meta">{{
+              'admin.categories.default_suffix' | translate
+            }}</span>
+          }
+        </label>
+        <input
+          type="text"
+          class="form-control"
+          [id]="'categoryName-' + language.code"
+          [formControlName]="language.code"
+          maxlength="150"
+          appInvalid
+          [placeholder]="
+            language.isDefault
+              ? ('admin.categories.name_placeholder' | translate)
+              : ''
+          "
+          [attr.aria-describedby]="
+            'categoryNameError-' +
+            language.code +
+            ' categoryNameHelp-' +
+            language.code
+          "
+        />
+        <app-field-error
+          [id]="'categoryNameError-' + language.code"
+          [control]="control(language.code)"
+          [messages]="messages"
+        />
+        <div class="form-text" [id]="'categoryNameHelp-' + language.code">
+          @if (slugOf(language.code); as slug) {
+            <span>{{ 'admin.categories.slug' | translate }}</span>:
+            <span class="font-monospace">{{ slug }}</span>
+          } @else if (!language.isDefault) {
+            {{ 'admin.categories.optional_hint' | translate }}
+          }
+        </div>
+      </div>
+    }
+    <p class="text-meta mb-0">
+      {{ 'admin.categories.slug_hint' | translate }}
+    </p>
+  </div>
+  <div class="modal-footer border-0 pt-0">
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      [disabled]="saving()"
+      (click)="modal.dismiss()"
+    >
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button
+      type="submit"
+      class="btn btn-primary"
+      appSubmitButton
+      [loading]="saving()"
+    >
+      {{ 'common.save' | translate }}
+    </button>
+  </div>
+</form>

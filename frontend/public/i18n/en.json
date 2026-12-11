@@ -4,11 +4,16 @@
       "add": "Add category",
       "add_first": "Add your first category",
       "add_title": "Add category",
+      "clear_search": "Clear search",
       "col_posts": "Posts",
+      "create_success": "Category {{name}} added.",
       "default_suffix": "(default)",
+      "delete_success": "Category {{name}} deleted.",
       "delete_title": "Delete category?",
       "delete_warning": "The category name in every language will be deleted. This cannot be undone.",
       "edit_title": "Edit category",
+      "empty_filtered_text": "Try another keyword, or clear the search to see every category.",
+      "empty_filtered_title": "No matching categories",
       "empty_text": "Create categories so authors can pick one when writing and readers can filter posts by topic.",
       "empty_title": "No categories yet",
       "fallback": "Not set, using:",
@@ -22,6 +27,7 @@
       "slug_hint": "The slug is generated automatically from the name in each language.",
       "subtitle": "The name in the default language is required. Languages without a name show the default-language name.",
       "title": "Categories",
+      "update_success": "Category {{name}} saved.",
       "view_posts": "View posts"
     },
     "editor": {
@@ -449,6 +455,7 @@
   "validation": {
     "avatar_invalid": "The image “{{file}}” has an unsupported format. Choose a JPG, PNG or WebP image up to 2MB.",
     "category_name_default_required": "Enter the category name in the default language ({{language}}).",
+    "category_name_length": "The category name must be {{min}} to {{max}} characters.",
     "category_required": "Choose a category for the post.",
     "comment_length": "Comments must be between 1 and 1000 characters.",
     "content_required": "Enter the post content.",
