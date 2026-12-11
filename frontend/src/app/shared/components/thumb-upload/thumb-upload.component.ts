@@ -32,6 +32,8 @@ let nextId = 0;
  * Là form control: giá trị là đường dẫn `uploads/images/<uuid>.<đuôi>` trả về từ `POST /uploads/images`,
  * `null` khi chưa có ảnh hoặc bấm "Xóa ảnh". Chọn file (bấm hoặc kéo thả): kiểm tra đuôi và dung lượng,
  * mở hộp cắt ảnh 3:2 (`ImageCropService`), bấm "Dùng ảnh này" thì tải ảnh đã cắt lên; hủy thì giữ ảnh cũ.
+ * "Cắt lại" (khi đã có ảnh): tải ảnh đang dùng về (`UploadService.loadImage`), mở cùng hộp cắt, ảnh cắt được
+ * tải lên thành file mới; file cũ vẫn còn trên server.
  * Lỗi chọn / tải ảnh hiện ngay dưới khung, không có toast.
  * `uploading()` cho màn biết ảnh còn đang tải (khóa nút Lưu).
  *
@@ -74,6 +76,14 @@ let nextId = 0;
             [attr.for]="inputId()"
             >{{ 'admin.post_form.thumbnail_change' | translate }}</label
           >
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            [disabled]="locked()"
+            (click)="recrop()"
+          >
+            {{ 'admin.post_form.thumbnail_recrop' | translate }}
+          </button>
           <button
             type="button"
             class="btn btn-outline-secondary btn-sm"
@@ -155,6 +165,8 @@ export class ThumbUploadComponent implements ControlValueAccessor {
   protected readonly value = signal<string | null>(null);
   private readonly disabled = signal(false);
   private readonly pending = signal(false);
+  /** Đang tải ảnh đang dùng về để cắt lại */
+  private readonly loading = signal(false);
   /** Ảnh đang tải lên: lưu lúc này thì bài chưa có ảnh mới */
   readonly uploading = this.pending.asReadonly();
   protected readonly percent = signal(0);
@@ -171,9 +183,9 @@ export class ThumbUploadComponent implements ControlValueAccessor {
     this.destroyRef.onDestroy(() => (this.destroyed = true));
   }
 
-  /** Không cho chọn ảnh khác khi form khóa hoặc đang tải một ảnh */
+  /** Không cho chọn ảnh khác khi form khóa, đang tải một ảnh lên, hoặc đang lấy ảnh về để cắt lại */
   protected locked(): boolean {
-    return this.disabled() || this.pending();
+    return this.disabled() || this.pending() || this.loading();
   }
 
   writeValue(value: string | null | undefined): void {
@@ -218,6 +230,29 @@ export class ThumbUploadComponent implements ControlValueAccessor {
     this.error.set(null);
     this.onChange(null);
     this.onTouched();
+  }
+
+  /**
+   * "Cắt lại": lấy ảnh đang dùng về rồi đi tiếp như khi chọn file (kiểm tra, hộp cắt, tải lên).
+   * Không lấy được (file đã mất, lỗi mạng) thì báo dưới khung, giữ ảnh cũ.
+   */
+  protected recrop(): void {
+    const path = this.value();
+    if (!path || this.locked()) return;
+    this.onTouched();
+    this.error.set(null);
+    this.loading.set(true);
+    this.uploads
+      .loadImage(path)
+      .pipe(
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (file) => void this.choose(file),
+        error: () =>
+          this.error.set({ key: 'admin.post_form.thumbnail_load_failed' }),
+      });
   }
 
   private async choose(file: File): Promise<void> {

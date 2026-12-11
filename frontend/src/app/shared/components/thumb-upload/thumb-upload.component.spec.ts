@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
-import { Subject } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { ApiError } from '../../../core/api';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { registerAppLocales } from '../../../core/i18n/locale';
@@ -15,6 +15,7 @@ import { CropResult, ImageCropService } from './image-crop.service';
 import { ThumbUploadComponent } from './thumb-upload.component';
 
 const uploadImage = vi.fn();
+const loadImage = vi.fn();
 /** Mặc định: bấm "Dùng ảnh này" mà không đổi khung, ảnh cắt là chính file đã chọn */
 const crop = vi.fn<(file: File) => Promise<CropResult>>();
 
@@ -40,6 +41,7 @@ describe('ThumbUploadComponent', () => {
 
   beforeEach(() => {
     uploadImage.mockReset();
+    loadImage.mockReset();
     crop.mockReset();
     crop.mockImplementation((file) =>
       Promise.resolve({ status: 'cropped', file }),
@@ -47,7 +49,7 @@ describe('ThumbUploadComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
-        { provide: UploadService, useValue: { uploadImage } },
+        { provide: UploadService, useValue: { uploadImage, loadImage } },
         { provide: ImageCropService, useValue: { crop } },
         { provide: LanguageService, useValue: { uiLang: () => 'vi' } },
       ],
@@ -88,6 +90,14 @@ describe('ThumbUploadComponent', () => {
 
   const png = (name = 'anh.png', size = 10) =>
     new File([new Uint8Array(size)], name, { type: 'image/png' });
+
+  /** Nút "Cắt lại" trong khung xem trước */
+  const recropButton = (
+    q: <T extends HTMLElement = HTMLElement>(selector: string) => T | null,
+  ) =>
+    Array.from(
+      q('.thumb-upload__actions')?.querySelectorAll('button') ?? [],
+    ).find((b) => b.textContent?.includes('thumbnail_recrop'));
 
   const apiError = (status: number, code: string): ApiError => ({
     status,
@@ -245,6 +255,7 @@ describe('ThumbUploadComponent', () => {
       )?.disabled,
     ).toBe(true);
     expect(q('.thumb-upload__actions label')?.classList).toContain('disabled');
+    expect(recropButton(q)?.disabled).toBe(true);
   });
 
   it('chọn ảnh hợp lệ: mở hộp cắt với file đó, tải lên ảnh đã cắt', async () => {
@@ -297,5 +308,75 @@ describe('ThumbUploadComponent', () => {
     finish({ status: 'cropped', file: png() });
     await Promise.resolve();
     expect(uploadImage).not.toHaveBeenCalled();
+  });
+  describe('Cắt lại', () => {
+    it('có ảnh: nút Cắt lại nằm giữa Đổi ảnh và Xóa ảnh', async () => {
+      const { q } = await setup('uploads/images/a.webp');
+      const actions = Array.from(q('.thumb-upload__actions')!.children);
+      expect(actions.map((el) => el.textContent?.trim())).toEqual([
+        'admin.post_form.thumbnail_change',
+        'admin.post_form.thumbnail_recrop',
+        '',
+      ]);
+      expect(recropButton(q)?.type).toBe('button');
+    });
+
+    it('lấy ảnh đang dùng về, mở hộp cắt với file đó, tải ảnh cắt lên thành ảnh mới', async () => {
+      const { fixture, host, q } = await setup('uploads/images/a.webp');
+      const current = new Subject<File>();
+      loadImage.mockReturnValue(current);
+      const upload = uploadReturnsSubject();
+      recropButton(q)!.click();
+      await fixture.whenStable();
+      expect(loadImage).toHaveBeenCalledWith('uploads/images/a.webp');
+      // Đang lấy ảnh: khóa các nút
+      expect(recropButton(q)?.disabled).toBe(true);
+
+      const file = new File([new Uint8Array(8)], 'a.webp', {
+        type: 'image/webp',
+      });
+      current.next(file);
+      current.complete();
+      await fixture.whenStable();
+      expect(crop).toHaveBeenCalledWith(file);
+      expect(uploadImage).toHaveBeenCalledWith(file);
+
+      upload.next({
+        type: 'done',
+        image: { path: 'uploads/images/b.webp', url: 'http://x/b.webp' },
+      });
+      upload.complete();
+      await fixture.whenStable();
+      expect(host.control.value).toBe('uploads/images/b.webp');
+      expect(host.control.touched).toBe(true);
+    });
+
+    it('hủy trong hộp cắt: giữ ảnh cũ, không tải lên', async () => {
+      const { fixture, host, q, errorText } = await setup(
+        'uploads/images/a.webp',
+      );
+      loadImage.mockReturnValue(of(png('a.png')));
+      crop.mockResolvedValue({ status: 'cancelled' });
+      recropButton(q)!.click();
+      await fixture.whenStable();
+      expect(crop).toHaveBeenCalled();
+      expect(uploadImage).not.toHaveBeenCalled();
+      expect(host.control.value).toBe('uploads/images/a.webp');
+      expect(errorText()).toBeNull();
+      expect(recropButton(q)?.disabled).toBe(false);
+    });
+
+    it('không lấy được ảnh (file đã mất, lỗi mạng): báo dưới khung, giữ ảnh cũ', async () => {
+      const { fixture, host, q, errorText } = await setup(
+        'uploads/images/mat.webp',
+      );
+      loadImage.mockReturnValue(throwError(() => new Error('404')));
+      recropButton(q)!.click();
+      await fixture.whenStable();
+      expect(crop).not.toHaveBeenCalled();
+      expect(errorText()).toBe('admin.post_form.thumbnail_load_failed');
+      expect(host.control.value).toBe('uploads/images/mat.webp');
+      expect(recropButton(q)?.disabled).toBe(false);
+    });
   });
 });

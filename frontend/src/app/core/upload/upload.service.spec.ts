@@ -99,6 +99,31 @@ describe('UploadService', () => {
     expect(error?.status).toBe(500);
     expect(toast).not.toHaveBeenCalled();
   });
+
+  it('loadImage: tải ảnh đã lưu (file tĩnh, không qua /api/v1) thành File cùng tên', async () => {
+    let loaded: File | undefined;
+    service.loadImage('uploads/images/abc.webp').subscribe((f) => (loaded = f));
+    const req = backend.expectOne('/uploads/images/abc.webp');
+    expect(req.request.responseType).toBe('blob');
+    req.flush(new Blob([new Uint8Array(6)], { type: 'image/webp' }));
+    expect(loaded).toBeInstanceOf(File);
+    expect(loaded?.name).toBe('abc.webp');
+    expect(loaded?.type).toBe('image/webp');
+    expect(loaded?.size).toBe(6);
+  });
+
+  it('loadImage lỗi: không có toast (nơi gọi tự báo lỗi)', () => {
+    const toast = vi.spyOn(TestBed.inject(ToastService), 'error');
+    let failed = false;
+    service
+      .loadImage('uploads/images/mat.webp')
+      .subscribe({ error: () => (failed = true) });
+    backend
+      .expectOne('/uploads/images/mat.webp')
+      .flush(new Blob(), { status: 404, statusText: 'Not Found' });
+    expect(failed).toBe(true);
+    expect(toast).not.toHaveBeenCalled();
+  });
 });
 
 describe('imageFileError, imageUploadFailure', () => {
