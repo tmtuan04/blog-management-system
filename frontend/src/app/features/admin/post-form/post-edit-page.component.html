@@ -1,5 +1,108 @@
 <app-editor-layout>
-  <h1 class="visually-hidden">
-    {{ 'admin.post_form.edit_title' | translate }}
-  </h1>
+  @let current = state();
+  @switch (current.status) {
+    @case ('not-found') {
+      <!-- Màn 404 / 403 tại chỗ, URL giữ nguyên (docs mục 3.6) -->
+      <app-error-page [code]="404" />
+    }
+    @case ('forbidden') {
+      <app-error-page [code]="403" />
+    }
+    @case ('loading') {
+      <h1 class="visually-hidden">
+        {{ 'admin.post_form.edit_title' | translate }}
+      </h1>
+      <!-- Phase 2 không có skeleton cho màn này: placeholder của Bootstrap theo bố cục phần dùng chung -->
+      <div class="placeholder-glow" aria-busy="true">
+        <span class="visually-hidden">{{ 'common.loading' | translate }}</span>
+        <div class="post-form__shared" aria-hidden="true">
+          <div>
+            <span class="placeholder col-6 mb-2"></span>
+            <span class="placeholder col-12 placeholder-lg"></span>
+          </div>
+          <div>
+            <span class="placeholder col-6 mb-2"></span>
+            <span class="placeholder col-12 placeholder-lg"></span>
+          </div>
+        </div>
+      </div>
+    }
+    @case ('ready') {
+      @let post = current.post;
+      @let form = current.form;
+      <h1 class="visually-hidden">
+        {{ 'admin.post_form.edit_title' | translate }}
+      </h1>
+
+      <form id="postForm" [formGroup]="form" novalidate>
+        <!-- Phần dùng chung cho mọi bản dịch (bảng posts). Ngôn ngữ gốc chỉ đọc khi sửa bài -->
+        <section
+          class="post-form__shared"
+          [attr.aria-label]="'admin.post_form.shared' | translate"
+        >
+          <div>
+            <label class="form-label" for="postLanguage">{{
+              'admin.post_form.original_language' | translate
+            }}</label>
+            <input
+              type="text"
+              class="form-control"
+              id="postLanguage"
+              [value]="languageName(post.languageCode)"
+              readonly
+              aria-describedby="postLanguageHint"
+            />
+            <div class="form-text" id="postLanguageHint">
+              {{ 'admin.post_form.original_language_hint' | translate }}
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label" for="postCategory">{{
+              'admin.post_form.category' | translate
+            }}</label>
+            <select
+              class="form-select"
+              id="postCategory"
+              formControlName="categoryId"
+              aria-describedby="postCategoryError"
+              appInvalid
+            >
+              <option [ngValue]="null">
+                {{ 'admin.post_form.category_placeholder' | translate }}
+              </option>
+              @for (category of categories(); track category.id) {
+                <option [ngValue]="category.id">{{ category.name }}</option>
+              }
+            </select>
+            <app-field-error
+              id="postCategoryError"
+              [control]="form.controls.categoryId"
+              [messages]="messages.category"
+            />
+          </div>
+
+          <div class="post-form__shared-wide">
+            <span class="form-label d-block" id="postThumbnailLabel">
+              <span>{{ 'admin.post_form.thumbnail' | translate }}</span>
+              <span class="text-body-secondary fw-normal">
+                {{ 'admin.post_form.thumbnail_shared' | translate }}</span
+              >
+            </span>
+            <app-thumb-upload
+              formControlName="thumbnail"
+              inputId="postThumbnail"
+              labelledBy="postThumbnailLabel"
+            />
+            <!-- Lỗi backend của field thumbnail (đường dẫn không hợp lệ, file đã mất) -->
+            <app-field-error
+              id="postThumbnailError"
+              [control]="form.controls.thumbnail"
+            />
+          </div>
+        </section>
+      </form>
+    }
+    <!-- 'failed': errorInterceptor đã hiện toast, phần thân để trống -->
+  }
 </app-editor-layout>
