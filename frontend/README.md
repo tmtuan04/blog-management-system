@@ -75,6 +75,18 @@ npm start          # http://localhost:4200, /api và /uploads chuyển sang loca
 | `uploadUrl`                                                                         | `uploads/images/a.webp` → `/uploads/images/a.webp`; giữ nguyên URL đầy đủ                                 |
 | `localDate`                                                                         | Ngày theo ngôn ngữ đang chọn: `{{ post.publishedAt \| localDate }}`, `\| localDate: 'datetime'`           |
 
+### Màn danh sách public
+
+Màn mẫu: trang chủ `/` (`features/home/`). Trang danh mục (C3), tìm kiếm (A7) làm theo cùng cách.
+
+| Thứ             | Cách làm trong màn mẫu                                                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Trang trên URL  | `pageFromParam(params.get('page'))` (`home-page.component.ts`, giá trị sai về 1); `combineLatest([page$, toObservable(language.current)])` + `switchMap` |
+| Vượt trang cuối | Danh sách rỗng mà `meta.totalPages > 0` thì `router.navigate` về trang cuối với `replaceUrl: true`                                                      |
+| Trạng thái      | `<app-post-card-skeleton>` khi tải; rỗng thì `app-empty-state` "Chưa có bài viết ở ngôn ngữ này"; lỗi 5xx không hiện gì (toast do interceptor)        |
+| Sidebar         | "Đọc nhiều nhất" (`post-card` `variant="compact"`) và "Danh mục" có số bài; chỉ hiện từ lg như phase 2                                                  |
+| Test            | Unit `home-page.component.spec.ts` (`RouterTestingHarness` + `HttpTestingController`), e2e `e2e/home.e2e.ts`                                            |
+
 ### Màn danh sách admin
 
 Màn mẫu danh sách: [features/admin/posts/](src/app/features/admin/posts/) (`/admin/posts`, UC13). Màn danh sách admin khác (B2, B3, B4) copy theo cách làm ở đó:

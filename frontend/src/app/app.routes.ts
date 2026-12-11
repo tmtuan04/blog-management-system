@@ -27,6 +27,15 @@ export const routes: Routes = [
     path: '',
     component: PublicLayoutComponent,
     children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'menu.home',
+        loadComponent: () =>
+          import('./features/home/home-page.component').then(
+            (m) => m.HomePageComponent,
+          ),
+      },
       // roleGuard hiện màn này khi thiếu quyền, URL trên thanh địa chỉ giữ nguyên (FORBIDDEN_PATH)
       {
         path: '403',

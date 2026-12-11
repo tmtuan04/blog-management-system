@@ -6,6 +6,14 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Added
 
+- Trang chủ `/` (UC05, việc C2 phase 4, nhánh `feature/fe-home`):
+  - `HomePageComponent` (`features/home/`), markup theo `html/public/index.html`: chip danh mục, danh sách thẻ bài, phân trang qua `?page=`, sidebar "Đọc nhiều nhất" và "Danh mục" có số bài. Đổi ngôn ngữ thì tự tải lại cả ba phần.
+  - Trạng thái: skeleton khi tải, rỗng "Chưa có bài viết ở ngôn ngữ này". Lỗi không hiện trạng thái rỗng mà chỉ hiện toast: lỗi mạng / 5xx do `errorInterceptor`, lỗi 4xx (429, 400) do component hiện `error.<code>`.
+  - `?page=`: chỉ nhận chuỗi chữ số của số nguyên dương an toàn (`1e3`, `0x10`, ` 5 `, `007`, số quá lớn về trang 1). Vượt trang cuối thì chuyển về trang cuối (thay URL); trang trong khoảng mà rỗng (cache `total` cũ) thì hiện trạng thái rỗng, không chuyển. Đổi query param khác `page` không tải lại danh sách.
+  - Đổi ngôn ngữ: chip và sidebar danh mục xóa ngay danh sách cũ trong lúc chờ, không còn link slug của ngôn ngữ trước.
+  - `HomeService`: `GET /posts`, `/posts/popular`, `/categories`. Route `''` (`pathMatch: 'full'`, tiêu đề `menu.home`) trong nhóm public của `app.routes.ts`.
+  - Test: `home-page.component.spec.ts` (13 test: thêm lỗi 4xx / 5xx, trang rỗng trong khoảng, URL sau khi chuyển về trang cuối, đổi query param khác, đổi ngôn ngữ); e2e `e2e/home.e2e.ts` (danh sách, sidebar theo màn hình, phân trang và Back, mở chi tiết bài); `screens.e2e.ts` chờ thẻ bài đầu tiên cho `home`, `home-owner`, thêm `home-en`.
+  - `frontend/README.md`: mục "Màn danh sách public".
 - Màn soạn bài (UC13, việc A5 phase 4, nhánh `feature/fe-post-form`), bước 1 - route và khung màn:
   - Route `/admin/posts/new` (`PostCreatePageComponent`, tiêu đề `admin.post_form.create_title`) và `/admin/posts/:id/edit` (`PostEditPageComponent`, nhận `id` bằng `input()`, tiêu đề `admin.post_form.edit_title`) trong `features/admin/post-form/`. Khai báo trong nhóm `admin` của `app.routes.ts`, ngoài `admin-layout`, trước nhóm đó; `roleGuard` với `roles: ['blog_owner']` (Super Admin cũng vào được). Hai màn mới có thanh trên của `app-editor-layout` và `h1` ẩn, chưa có form.
   - Unit test `app.routes.spec.ts`: khách về `/login?returnUrl=...`, `user` gặp màn 403, `blog_owner` và `super_admin` vào màn trong `editor-layout`, màn sửa nhận `id` từ URL, `/admin/editor-demo` trả 404 (thêm 6 test).
