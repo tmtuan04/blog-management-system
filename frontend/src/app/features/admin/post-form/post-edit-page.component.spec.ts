@@ -3,6 +3,7 @@ import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { registerAppLocales } from '../../../core/i18n/locale';
+import { ToastService } from '../../../shared/components/toast/toast.service';
 import { Language } from '../../../core/models/language.model';
 import {
   apiFail,
@@ -453,6 +454,289 @@ describe('PostEditPageComponent', () => {
         state.status === 'ready' &&
           state.form.controls.translations.contains('ja'),
       ).toBe(false);
+    });
+  });
+  describe('Lưu', () => {
+    async function ready(body = postWithTranslations()) {
+      const ctx = await setup();
+      await ctx.respond(body);
+      const state = ctx.page.state();
+      if (state.status !== 'ready') throw new Error('chưa tải xong');
+      const success = vi.spyOn(TestBed.inject(ToastService), 'success');
+      /** Bấm Lưu: nút ở thanh trên gửi form qua thuộc tính form, test phát thẳng sự kiện submit */
+      const submit = async () => {
+        ctx.q('#postForm')!.dispatchEvent(new Event('submit'));
+        await ctx.stable();
+      };
+      const expectRequest = (method: string, url: string) =>
+        backend.expectOne({ method, url: `/api/v1/admin/posts/42${url}` });
+      const fail = async (
+        method: string,
+        url: string,
+        status: number,
+        code: string,
+        errors?: { field: string; message: string }[],
+      ) => {
+        expectRequest(method, url).flush(apiFail(code, code, errors), {
+          status,
+          statusText: 'Error',
+        });
+        await ctx.stable();
+      };
+      const ok = async (
+        method: string,
+        url: string,
+        saved: AdminPostDetail,
+      ) => {
+        expectRequest(method, url).flush(apiOk(saved));
+        await ctx.stable();
+      };
+      const alertText = () => ctx.text(ctx.q('#postForm > .alert-inline'));
+      const errorTabs = () =>
+        ctx
+          .tabLinks()
+          .filter((tab) => tab.querySelector('.translation-tabs__dot--error'))
+          .map((tab) => ctx.text(tab));
+      const activeTab = () =>
+        ctx.text(
+          ctx.tabLinks().find((tab) => tab.classList.contains('active')),
+        );
+      const status = () => ctx.text(ctx.q('.editor-topbar__status'));
+      const groups = state.form.controls.translations.controls;
+      return {
+        ...ctx,
+        form: state.form,
+        groups,
+        success,
+        submit,
+        expectRequest,
+        ok,
+        fail,
+        alertText,
+        errorTabs,
+        activeTab,
+        status,
+      };
+    }
+
+    /** Bài sau khi lưu: thêm bản 日本語, tiêu đề vi mới, sửa lúc `updatedAt` */
+    function savedPost(updatedAt: string): AdminPostDetail {
+      const base = postWithTranslations();
+      return {
+        ...base,
+        category: { id: 3, name: 'Du lịch' },
+        translations: [
+          {
+            ...base.translations[0],
+            title: 'Hướng dẫn Angular mới',
+            slug: 'huong-dan-angular-moi',
+            updatedAt,
+          },
+          ...base.translations.slice(1),
+          translation('ja', {
+            title: 'Hướng dẫn Angular mới',
+            slug: 'huong-dan-angular-moi-2',
+            updatedAt,
+          }),
+        ],
+      };
+    }
+
+    it('thanh trên: "Đã lưu lúc" theo lần sửa gần nhất (ngày khác thì kèm ngày), nút Lưu gửi form', async () => {
+      const { q, status } = await ready();
+      expect(status()).toMatch(
+        /^admin\.post_form\.saved_at \d{2}\/\d{2}\/2026 \d{2}:\d{2}$/,
+      );
+      const save = q<HTMLButtonElement>('button[form="postForm"]')!;
+      expect(save.type).toBe('submit');
+      expect(save.textContent).toContain('common.save');
+    });
+
+    it('không có gì thay đổi: không gọi API, báo đã lưu', async () => {
+      const { submit, success } = await ready();
+      await submit();
+      backend.expectNone((req) => req.method !== 'GET');
+      expect(success).toHaveBeenCalledWith('admin.post_form.save_success');
+    });
+
+    it('form sai ở một tab: không gửi, mở tab đó, chấm đỏ, thông báo theo tab', async () => {
+      const { groups, submit, alertText, errorTabs, activeTab } = await ready();
+      groups['en'].controls.title.setValue('Ng');
+      await submit();
+      backend.expectNone((req) => req.method !== 'GET');
+      expect(alertText()).toBe('admin.post_form.save_error_tab');
+      expect(activeTab()).toBe('English admin.post_form.tab_has_error');
+      expect(errorTabs()).toEqual(['English admin.post_form.tab_has_error']);
+    });
+
+    it('chưa chọn danh mục: thông báo chung, giữ tab đang mở', async () => {
+      const { form, submit, alertText, activeTab } = await ready();
+      form.controls.categoryId.setValue(null);
+      await submit();
+      expect(alertText()).toBe('admin.post_form.save_error');
+      expect(activeTab()).toBe('Tiếng Việt admin.posts.original_language');
+    });
+
+    it('lưu lần lượt phần dùng chung, tab đã đổi, bản dịch mới; cập nhật slug và tab từ response', async () => {
+      const ctx = await ready();
+      const { form, groups, openTab, submit, success, status, text } = ctx;
+      form.controls.categoryId.setValue(3);
+      groups['vi'].controls.title.setValue('  Hướng dẫn Angular mới ');
+      const jaPane = await openTab('日本語');
+      jaPane.querySelector<HTMLButtonElement>('.empty-state .btn')!.click();
+      await ctx.stable();
+
+      await submit();
+      expect(status()).toBe('common.saving');
+      const shared = ctx.expectRequest('PATCH', '');
+      expect(shared.request.body).toEqual({ categoryId: 3 });
+      shared.flush(
+        apiOk({
+          ...postWithTranslations(),
+          category: { id: 3, name: 'Du lịch' },
+        }),
+      );
+      await ctx.stable();
+
+      const vi = ctx.expectRequest('PATCH', '/translations/vi');
+      expect(vi.request.body).toEqual({ title: 'Hướng dẫn Angular mới' });
+      vi.flush(apiOk(savedPost('2026-09-05T00:00:00.000Z')));
+      await ctx.stable();
+
+      const ja = ctx.expectRequest('POST', '/translations');
+      expect(ja.request.body).toEqual({
+        languageCode: 'ja',
+        title: 'Hướng dẫn Angular mới',
+        content: '<p>Nội dung</p>',
+        status: 'draft',
+      });
+      // Tab en, fr không đổi: không gửi
+      const now = new Date().toISOString();
+      ja.flush(apiOk(savedPost(now)));
+      await ctx.stable();
+
+      expect(success).toHaveBeenCalledWith('admin.post_form.save_success');
+      const state = ctx.page.state();
+      expect(state.status === 'ready' && state.post.translations.length).toBe(
+        4,
+      );
+      expect(status()).toMatch(/^admin\.post_form\.saved_at \d{2}:\d{2}$/);
+      const viPane = await openTab('Tiếng Việt');
+      expect(text(viPane.querySelector('.translation-meta__slug'))).toBe(
+        'huong-dan-angular-moi',
+      );
+      const savedJa = await openTab('日本語');
+      expect(text(savedJa.querySelector('.translation-meta__slug'))).toBe(
+        'huong-dan-angular-moi-2',
+      );
+      expect(savedJa.querySelector('.alert-inline')).toBeNull();
+      expect(text(savedJa.querySelector('.post-form__head p'))).toBe(
+        'admin.post_form.translation · 日本語',
+      );
+    });
+
+    it('một tab lỗi theo ô: gắn lỗi vào ô, chấm đỏ, mở tab đó; các phần sau vẫn được lưu', async () => {
+      const ctx = await ready();
+      const { groups, submit, fail, alertText, errorTabs, activeTab, q } = ctx;
+      groups['vi'].controls.title.setValue('Tiêu đề bị trùng');
+      groups['en'].controls.excerpt.setValue('New excerpt');
+      await submit();
+      await fail('PATCH', '/translations/vi', 400, 'VALIDATION_ERROR', [
+        { field: 'title', message: 'Tiêu đề không hợp lệ' },
+      ]);
+      const en = ctx.expectRequest('PATCH', '/translations/en');
+      expect(en.request.body).toEqual({ excerpt: 'New excerpt' });
+      en.flush(apiOk(postWithTranslations()));
+      await ctx.stable();
+
+      expect(groups['vi'].controls.title.errors?.['server']).toEqual({
+        message: 'Tiêu đề không hợp lệ',
+      });
+      expect(alertText()).toBe('admin.post_form.save_error_tab');
+      expect(errorTabs()).toEqual([
+        'Tiếng Việt admin.posts.original_languageadmin.post_form.tab_has_error',
+      ]);
+      expect(activeTab()).toContain('Tiếng Việt');
+      expect(q('#postTitle-vi')?.classList).toContain('is-invalid');
+      expect(ctx.success).not.toHaveBeenCalled();
+    });
+
+    it('lỗi danh mục của phần dùng chung: gắn vào ô danh mục, các tab vẫn được lưu', async () => {
+      const ctx = await ready();
+      const { form, groups, submit, fail, alertText, activeTab } = ctx;
+      form.controls.categoryId.setValue(3);
+      groups['en'].controls.title.setValue('Angular tutorial 2');
+      await ctx.openTab('English');
+      await submit();
+      await fail('PATCH', '', 400, 'VALIDATION_ERROR', [
+        { field: 'categoryId', message: 'Danh mục không tồn tại' },
+      ]);
+      await ctx.ok('PATCH', '/translations/en', postWithTranslations());
+      expect(form.controls.categoryId.errors?.['server']).toBeDefined();
+      expect(alertText()).toBe('admin.post_form.save_error');
+      // Lỗi ở phần dùng chung (trên thanh tab): giữ tab đang mở
+      expect(activeTab()).toBe('English');
+    });
+
+    it('bản dịch mới đã có ở nơi khác (409): câu riêng có tên ngôn ngữ, tab vẫn là bản dịch mới', async () => {
+      const ctx = await ready();
+      const pane = await ctx.openTab('日本語');
+      pane.querySelector<HTMLButtonElement>('.empty-state .btn')!.click();
+      await ctx.stable();
+      await ctx.openTab('Tiếng Việt');
+      await ctx.submit();
+      await ctx.fail('POST', '/translations', 409, 'CONFLICT', [
+        { field: 'languageCode', message: 'Đã có' },
+      ]);
+      expect(ctx.alertText()).toBe('admin.post_form.translation_exists');
+      expect(ctx.errorTabs()).toEqual(['日本語 admin.post_form.tab_has_error']);
+      expect(ctx.activeTab()).toContain('日本語');
+      const state = ctx.page.state();
+      expect(
+        state.status === 'ready' &&
+          state.form.controls.translations.contains('ja'),
+      ).toBe(true);
+      expect(ctx.q('.tab-pane.active .alert-inline--success')).not.toBeNull();
+    });
+
+    it('ngôn ngữ vừa bị tắt (400 field languageCode): câu language_unavailable', async () => {
+      const ctx = await ready();
+      const pane = await ctx.openTab('日本語');
+      pane.querySelector<HTMLButtonElement>('.empty-state .btn')!.click();
+      await ctx.stable();
+      await ctx.submit();
+      await ctx.fail('POST', '/translations', 400, 'VALIDATION_ERROR', [
+        { field: 'languageCode', message: 'Ngôn ngữ đã tắt' },
+      ]);
+      expect(ctx.alertText()).toBe('admin.post_form.language_unavailable');
+    });
+
+    it('lỗi mạng ở một tab: không có thông báo trên form (đã có toast), tab có chấm đỏ', async () => {
+      const ctx = await ready();
+      ctx.groups['en'].controls.title.setValue('Angular tutorial 2');
+      await ctx.submit();
+      await ctx.fail('PATCH', '/translations/en', 500, 'INTERNAL_ERROR');
+      expect(ctx.alertText()).toBeNull();
+      expect(ctx.errorTabs()).toEqual([
+        'English admin.post_form.tab_has_error',
+      ]);
+      expect(ctx.status()).toMatch(/^admin\.post_form\.saved_at/);
+    });
+
+    it('lưu lại sau khi lỗi: xóa thông báo và chấm đỏ cũ', async () => {
+      const ctx = await ready();
+      ctx.groups['en'].controls.title.setValue('Angular tutorial 2');
+      await ctx.submit();
+      await ctx.fail('PATCH', '/translations/en', 500, 'INTERNAL_ERROR');
+      await ctx.submit();
+      await ctx.ok('PATCH', '/translations/en', {
+        ...postWithTranslations(),
+        translations: postWithTranslations().translations.map((t) =>
+          t.code === 'en' ? { ...t, title: 'Angular tutorial 2' } : t,
+        ),
+      });
+      expect(ctx.errorTabs()).toEqual([]);
+      expect(ctx.success).toHaveBeenCalledWith('admin.post_form.save_success');
     });
   });
 });

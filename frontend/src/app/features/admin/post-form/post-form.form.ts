@@ -6,7 +6,12 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { ApiErrorCode, FieldError } from '../../../core/api';
+import {
+  ApiError,
+  ApiErrorCode,
+  FieldError,
+  isApiError,
+} from '../../../core/api';
 import { AppValidators } from '../../../shared/forms';
 import { PostStatus } from '../posts/admin-posts.models';
 import {
@@ -313,4 +318,11 @@ export function changedTranslationFields(
   if (value.content !== saved.content) body.content = value.content;
   if (value.status !== saved.status) body.status = value.status;
   return Object.keys(body).length ? body : null;
+}
+
+/** Lỗi lạ (không qua errorInterceptor) coi như lỗi mạng */
+export function toApiError(err: unknown): ApiError {
+  return isApiError(err)
+    ? err
+    : { status: 0, code: 'NETWORK_ERROR', message: '', errors: [] };
 }

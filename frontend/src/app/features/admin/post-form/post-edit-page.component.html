@@ -1,5 +1,31 @@
 <app-editor-layout>
   @let current = state();
+  <!-- Thanh trên chỉ có khi đã tải bài. Mỗi khối @if một thẻ gốc để ng-content của editor-layout chọn đúng chỗ -->
+  @if (current.status === 'ready') {
+    <span class="editor-topbar__status" editorStatus>
+      @if (saving()) {
+        {{ 'common.saving' | translate }}
+      } @else {
+        <span>{{ 'admin.post_form.saved_at' | translate }}</span>
+        {{ savedAt() }}
+      }
+    </span>
+  }
+  @if (current.status === 'ready') {
+    <!-- Nút ở thanh trên, ngoài <form>: gửi form bằng thuộc tính form="postForm" -->
+    <button
+      type="submit"
+      form="postForm"
+      class="btn btn-primary btn-sm"
+      editorActions
+      appSubmitButton
+      [loading]="saving()"
+      [disabled]="uploading()"
+      [attr.title]="uploading() ? ('admin.editor.uploading' | translate) : null"
+    >
+      {{ 'common.save' | translate }}
+    </button>
+  }
   @switch (current.status) {
     @case ('not-found') {
       <!-- Màn 404 / 403 tại chỗ, URL giữ nguyên (docs mục 3.6) -->
@@ -34,7 +60,20 @@
         {{ 'admin.post_form.edit_title' | translate }}
       </h1>
 
-      <form id="postForm" [formGroup]="form" novalidate>
+      <form
+        id="postForm"
+        #formEl
+        [formGroup]="form"
+        novalidate
+        (ngSubmit)="submit(formEl)"
+      >
+        @if (formError(); as error) {
+          <div class="alert-inline mb-4" role="alert">
+            <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+            <div>{{ error.key | translate: error.params }}</div>
+          </div>
+        }
+
         <!-- Phần dùng chung cho mọi bản dịch (bảng posts). Ngôn ngữ gốc chỉ đọc khi sửa bài -->
         <section
           class="post-form__shared"
@@ -136,6 +175,11 @@
                 @if (tab.kind === 'saved' && tab.disabledLanguage) {
                   <span class="translation-tabs__missing">{{
                     'admin.post_form.language_disabled_short' | translate
+                  }}</span>
+                }
+                @if (errorTabs().has(tab.code)) {
+                  <span class="visually-hidden">{{
+                    'admin.post_form.tab_has_error' | translate
                   }}</span>
                 }
               </button>

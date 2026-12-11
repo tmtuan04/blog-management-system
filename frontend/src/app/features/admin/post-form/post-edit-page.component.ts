@@ -1,10 +1,16 @@
+import { formatDate } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   input,
   signal,
+  viewChild,
+  viewChildren,
 } from '@angular/core';
 import {
   takeUntilDestroyed,
@@ -22,12 +28,34 @@ import {
   NgbNavOutlet,
 } from '@ng-bootstrap/ng-bootstrap';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
-import { isApiError } from '../../../core/api';
+import {
+  Observable,
+  catchError,
+  concatMap,
+  finalize,
+  from,
+  map,
+  of,
+  startWith,
+  switchMap,
+  toArray,
+} from 'rxjs';
+import { ApiError, isApiError } from '../../../core/api';
+import { errorKey } from '../../../core/i18n/error-key';
 import { LanguageService } from '../../../core/i18n/language.service';
+import { DATE_FORMATS } from '../../../core/i18n/locale';
 import { EditorLayoutComponent } from '../../../layouts/editor-layout/editor-layout.component';
+import { SubmitButtonComponent } from '../../../shared/components/submit-button/submit-button.component';
 import { ThumbUploadComponent } from '../../../shared/components/thumb-upload/thumb-upload.component';
-import { FieldErrorComponent, InvalidDirective } from '../../../shared/forms';
+import { ToastService } from '../../../shared/components/toast/toast.service';
+import {
+  FieldErrorComponent,
+  InvalidDirective,
+  controlVersion,
+  revealErrors,
+  setServerErrors,
+  showsError,
+} from '../../../shared/forms';
 import { LocalDatePipe } from '../../../shared/pipes/local-date.pipe';
 import { ErrorPageComponent } from '../../errors/error-page.component';
 import { CategoryOption, PostStatus } from '../posts/admin-posts.models';
@@ -36,10 +64,20 @@ import {
   EditPostForm,
   POST_FORM_MESSAGES,
   TranslationForm,
+  changedPostFields,
+  changedTranslationFields,
   editPostForm,
+  toApiError,
+  toTranslationFields,
   translationGroup,
 } from './post-form.form';
-import { AdminPostDetail, AdminPostTranslation } from './post-form.models';
+import {
+  AdminPostDetail,
+  AdminPostTranslation,
+  CreateTranslationBody,
+  UpdatePostBody,
+  UpdateTranslationBody,
+} from './post-form.models';
 import { PostFormService } from './post-form.service';
 import { PostTranslationFormComponent } from './post-translation-form.component';
 
@@ -68,6 +106,26 @@ export type EditTab =
   /** Ngôn ngữ đang hoạt động chưa có bản dịch: empty-state với nút "Thêm bản dịch" */
   | { kind: 'missing'; code: string };
 
+/** Một lần gọi API khi bấm Lưu */
+type SavePart =
+  /** `PATCH /admin/posts/:id`: danh mục, thumbnail */
+  | { kind: 'shared'; body: UpdatePostBody }
+  /** `PATCH /admin/posts/:id/translations/:code` */
+  | { kind: 'update'; code: string; body: UpdateTranslationBody }
+  /** `POST /admin/posts/:id/translations` */
+  | { kind: 'create'; code: string; body: CreateTranslationBody };
+
+/** Kết quả một phần: bài mới nhất (mọi route sửa đều trả cả bài) hoặc lỗi */
+type SaveResult =
+  | { part: SavePart; post: AdminPostDetail }
+  | { part: SavePart; error: ApiError };
+
+/** Thông báo trên đầu form (`.alert-inline`): key dịch + tham số */
+export interface FormMessage {
+  key: string;
+  params?: Record<string, unknown>;
+}
+
 /** Chấm trạng thái trên tab. Lưu trữ dùng chấm xám rỗng như "chưa có" (phase 2 không có màu riêng) */
 const STATUS_DOTS: Record<PostStatus, string> = {
   published: 'translation-tabs__dot--published',
@@ -89,6 +147,10 @@ const STATUS_DOTS: Record<PostStatus, string> = {
  * Tab ngôn ngữ (`tabs`): bản gốc, rồi mỗi ngôn ngữ đang hoạt động theo thứ tự của `GET /languages`
  * (đã có bản dịch, bản dịch mới, hoặc "· Chưa có"), cuối cùng là bản dịch ở ngôn ngữ đã tắt.
  * Đổi ngôn ngữ giao diện không tải lại bài, nội dung đang sửa giữ nguyên.
+ *
+ * Lưu (docs mục 4.3): một nút trên thanh trên. Gửi lần lượt phần dùng chung (nếu đổi), rồi từng tab có thay đổi
+ * theo thứ tự tab; một phần lỗi không chặn phần sau. Lỗi theo ô gắn vào ô, lỗi khác hiện trên đầu form;
+ * tab lỗi có chấm đỏ. Mọi route sửa trả cả bài: response cuối cùng thành bài đã lưu (slug, ngày đăng mới).
  */
 @Component({
   selector: 'app-post-edit-page',
@@ -100,6 +162,7 @@ const STATUS_DOTS: Record<PostStatus, string> = {
     FieldErrorComponent,
     InvalidDirective,
     ThumbUploadComponent,
+    SubmitButtonComponent,
     LocalDatePipe,
     RouterLink,
     NgbNav,
@@ -117,6 +180,9 @@ export class PostEditPageComponent {
   private readonly postForm = inject(PostFormService);
   private readonly postsService = inject(AdminPostsService);
   private readonly language = inject(LanguageService);
+  private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   protected readonly messages = POST_FORM_MESSAGES;
 
@@ -163,6 +229,70 @@ export class PostEditPageComponent {
     return tabs;
   });
 
+  /** Đang gửi (phần dùng chung lẫn các bản dịch) */
+  protected readonly saving = signal(false);
+  /** Thông báo lỗi trên đầu form */
+  protected readonly formError = signal<FormMessage | null>(null);
+  /** Tab lưu lỗi mà lỗi không gắn được vào ô (trùng, lỗi mạng): giữ chấm đỏ tới lần lưu sau */
+  private readonly failedTabs = signal<ReadonlySet<string>>(new Set());
+
+  private readonly thumb = viewChild(ThumbUploadComponent);
+  private readonly translationForms = viewChildren(
+    PostTranslationFormComponent,
+  );
+  /** Còn ảnh đang tải (thumbnail hoặc ảnh trong editor của một tab): lưu lúc này thì bài thiếu ảnh đó */
+  protected readonly uploading = computed(
+    () =>
+      !!this.thumb()?.uploading() ||
+      this.translationForms().some((form) => form.uploading()),
+  );
+
+  /** Đổi mỗi khi giá trị, trạng thái, touched của form đổi (kể cả lỗi server) */
+  private readonly formChanged = controlVersion(() => {
+    const current = this.state();
+    return current.status === 'ready' ? current.form : null;
+  });
+  /** Tab có ô đang báo lỗi hoặc lưu lỗi: chấm đỏ + "(có lỗi)" cho trình đọc màn hình */
+  protected readonly errorTabs = computed(() => {
+    this.formChanged();
+    const current = this.state();
+    if (current.status !== 'ready') return new Set<string>();
+    const failed = this.failedTabs();
+    return new Set(
+      this.tabs()
+        .filter(
+          (tab) =>
+            failed.has(tab.code) ||
+            (tab.kind !== 'missing' &&
+              showsError(this.groupOf(current.form, tab.code))),
+        )
+        .map((tab) => tab.code),
+    );
+  });
+
+  /**
+   * "Đã lưu lúc ..." trên thanh trên: lần sửa gần nhất của bài hoặc một bản dịch (theo giờ máy).
+   * Trong ngày thì chỉ hiện giờ như phase 2, ngày khác thì kèm ngày.
+   */
+  protected readonly savedAt = computed(() => {
+    const current = this.state();
+    if (current.status !== 'ready') return null;
+    const { post } = current;
+    const latest = [
+      post.updatedAt,
+      ...post.translations.map((t) => t.updatedAt),
+    ]
+      .map((iso) => new Date(iso))
+      .reduce((a, b) => (b > a ? b : a));
+    const locale = this.language.uiLang();
+    const today = latest.toDateString() === new Date().toDateString();
+    return formatDate(
+      latest,
+      today ? 'HH:mm' : DATE_FORMATS[locale].datetime,
+      locale,
+    );
+  });
+
   /** Danh mục, tên theo ngôn ngữ đang chọn: tải lại khi đổi ngôn ngữ */
   protected readonly categories = toSignal(
     toObservable(this.language.current).pipe(
@@ -179,6 +309,8 @@ export class PostEditPageComponent {
       )
       .subscribe((state) => {
         this.state.set(state);
+        this.formError.set(null);
+        this.failedTabs.set(new Set());
         if (state.status === 'ready') {
           this.added.set([]);
           this.activeTab.set(state.post.languageCode);
@@ -191,6 +323,7 @@ export class PostEditPageComponent {
   }
 
   protected dotClass(tab: EditTab): string {
+    if (this.errorTabs().has(tab.code)) return 'translation-tabs__dot--error';
     if (tab.kind === 'missing') return 'translation-tabs__dot--none';
     if (tab.kind === 'new') return 'translation-tabs__dot--draft';
     return STATUS_DOTS[tab.translation.status];
@@ -231,6 +364,203 @@ export class PostEditPageComponent {
       this.language.languages().find((lang) => lang.code === code)?.name ??
       code.toUpperCase()
     );
+  }
+
+  protected submit(formElement: HTMLFormElement): void {
+    const current = this.state();
+    if (current.status !== 'ready' || this.saving() || this.uploading()) {
+      return;
+    }
+    const { form, post } = current;
+    this.formError.set(null);
+    this.failedTabs.set(new Set());
+    if (form.invalid) {
+      this.showErrors(form, formElement);
+      return;
+    }
+
+    const parts = this.changedParts(form, post);
+    if (!parts.length) {
+      // Không có gì thay đổi: mọi thứ đã lưu, không gọi API
+      this.toast.success('admin.post_form.save_success');
+      return;
+    }
+    this.saving.set(true);
+    from(parts)
+      .pipe(
+        concatMap((part) =>
+          this.send(post.id, part).pipe(
+            map((saved): SaveResult => ({ part, post: saved })),
+            catchError((err: unknown) =>
+              of<SaveResult>({ part, error: toApiError(err) }),
+            ),
+          ),
+        ),
+        toArray(),
+        finalize(() => this.saving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((results) => this.saved(form, formElement, results));
+  }
+
+  /** Các phần cần gửi, theo thứ tự: phần dùng chung, rồi các tab theo thứ tự trên thanh tab */
+  private changedParts(form: EditPostForm, post: AdminPostDetail): SavePart[] {
+    const value = form.getRawValue();
+    const parts: SavePart[] = [];
+    const shared = changedPostFields(value, post);
+    if (shared) parts.push({ kind: 'shared', body: shared });
+    for (const tab of this.tabs()) {
+      if (tab.kind === 'missing') continue;
+      const translation = value.translations[tab.code];
+      if (tab.kind === 'new') {
+        parts.push({
+          kind: 'create',
+          code: tab.code,
+          body: { languageCode: tab.code, ...toTranslationFields(translation) },
+        });
+        continue;
+      }
+      const body = changedTranslationFields(translation, tab.translation);
+      if (body) parts.push({ kind: 'update', code: tab.code, body });
+    }
+    return parts;
+  }
+
+  private send(postId: number, part: SavePart): Observable<AdminPostDetail> {
+    switch (part.kind) {
+      case 'shared':
+        return this.postForm.update(postId, part.body);
+      case 'update':
+        return this.postForm.updateTranslation(postId, part.code, part.body);
+      case 'create':
+        return this.postForm.addTranslation(postId, part.body);
+    }
+  }
+
+  private saved(
+    form: EditPostForm,
+    formElement: HTMLFormElement,
+    results: SaveResult[],
+  ): void {
+    const current = this.state();
+    // Đã chuyển sang bài khác trong lúc lưu
+    if (current.status !== 'ready' || current.form !== form) return;
+
+    // Các phần gửi lần lượt: response thành công cuối cùng đã gồm mọi phần lưu được trước đó
+    const latest = results.reduce<AdminPostDetail | null>(
+      (last, result) => ('post' in result ? result.post : last),
+      null,
+    );
+    if (latest) {
+      this.state.set({ status: 'ready', post: latest, form });
+      const savedCodes = new Set(latest.translations.map((t) => t.code));
+      this.added.update((codes) => codes.filter((c) => !savedCodes.has(c)));
+    }
+
+    const failures = results.filter(
+      (result): result is Extract<SaveResult, { error: ApiError }> =>
+        'error' in result,
+    );
+    if (!failures.length) {
+      this.toast.success('admin.post_form.save_success');
+      return;
+    }
+    this.reportFailures(form, formElement, failures);
+  }
+
+  private reportFailures(
+    form: EditPostForm,
+    formElement: HTMLFormElement,
+    failures: { part: SavePart; error: ApiError }[],
+  ): void {
+    const failedTabs = new Set<string>();
+    const messages: FormMessage[] = [];
+    let fieldErrors = false;
+    let sharedFieldErrors = false;
+
+    for (const { part, error } of failures) {
+      const code = part.kind === 'shared' ? null : part.code;
+      // Lỗi mạng, 5xx: errorInterceptor đã hiện toast
+      if (error.status === 0 || error.status >= 500) {
+        if (code) failedTabs.add(code);
+        continue;
+      }
+      if (error.code === 'VALIDATION_ERROR' && error.errors.length) {
+        const target = code ? form.controls.translations.controls[code] : form;
+        const { matched, unmatched } = setServerErrors(target, error);
+        if (matched.length) {
+          fieldErrors = true;
+          if (!code) sharedFieldErrors = true;
+        }
+        if (!unmatched.length) continue;
+      }
+      if (code) failedTabs.add(code);
+      messages.push(this.failureMessage(part, error));
+    }
+
+    this.failedTabs.set(failedTabs);
+    const firstTab = this.tabs().find(
+      (tab) =>
+        failedTabs.has(tab.code) ||
+        (tab.kind !== 'missing' && this.groupOf(form, tab.code).invalid),
+    );
+    this.formError.set(
+      messages[0] ??
+        (fieldErrors
+          ? {
+              key:
+                !sharedFieldErrors && firstTab
+                  ? 'admin.post_form.save_error_tab'
+                  : 'admin.post_form.save_error',
+            }
+          : null),
+    );
+    // Phần dùng chung đứng trên thanh tab: có lỗi ở đó thì giữ tab đang mở
+    if (!sharedFieldErrors && firstTab) this.activeTab.set(firstTab.code);
+    if (fieldErrors) {
+      afterNextRender(() => revealErrors(form, formElement), {
+        injector: this.injector,
+      });
+    }
+  }
+
+  /** Câu lỗi không gắn được vào ô nào */
+  private failureMessage(part: SavePart, error: ApiError): FormMessage {
+    if (part.kind === 'create') {
+      const params = { language: this.languageName(part.code) };
+      // Bản dịch ngôn ngữ này vừa được thêm ở nơi khác
+      if (error.code === 'CONFLICT') {
+        return { key: 'admin.post_form.translation_exists', params };
+      }
+      // Ngôn ngữ vừa bị tắt (lỗi của field languageCode)
+      if (error.errors.some((e) => e.field === 'languageCode')) {
+        return { key: 'admin.post_form.language_unavailable', params };
+      }
+    }
+    return { key: errorKey(error.code) };
+  }
+
+  /**
+   * Lỗi kiểm tra trước khi gửi: thông báo trên đầu form, mở tab có ô lỗi đầu tiên (phần dùng chung đứng
+   * trước các tab), rồi đặt focus vào ô đó sau khi tab hiện ra.
+   */
+  private showErrors(form: EditPostForm, formElement: HTMLFormElement): void {
+    const sharedInvalid =
+      form.controls.categoryId.invalid || form.controls.thumbnail.invalid;
+    const invalidTab = this.tabs().find(
+      (tab) => tab.kind !== 'missing' && this.groupOf(form, tab.code).invalid,
+    );
+    this.formError.set({
+      key:
+        !sharedInvalid && invalidTab
+          ? 'admin.post_form.save_error_tab'
+          : 'admin.post_form.save_error',
+    });
+    form.markAllAsTouched();
+    if (!sharedInvalid && invalidTab) this.activeTab.set(invalidTab.code);
+    afterNextRender(() => revealErrors(form, formElement), {
+      injector: this.injector,
+    });
   }
 
   /** Gọi API một lần cho mỗi id. Lỗi bắt trong luồng con để đổi id sau đó vẫn tải được */
