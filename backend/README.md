@@ -54,7 +54,7 @@ Seeder copy ảnh mẫu từ `database/seed-data/images/` vào `UPLOAD_DIR`. Khi
 
 Các lệnh `test*` chạy Jest với `node --experimental-vm-modules` vì `sanitize-html` 2.18 dùng `htmlparser2` dạng ESM. Gọi Jest trực tiếp (`npx jest`) sẽ báo lỗi "Must use import to load ES Module".
 
-Postman (cần dữ liệu vừa seed và app đang chạy):
+Postman và Playwright (`frontend/e2e/`) chỉ chạy trên `blog_test`: dựng lại `blog_test` từ seed rồi bật backend bằng `NODE_ENV=test UPLOAD_DIR=uploads/test npm run start:dev`, các bước đủ ở `docs/phase-3-backend.md` mục 6.4. Không chạy với backend dev, vì test sẽ để lại tài khoản `e2e-*`, `postman-*` và bài "E2E ..." trong `blog_dev`.
 
 ```bash
 postman collection run docs/postman/blog-api.postman_collection.json -e docs/postman/local.postman_environment.json

@@ -68,7 +68,7 @@ E2E cần MySQL và Redis đang chạy (`docker compose ps` ở gốc repo). Con
 
 Thêm folder của module vào `docs/postman/blog-api.postman_collection.json`: mỗi route một request, tên kèm mã UC, dùng `{{baseUrl}}`, `Authorization: Bearer {{adminAccessToken}}` (hoặc `ownerAccessToken`, `accessToken`), `Accept-Language: {{lang}}`, có test script kiểm tra mã HTTP và `success` giống request có sẵn. Chỉ sửa folder của module này.
 
-Nếu app đang chạy và dữ liệu vừa seed thì chạy thử:
+Chạy thử với backend ở chế độ test trên `blog_test` vừa dựng lại từ seed (`docs/phase-3-backend.md` mục 6.4), không chạy với backend dev vì collection tạo tài khoản `postman-*` trong `blog_dev`. Không có backend test thì ghi Postman "chưa chạy":
 
 ```bash
 postman collection run docs/postman/blog-api.postman_collection.json -e docs/postman/local.postman_environment.json

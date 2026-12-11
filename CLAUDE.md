@@ -22,6 +22,8 @@ Chạy trong `backend/`:
 
 Không gọi `npx jest` trực tiếp: Jest cần `--experimental-vm-modules`, chỉ các script `npm run test*` có sẵn cờ này.
 
+Test chỉ chạy trên `blog_test`, không bao giờ trên `blog_dev`. `npm run test:e2e` tự dùng `blog_test`. Playwright (`frontend/`, `npm run e2e`) và `postman collection run` gọi backend đang chạy, nên phải bật backend ở chế độ test (`NODE_ENV=test`) theo `docs/phase-3-backend.md` mục 6.4.
+
 Chạy trong `html/`: `npm run build` (SCSS thành `css/main.css`, file này được commit), `npm run check-links`, `npm run i18n:extract` / `npm run i18n:check` (đồng bộ key `data-i18n` với file dịch `html/i18n/vi.json`, `en.json`).
 
 ## Tài liệu là nguồn chuẩn

@@ -12,7 +12,8 @@ export default async function globalSetup(): Promise<void> {
   } catch (err) {
     throw new Error(
       `Không gọi được backend ở ${API} (${String(err)}).\n` +
-        'Bật backend trước: docker compose up -d (ở gốc repo), rồi cd backend && npm run start:dev.',
+        'Bật backend ở chế độ test trên blog_test trước (docs/phase-3-backend.md mục 6.4): ' +
+        'cd backend && NODE_ENV=test UPLOAD_DIR=uploads/test npm run start:dev.',
       { cause: err },
     );
   }

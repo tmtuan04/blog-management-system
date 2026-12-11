@@ -243,7 +243,7 @@ npm run test:e2e -- categories
 3. Tạo folder cho module mình (ví dụ `Categories`). Mỗi route một request, tên kèm mã UC (`UC15 - Thêm danh mục`), dùng `{{baseUrl}}`, header `Authorization: Bearer {{adminAccessToken}}` và `Accept-Language: {{lang}}`.
 4. Mỗi request có tab **Scripts → Post-response** kiểm tra mã HTTP và `success`, copy từ request có sẵn trong `00 - Auth`.
 5. Export lại cả collection (chuột phải vào collection → **Export** → Collection v2.1), ghi đè file cũ. **Chỉ sửa folder của mình.**
-6. Chạy thử cả collection bằng Postman CLI (app phải đang chạy, dữ liệu vừa seed):
+6. Chạy thử cả collection bằng Postman CLI. Không chạy với backend dev vì test sẽ tạo tài khoản, bài thử trong `blog_dev`. Trước khi chạy, dựng lại `blog_test` và bật backend ở chế độ test theo [phase-3-backend.md](phase-3-backend.md) mục 6.4:
 
    ```bash
    postman collection run docs/postman/blog-api.postman_collection.json -e docs/postman/local.postman_environment.json

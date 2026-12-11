@@ -531,6 +531,10 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Changed
 
+- Test chỉ chạy trên `blog_test`, không chạy trên `blog_dev`. Trước đây Playwright (`frontend/e2e/`) và `postman collection run` gọi backend dev, để lại trong `blog_dev` hơn 400 tài khoản `e2e-*`, `postman-*@test.local` và 431 bài "E2E ...", hiện ra trên trang chủ.
+  - `docs/phase-3-backend.md` mục 6.4 mới "Database cho test": các bước dựng lại `blog_test` từ seed (`DROP` / `CREATE DATABASE`, `FLUSHDB` Redis db 1, `npm run db:test:migrate`, `npm run db:seed -- --env test`), bật backend bằng `NODE_ENV=test UPLOAD_DIR=uploads/test npm run start:dev` (lệnh cho cả Git Bash và PowerShell), không chạy cùng lúc với `npm run test:e2e`, cách dọn `blog_dev` nếu lỡ chạy với backend dev. Mục 6.3 và checklist Postman trỏ tới mục 6.4.
+  - Trỏ tới mục 6.4: `frontend/e2e/README.md` (bước 1 phần "Chạy"), `backend/README.md`, `docs/phase-3-huong-dan.md` (bước Postman), `docs/phase-4-huong-dan.md` (bảng lệnh), `CLAUDE.md`, `.claude/rules/frontend.md`, skill `pr-ready` và `new-backend-module`.
+  - Comment trong `frontend/playwright.config.ts`, thông báo lỗi trong `e2e/global-setup.ts` và `e2e/support/accounts.ts` hướng dẫn bật backend test thay cho backend dev.
 - Phase 4 doc mục 8.3, cập nhật tiến độ ngày 09/12: ghi số PR và ngày merge cho A3 (PR #85, 07/12), A4 (PR #87, 08/12), B1 (PR #79, 04/12), B2 (PR #86, 08/12), C1 (PR #84, 07/12). A4: chuyển `(**đã xong**)` từ cột "Việc" lên sau mã việc như các dòng khác; ghi chú màn thử `/admin/editor-demo` đã lên `dev` mà chưa xóa.
 - Phase 4 doc mục 8.3: B0 (trang tĩnh backend UC11, UC18, PR #72) và C0 (kiểm tra tổng backend, PR #81) chuyển sang đã xong, khớp với bảng phase 3 (B6, C3 đã xong); A2 ghi thêm số PR #80.
 - Phase 4 doc mục 8.3: A2 (màn mẫu danh sách admin `/admin/posts`, UC13) chuyển sang đã xong. `frontend/README.md` thêm mục "Màn danh sách admin" (cách làm của màn mẫu để B2, B3, B4 copy).

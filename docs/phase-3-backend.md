@@ -390,13 +390,68 @@ Seeder hiệu năng riêng `npm run db:seed:perf` (C viết ở C3): sinh 10.000
 - `docs/postman/local.postman_environment.json`: `baseUrl`, `lang`, `accessToken`, `refreshToken`, `adminAccessToken`, `ownerAccessToken`. Không chứa mật khẩu thật.
 - Folder `00 - Auth` chạy đầu tiên, có script lưu token vào biến môi trường. Mọi request khác dùng `Bearer {{accessToken}}` và gửi `Accept-Language: {{lang}}`.
 - Mỗi request có test script kiểm tra mã HTTP và `success`.
-- Chạy cả collection bằng Postman CLI (dữ liệu phải vừa seed xong):
+- Chạy cả collection bằng Postman CLI, với backend ở chế độ test trên `blog_test` vừa dựng lại (mục 6.4), không chạy với backend dev:
 
   ```bash
   postman collection run docs/postman/blog-api.postman_collection.json -e docs/postman/local.postman_environment.json
   ```
 
 - Mỗi người thêm request cho API của mình trong cùng PR với API đó. Để tránh conflict file JSON: chỉ sửa folder của module mình, export lại cả collection rồi commit; ai merge sau thì rebase và export lại.
+
+### 6.4. Database cho test
+
+Mọi loại test tự động chỉ chạy trên database `blog_test` và Redis db 1, **không chạy trên `blog_dev`**. `blog_dev` để xem giao diện và làm demo: mỗi lần chạy, test tạo thêm tài khoản `e2e-*`, `postman-*` và bài "E2E ...", và chúng sẽ hiện ngay trên trang chủ.
+
+| Test | Database |
+| --- | --- |
+| `npm run test:e2e` (backend) | Tự dùng `blog_test`: `test/helpers/setup-env.ts` đặt `NODE_ENV=test`. Không cần làm gì thêm |
+| `npm run e2e`, `npm run e2e:screens` (Playwright, `frontend/`), `postman collection run` | Gọi API qua HTTP nên ghi vào database của backend đang chạy. Phải bật backend ở chế độ test theo các bước dưới đây |
+
+Các bước cho Playwright và Postman (chạy trong `backend/`):
+
+1. Tắt backend dev (Ctrl+C ở terminal `npm run start:dev` hoặc `npm run dev`). Backend test dùng cùng cổng 3000 để proxy của `ng serve` và `baseUrl` của Postman không phải đổi.
+2. Dựng lại `blog_test` từ seed. Bước này xóa sạch dữ liệu test cũ, kể cả dữ liệu do `npm run test:e2e` để lại:
+
+   ```bash
+   docker exec blog-mysql mysql -ublog -pblog -e "DROP DATABASE IF EXISTS blog_test; CREATE DATABASE blog_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+   docker exec blog-redis redis-cli -n 1 FLUSHDB
+   npm run db:test:migrate
+   ```
+
+   Sau đó nạp seed vào `blog_test`, ảnh mẫu chép vào `uploads/test/`:
+
+   ```bash
+   # Git Bash
+   UPLOAD_DIR=uploads/test npm run db:seed -- --env test
+   ```
+
+   ```powershell
+   # PowerShell
+   $env:UPLOAD_DIR='uploads/test'; npm run db:seed -- --env test
+   ```
+
+   Phải xóa cả database chứ không dùng `db:seed:undo`: `npm run test:e2e` `TRUNCATE` các bảng nhưng giữ bảng `sequelize_data`, nên seeder tưởng đã chạy rồi và bỏ qua.
+
+3. Bật backend ở chế độ test: `NODE_ENV=test` chọn `DB_TEST_NAME` (`blog_test`) và `REDIS_TEST_DB` (db 1) (`src/config/configuration.ts`). `UPLOAD_DIR=uploads/test` để ảnh test upload lên không lẫn vào `uploads/` của dev (`uploads/*` đã có trong `.gitignore`).
+
+   ```bash
+   # Git Bash
+   NODE_ENV=test UPLOAD_DIR=uploads/test npm run start:dev
+   ```
+
+   ```powershell
+   # PowerShell
+   $env:NODE_ENV='test'; $env:UPLOAD_DIR='uploads/test'; npm run start:dev
+   ```
+
+4. Chạy `npm run e2e` / `npm run e2e:screens` trong `frontend/`, hoặc `postman collection run` ở gốc repo.
+5. Xong thì Ctrl+C. Trên PowerShell, biến môi trường vẫn còn trong terminal đó: đóng terminal, hoặc chạy `Remove-Item Env:NODE_ENV, Env:UPLOAD_DIR` trước khi bật lại backend dev. Nếu không, `npm run start:dev` vẫn chạy trên `blog_test`.
+
+Lưu ý:
+
+- Không chạy `npm run test:e2e` cùng lúc với Playwright hoặc Postman: suite backend `TRUNCATE` `blog_test` và xóa Redis db 1 trước mỗi file. Chạy xong `test:e2e` thì làm lại bước 2 trước khi chạy Playwright.
+- Kiểm tra nhanh backend đang chạy trên database nào: `docker exec blog-mysql mysql -ublog -pblog blog_test -e "SELECT COUNT(*) FROM users"`. Số tài khoản phải tăng sau khi Playwright chạy.
+- Lỡ chạy test với backend dev thì dọn `blog_dev`: xóa bài của tài khoản `e2e-%@blog.local`, rồi xóa tài khoản `e2e-%@blog.local`, `postman-%@test.local` (bản dịch bài xóa theo `ON DELETE CASCADE`), rồi xóa Redis `cache:posts:*`, `cache:categories:*`. Ảnh upload của các tài khoản đó vẫn nằm trong `uploads/`.
 
 ---
 
@@ -558,7 +613,7 @@ Phase 3 kết thúc khi đạt hết các mục sau (mở rộng từ requiremen
 - [ ] Lỗi validate có `field` khớp tên field trong request.
 - [ ] Mọi API danh sách có phân trang, `limit` tối đa 50.
 - [ ] Swagger tại `/api-docs` có đủ mọi route, có mô tả lỗi, gọi thử được bằng Authorize.
-- [ ] Postman collection có đủ mọi route, `postman collection run` qua hết trên dữ liệu vừa seed.
+- [ ] Postman collection có đủ mọi route, `postman collection run` qua hết trên `blog_test` vừa dựng lại (mục 6.4).
 
 **Bảo mật**
 
