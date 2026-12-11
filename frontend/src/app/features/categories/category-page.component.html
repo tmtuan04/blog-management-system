@@ -1,0 +1,67 @@
+@if (state().status === 'not-found') {
+  <app-error-page [code]="404" />
+} @else {
+  <div class="site-body">
+    <main class="site-body__main">
+      <nav
+        class="category-chips"
+        [attr.aria-label]="'post.categories' | translate"
+      >
+        <a class="category-chip" routerLink="/">{{
+          'common.all' | translate
+        }}</a>
+        @for (item of categories(); track item.id) {
+          <a
+            class="category-chip"
+            [routerLink]="['/categories', item.slug]"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+            >{{ item.name }}</a
+          >
+        }
+      </nav>
+
+      @if (category(); as category) {
+        <header class="category-head">
+          <h1 class="category-head__title">{{ category.name }}</h1>
+          <p class="text-meta mb-0">
+            <span>{{ 'post.category' | translate }}</span> ·
+            {{ category.postCount }}
+            <span>{{ 'post.posts_count' | translate }}</span>
+          </p>
+        </header>
+      } @else if (state().status === 'loading') {
+        <header class="category-head placeholder-glow" aria-hidden="true">
+          <span
+            class="placeholder col-4 category-head__title d-inline-block"
+          ></span>
+        </header>
+      }
+
+      @if (postsLoading()) {
+        <app-post-card-skeleton class="post-list" [count]="5" />
+      } @else if (!postsFailed()) {
+        @if (posts().length) {
+          <div class="post-list">
+            @for (post of posts(); track post.slug) {
+              <app-post-card [post]="post" />
+            }
+          </div>
+          <app-pagination [meta]="meta()" />
+        } @else {
+          <app-empty-state
+            icon="bi-journal-x"
+            title="category.empty_title"
+            text="category.empty_text"
+            [params]="{ language: languageName() }"
+          >
+            <a class="btn btn-outline-secondary" routerLink="/">{{
+              'common.back_home' | translate
+            }}</a>
+          </app-empty-state>
+        }
+      }
+      <!-- Lỗi mạng, 5xx: errorInterceptor đã hiện toast -->
+    </main>
+  </div>
+}

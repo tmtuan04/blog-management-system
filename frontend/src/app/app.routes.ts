@@ -44,6 +44,16 @@ export const routes: Routes = [
         data: { code: 403 },
         title: 'error.forbidden_title',
       },
+
+      // Không khai báo `title`: màn tự đặt tên danh mục bằng PageTitle
+      {
+        path: 'categories/:slug',
+        loadComponent: () =>
+          import('./features/categories/category-page.component').then(
+            (m) => m.CategoryPageComponent,
+          ),
+      },
+
       // Không khai báo `title`: màn tự đặt tiêu đề bài bằng PageTitle
       {
         path: 'posts/:slug',
