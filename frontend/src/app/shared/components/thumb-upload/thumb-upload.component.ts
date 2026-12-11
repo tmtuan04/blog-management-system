@@ -21,6 +21,7 @@ import {
   imageUploadFailure,
 } from '../../../core/upload/upload.service';
 import { UploadUrlPipe } from '../../pipes/upload-url.pipe';
+import { ImageCropService } from './image-crop.service';
 
 let nextId = 0;
 
@@ -29,8 +30,9 @@ let nextId = 0;
  * docs/phase-4-frontend.md mục 3.8 (UploadService dùng chung với rich-text-editor).
  *
  * Là form control: giá trị là đường dẫn `uploads/images/<uuid>.<đuôi>` trả về từ `POST /uploads/images`,
- * `null` khi chưa có ảnh hoặc bấm "Xóa ảnh". Chọn file (bấm hoặc kéo thả) là upload ngay; kiểm tra đuôi
- * và dung lượng trước khi gửi. Lỗi chọn / tải ảnh hiện ngay dưới khung, không có toast.
+ * `null` khi chưa có ảnh hoặc bấm "Xóa ảnh". Chọn file (bấm hoặc kéo thả): kiểm tra đuôi và dung lượng,
+ * mở hộp cắt ảnh 3:2 (`ImageCropService`), bấm "Dùng ảnh này" thì tải ảnh đã cắt lên; hủy thì giữ ảnh cũ.
+ * Lỗi chọn / tải ảnh hiện ngay dưới khung, không có toast.
  * `uploading()` cho màn biết ảnh còn đang tải (khóa nút Lưu).
  *
  * Nhãn của ô do màn đặt (câu phụ khác nhau: "không bắt buộc" khi tạo, "dùng chung mọi ngôn ngữ" khi sửa),
@@ -141,6 +143,7 @@ export class ThumbUploadComponent implements ControlValueAccessor {
   protected readonly errorId = computed(() => `${this.inputId()}-error`);
 
   private readonly uploads = inject(UploadService);
+  private readonly cropper = inject(ImageCropService);
   private readonly language = inject(LanguageService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly ngControl = inject(NgControl, {
@@ -160,9 +163,12 @@ export class ThumbUploadComponent implements ControlValueAccessor {
   private onChange: (value: string | null) => void = () => undefined;
   private onTouched: () => void = () => undefined;
   private upload?: Subscription;
+  /** Màn đã đóng trong lúc hộp cắt ảnh còn mở: không tải ảnh lên nữa */
+  private destroyed = false;
 
   constructor() {
     if (this.ngControl) this.ngControl.valueAccessor = this;
+    this.destroyRef.onDestroy(() => (this.destroyed = true));
   }
 
   /** Không cho chọn ảnh khác khi form khóa hoặc đang tải một ảnh */
@@ -191,7 +197,7 @@ export class ThumbUploadComponent implements ControlValueAccessor {
     const file = input.files?.[0];
     // Xóa để chọn lại đúng file đó (sau khi lỗi) vẫn có sự kiện change
     input.value = '';
-    if (file) this.choose(file);
+    if (file) void this.choose(file);
   }
 
   protected onDragOver(event: DragEvent): void {
@@ -203,7 +209,7 @@ export class ThumbUploadComponent implements ControlValueAccessor {
   protected onDrop(event: DragEvent): void {
     event.preventDefault();
     const file = event.dataTransfer?.files[0];
-    if (file && !this.locked()) this.choose(file);
+    if (file && !this.locked()) void this.choose(file);
   }
 
   protected remove(): void {
@@ -214,15 +220,33 @@ export class ThumbUploadComponent implements ControlValueAccessor {
     this.onTouched();
   }
 
-  private choose(file: File): void {
+  private async choose(file: File): Promise<void> {
     this.onTouched();
     this.error.set(null);
+    if (this.showFileProblem(file)) return;
+
+    const result = await this.cropper.crop(file);
+    if (this.destroyed) return;
+    if (result.status === 'cancelled') return;
+    if (result.status === 'unreadable') {
+      this.error.set(imageFileError('type', file, this.language.uiLang()));
+      return;
+    }
+    // Ảnh cắt từ PNG lớn vẫn có thể quá 2MB: kiểm tra lại trước khi gửi
+    if (this.showFileProblem(result.file)) return;
+    this.send(result.file);
+  }
+
+  /** Hiện lỗi đuôi / dung lượng nếu có, trả `true` khi file không gửi được */
+  private showFileProblem(file: File): boolean {
     const problem = checkImageFile(file);
     if (problem) {
       this.error.set(imageFileError(problem, file, this.language.uiLang()));
-      return;
     }
+    return !!problem;
+  }
 
+  private send(file: File): void {
     this.upload?.unsubscribe();
     this.percent.set(0);
     this.pending.set(true);

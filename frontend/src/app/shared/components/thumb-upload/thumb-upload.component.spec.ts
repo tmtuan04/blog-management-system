@@ -11,9 +11,12 @@ import {
   UploadEvent,
   UploadService,
 } from '../../../core/upload/upload.service';
+import { CropResult, ImageCropService } from './image-crop.service';
 import { ThumbUploadComponent } from './thumb-upload.component';
 
 const uploadImage = vi.fn();
+/** Mặc định: bấm "Dùng ảnh này" mà không đổi khung, ảnh cắt là chính file đã chọn */
+const crop = vi.fn<(file: File) => Promise<CropResult>>();
 
 @Component({
   imports: [ReactiveFormsModule, ThumbUploadComponent],
@@ -37,10 +40,15 @@ describe('ThumbUploadComponent', () => {
 
   beforeEach(() => {
     uploadImage.mockReset();
+    crop.mockReset();
+    crop.mockImplementation((file) =>
+      Promise.resolve({ status: 'cropped', file }),
+    );
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
         { provide: UploadService, useValue: { uploadImage } },
+        { provide: ImageCropService, useValue: { crop } },
         { provide: LanguageService, useValue: { uiLang: () => 'vi' } },
       ],
     });
@@ -127,6 +135,7 @@ describe('ThumbUploadComponent', () => {
   it('sai định dạng: lỗi dưới khung, khung đỏ, không gửi', async () => {
     const { fileInput, q, choose, errorText } = await setup();
     await choose(png('anh.gif'));
+    expect(crop).not.toHaveBeenCalled();
     expect(uploadImage).not.toHaveBeenCalled();
     expect(errorText()).toBe('validation.image_type');
     expect(q('.thumb-upload__drop')?.classList).toContain('is-invalid');
@@ -145,6 +154,7 @@ describe('ThumbUploadComponent', () => {
     });
     translate.use('vi');
     await choose(png('lon.png', IMAGE_MAX_BYTES * 1.25));
+    expect(crop).not.toHaveBeenCalled();
     expect(uploadImage).not.toHaveBeenCalled();
     expect(errorText()).toBe('lon.png nặng 2,5MB');
   });
@@ -235,5 +245,57 @@ describe('ThumbUploadComponent', () => {
       )?.disabled,
     ).toBe(true);
     expect(q('.thumb-upload__actions label')?.classList).toContain('disabled');
+  });
+
+  it('chọn ảnh hợp lệ: mở hộp cắt với file đó, tải lên ảnh đã cắt', async () => {
+    const { host, choose } = await setup();
+    uploadReturnsSubject();
+    const original = png('goc.png', 500);
+    const cropped = png('goc.png', 120);
+    crop.mockResolvedValue({ status: 'cropped', file: cropped });
+    await choose(original);
+    expect(crop).toHaveBeenCalledWith(original);
+    expect(uploadImage).toHaveBeenCalledWith(cropped);
+    expect(host.thumb().uploading()).toBe(true);
+  });
+
+  it('hủy cắt ảnh: không gửi, giữ ảnh cũ, không lỗi', async () => {
+    const { host, q, choose, errorText } = await setup('uploads/images/a.webp');
+    crop.mockResolvedValue({ status: 'cancelled' });
+    await choose(png());
+    expect(uploadImage).not.toHaveBeenCalled();
+    expect(host.control.value).toBe('uploads/images/a.webp');
+    expect(errorText()).toBeNull();
+    expect(q('.thumb-upload__preview img')).not.toBeNull();
+  });
+
+  it('ảnh không đọc được (file hỏng): câu image_type, không gửi', async () => {
+    const { choose, errorText } = await setup();
+    crop.mockResolvedValue({ status: 'unreadable' });
+    await choose(png('hong.png'));
+    expect(uploadImage).not.toHaveBeenCalled();
+    expect(errorText()).toBe('validation.image_type');
+  });
+
+  it('ảnh đã cắt vẫn quá 2MB: báo lỗi dung lượng, không gửi', async () => {
+    const { choose, errorText } = await setup();
+    crop.mockResolvedValue({
+      status: 'cropped',
+      file: png('anh.png', IMAGE_MAX_BYTES + 1),
+    });
+    await choose(png());
+    expect(uploadImage).not.toHaveBeenCalled();
+    expect(errorText()).toBe('validation.image_too_large');
+  });
+
+  it('màn đóng khi hộp cắt còn mở: không gửi', async () => {
+    const { fixture, choose } = await setup();
+    let finish!: (result: CropResult) => void;
+    crop.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await choose(png());
+    fixture.destroy();
+    finish({ status: 'cropped', file: png() });
+    await Promise.resolve();
+    expect(uploadImage).not.toHaveBeenCalled();
   });
 });

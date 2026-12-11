@@ -16,14 +16,14 @@
 </head>
 <!--
   Trạng thái demo chia làm 2 nhóm dữ liệu:
-  - Form trống (bài mới): normal, error, image-error
+  - Form trống (bài mới): normal, error, image-error, crop (vừa chọn ảnh: mở hộp cắt ảnh 3:2 trước khi tải lên)
   - Form đã điền:         filled, uploading, loading, preview, preview-mobile (mở modal xem trước),
                           translation, preview-translation (đang soạn / xem trước bản dịch English),
                           translations (chọn 4 bản dịch: khung hiện 3 chip và "+1", mở sẵn menu chọn)
   Ô nào khác nhau giữa 2 nhóm thì có 2 bản, mỗi bản gắn data-demo của nhóm mình.
   translation, preview-translation, translations tự chọn English ở ô "Bản dịch" (data-demo-checked) và mở tab English (data-demo-tab).
 -->
-<body data-demo-states="normal filled error image-error uploading loading preview preview-mobile translation preview-translation translations" data-demo-label-normal="Bài mới" data-demo-label-filled="Đã điền" data-demo-label-image-error="Lỗi ảnh" data-demo-label-uploading="Đang tải ảnh" data-demo-label-loading="Đang lưu" data-demo-label-preview="Xem trước (desktop)" data-demo-label-preview-mobile="Xem trước (mobile)" data-demo-label-translation="Soạn bản dịch" data-demo-label-preview-translation="Xem trước bản dịch" data-demo-label-translations="Nhiều bản dịch" data-demo-auths="blog_owner super_admin">
+<body data-demo-states="normal filled error image-error crop uploading loading preview preview-mobile translation preview-translation translations" data-demo-label-normal="Bài mới" data-demo-label-filled="Đã điền" data-demo-label-image-error="Lỗi ảnh" data-demo-label-crop="Cắt ảnh" data-demo-label-uploading="Đang tải ảnh" data-demo-label-loading="Đang lưu" data-demo-label-preview="Xem trước (desktop)" data-demo-label-preview-mobile="Xem trước (mobile)" data-demo-label-translation="Soạn bản dịch" data-demo-label-preview-translation="Xem trước bản dịch" data-demo-label-translations="Nhiều bản dịch" data-demo-auths="blog_owner super_admin">
 
   <!-- component: editor-topbar -->
   <header class="editor-topbar">
@@ -210,7 +210,7 @@
         </div>
         <!-- /component: multi-select -->
 
-        <div data-demo="normal error image-error">
+        <div data-demo="normal crop error image-error">
           <label class="form-label" for="postCategory" data-i18n="admin.post_form.category">Danh mục</label>
           <select class="form-select" id="postCategory" name="category_id" data-demo-invalid>
             <option value="" selected data-i18n="admin.post_form.category_placeholder">Chọn danh mục</option>
@@ -241,7 +241,7 @@
             <span class="text-body-secondary fw-normal" data-i18n="common.optional">(không bắt buộc)</span>
           </span>
 
-          <div data-demo="normal error image-error">
+          <div data-demo="normal crop error image-error">
             <input type="file" class="thumb-upload__input visually-hidden" id="postThumbnail" name="thumbnail" accept="image/jpeg,image/png,image/webp" aria-labelledby="postThumbnailLabel">
             <label class="thumb-upload__drop" for="postThumbnail" data-demo-invalid="image-error">
               <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
@@ -270,7 +270,7 @@
            Nhãn "Gốc" theo ô "Ngôn ngữ gốc". JS: js/post-language-select.js -->
       <ul class="nav nav-tabs translation-tabs" id="postLanguageTabs" role="tablist" aria-label="Bản dịch theo ngôn ngữ" data-i18n-aria-label="admin.post_form.translations">
         <li class="nav-item" role="presentation" data-lang-tab="vi">
-          <button type="button" class="nav-link active" id="postTabVi" data-bs-toggle="tab" data-bs-target="#postTranslationVi" role="tab" aria-controls="postTranslationVi" aria-selected="true" data-lang="vi" data-demo-tab="normal filled error image-error uploading loading preview preview-mobile">
+          <button type="button" class="nav-link active" id="postTabVi" data-bs-toggle="tab" data-bs-target="#postTranslationVi" role="tab" aria-controls="postTranslationVi" aria-selected="true" data-lang="vi" data-demo-tab="normal crop filled error image-error uploading loading preview preview-mobile">
             Tiếng Việt
             <span class="translation-tabs__origin" data-tab-origin data-i18n="admin.posts.original_language">Gốc</span>
           </button>
@@ -307,7 +307,7 @@
           <div data-i18n="admin.post_form.translation_optional_hint">Bản dịch không bắt buộc. Để trống cả tiêu đề và nội dung thì bài chỉ có bản gốc, có thể thêm bản dịch sau ở trang sửa bài.</div>
         </div>
 
-        <div data-demo="normal error image-error">
+        <div data-demo="normal crop error image-error">
           <label class="visually-hidden" for="postTitle" data-i18n="admin.post_form.title">Tiêu đề</label>
           <textarea class="post-form__title text-post-title" id="postTitle" name="translations[vi][title]" rows="1" placeholder="Tiêu đề" data-i18n-placeholder="admin.post_form.title" data-demo-invalid></textarea>
           <div class="invalid-feedback" data-i18n="validation.post_title_length">Tiêu đề cần từ 5 đến 255 ký tự.</div>
@@ -342,7 +342,7 @@
               <button type="button" class="editor__tool" aria-label="Chèn ảnh" data-i18n-aria-label="admin.editor.image"><i class="bi bi-image" aria-hidden="true"></i></button>
             </div>
 
-            <div class="editor__content prose" id="postContent" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Nội dung" data-i18n-aria-label="admin.editor.content" aria-placeholder="Kể câu chuyện của bạn..." data-i18n-aria-placeholder="admin.editor.placeholder" data-demo="normal error image-error"></div>
+            <div class="editor__content prose" id="postContent" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Nội dung" data-i18n-aria-label="admin.editor.content" aria-placeholder="Kể câu chuyện của bạn..." data-i18n-aria-placeholder="admin.editor.placeholder" data-demo="normal crop error image-error"></div>
 
             <div class="editor__content prose" id="postContentFilled" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Nội dung" data-i18n-aria-label="admin.editor.content" aria-placeholder="Kể câu chuyện của bạn..." data-i18n-aria-placeholder="admin.editor.placeholder" data-demo="filled uploading loading preview preview-mobile translation preview-translation translations">
               <p>Tháng mười, Hà Giang bắt đầu vào mùa hoa tam giác mạch. Chúng tôi xuất phát từ Hà Nội lúc 9 giờ tối, ngủ một giấc trên xe khách và tỉnh dậy giữa <strong>những con đèo phủ sương</strong>.</p>
@@ -401,7 +401,7 @@
           <div data-i18n="admin.post_form.translation_optional_hint">Bản dịch không bắt buộc. Để trống cả tiêu đề và nội dung thì bài chỉ có bản gốc, có thể thêm bản dịch sau ở trang sửa bài.</div>
         </div>
 
-        <div data-demo="normal filled error image-error uploading loading preview preview-mobile">
+        <div data-demo="normal crop filled error image-error uploading loading preview preview-mobile">
           <label class="visually-hidden" for="postTitleEn" data-i18n="admin.post_form.title">Tiêu đề</label>
           <textarea class="post-form__title text-post-title" id="postTitleEn" name="translations[en][title]" rows="1" placeholder="Tiêu đề" data-i18n-placeholder="admin.post_form.title"></textarea>
 
@@ -435,7 +435,7 @@
               <button type="button" class="editor__tool" aria-label="Chèn ảnh" data-i18n-aria-label="admin.editor.image"><i class="bi bi-image" aria-hidden="true"></i></button>
             </div>
 
-            <div class="editor__content prose" id="postContentEn" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Nội dung" data-i18n-aria-label="admin.editor.content" aria-placeholder="Kể câu chuyện của bạn..." data-i18n-aria-placeholder="admin.editor.placeholder" data-demo="normal filled error image-error uploading loading preview preview-mobile"></div>
+            <div class="editor__content prose" id="postContentEn" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Nội dung" data-i18n-aria-label="admin.editor.content" aria-placeholder="Kể câu chuyện của bạn..." data-i18n-aria-placeholder="admin.editor.placeholder" data-demo="normal crop filled error image-error uploading loading preview preview-mobile"></div>
 
             <div class="editor__content prose" id="postContentEnFilled" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Nội dung" data-i18n-aria-label="admin.editor.content" aria-placeholder="Kể câu chuyện của bạn..." data-i18n-aria-placeholder="admin.editor.placeholder" data-demo="translation preview-translation translations">
               <p>In October, Ha Giang enters buckwheat flower season. We left Hanoi at 9 p.m., slept on the night bus and woke up among <strong>mist-covered mountain passes</strong>.</p>
@@ -520,6 +520,34 @@
       </div>
     </form>
   </main>
+
+  <!-- component: image-crop-dialog -->
+  <!-- Chọn hoặc kéo thả ảnh thumbnail thì mở hộp này: cắt theo tỉ lệ 3:2 trên trình duyệt rồi mới tải ảnh đã cắt lên.
+       Hủy thì giữ ảnh cũ. Phase 4 đặt <image-cropper> (ngx-image-cropper) trong .image-crop; ở đây khung cắt là ảnh tĩnh -->
+  <div class="modal fade" id="imageCropModal" tabindex="-1" aria-labelledby="imageCropTitle" aria-hidden="true" data-demo-modal="crop">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header border-0 pb-0">
+          <h2 class="modal-title fs-5" id="imageCropTitle" data-i18n="admin.post_form.crop_title">Cắt ảnh thumbnail</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng" data-i18n-aria-label="common.close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-body-secondary small mb-3" data-i18n="admin.post_form.crop_hint">Kéo khung để chọn phần ảnh hiện trên thẻ bài viết và đầu trang bài. Khung giữ tỉ lệ 3:2.</p>
+          <div class="image-crop">
+            <div class="image-crop__stage">
+              <img src="../assets/img/posts/5.svg" alt="Ảnh đang cắt" data-i18n-alt="admin.post_form.crop_image">
+              <span class="image-crop__frame" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-i18n="common.cancel">Hủy</button>
+          <button type="button" class="btn btn-primary" data-bs-dismiss="modal" data-i18n="admin.post_form.crop_apply">Dùng ảnh này</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- /component: image-crop-dialog -->
 
   <!-- component: post-preview -->
   <!-- Xem trước bài đang soạn như trên trang chi tiết bài viết. js/post-preview.js dựng nội dung iframe mỗi lần mở -->
