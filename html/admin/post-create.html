@@ -255,6 +255,8 @@
             <img src="../assets/img/posts/5.svg" alt="Xem trước ảnh thumbnail" data-i18n-alt="admin.post_form.thumbnail_preview">
             <div class="thumb-upload__actions">
               <label class="btn btn-outline-secondary btn-sm" for="postThumbnail" data-i18n="admin.post_form.thumbnail_change">Đổi ảnh</label>
+              <!-- Cắt lại ảnh đang dùng: mở hộp cắt ảnh (image-crop-dialog), ảnh cắt được tải lên thành file mới -->
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#imageCropModal" data-i18n="admin.post_form.thumbnail_recrop">Cắt lại</button>
               <button type="button" class="btn btn-outline-secondary btn-sm" aria-label="Xóa ảnh" data-i18n-aria-label="admin.post_form.thumbnail_remove">
                 <i class="bi bi-trash3" aria-hidden="true"></i>
               </button>
@@ -522,7 +524,7 @@
   </main>
 
   <!-- component: image-crop-dialog -->
-  <!-- Chọn hoặc kéo thả ảnh thumbnail thì mở hộp này: cắt theo tỉ lệ 3:2 trên trình duyệt rồi mới tải ảnh đã cắt lên.
+  <!-- Chọn hoặc kéo thả ảnh thumbnail, hoặc bấm "Cắt lại" ở ảnh đang có, thì mở hộp này: cắt theo tỉ lệ 3:2 trên trình duyệt rồi mới tải ảnh đã cắt lên.
        Hủy thì giữ ảnh cũ. Phase 4 đặt <image-cropper> (ngx-image-cropper) trong .image-crop; ở đây khung cắt là ảnh tĩnh -->
   <div class="modal fade" id="imageCropModal" tabindex="-1" aria-labelledby="imageCropTitle" aria-hidden="true" data-demo-modal="crop">
     <div class="modal-dialog modal-dialog-centered modal-lg">

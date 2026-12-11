@@ -143,6 +143,7 @@
       "thumbnail_drop": "Drag an image here or click to choose",
       "thumbnail_hint": "JPG, PNG or WebP, up to 2MB",
       "thumbnail_preview": "Thumbnail preview",
+      "thumbnail_recrop": "Crop again",
       "thumbnail_remove": "Remove image",
       "thumbnail_shared": "(shared by all languages)",
       "title": "Title",
