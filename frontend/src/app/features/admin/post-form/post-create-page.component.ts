@@ -42,7 +42,7 @@ import {
   switchMap,
   toArray,
 } from 'rxjs';
-import { ApiError, isApiError } from '../../../core/api';
+import { ApiError } from '../../../core/api';
 import { errorKey } from '../../../core/i18n/error-key';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { EditorLayoutComponent } from '../../../layouts/editor-layout/editor-layout.component';
@@ -72,6 +72,7 @@ import {
   TranslationForm,
   createPostErrorPath,
   createPostForm,
+  toApiError,
   toCreatePostBody,
   translationGroup,
   translationsToCreate,
@@ -442,11 +443,4 @@ export class PostCreatePageComponent {
     if (languages.some((lang) => lang.code === current)) return current;
     return this.language.defaultLanguage()?.code ?? languages[0]?.code ?? '';
   }
-}
-
-/** Lỗi lạ (không qua errorInterceptor) coi như lỗi mạng */
-function toApiError(err: unknown): ApiError {
-  return isApiError(err)
-    ? err
-    : { status: 0, code: 'NETWORK_ERROR', message: '', errors: [] };
 }

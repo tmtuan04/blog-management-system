@@ -61,6 +61,15 @@ const SCREENS: {
     as: 'blog_owner',
     ready: '#postCategory:has(option + option)',
   },
+  // Màn sửa bài: bài seed id 1 của owner1 (bản gốc vi, có bản English, ảnh bìa)
+  {
+    name: 'post-edit',
+    path: '/admin/posts/1/edit',
+    as: 'blog_owner',
+    // Danh mục đã tải và bài đã tải (slug của tab gốc)
+    ready:
+      '#postForm:has(#postCategory option + option):has(.translation-meta__slug)',
+  },
   // Bài seed có ảnh bìa, 2 ngôn ngữ, bình luận, bài cùng danh mục (UC06)
   {
     name: 'post-detail',
