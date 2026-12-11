@@ -528,7 +528,7 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | C0 (**đã xong**: PR #81 merge 04/12) | C3 của phase 3 (kiểm tra tổng backend) | | Việc còn lại của phase 3, làm trong lúc chờ A1 |
 | C1 (**đã xong**: PR #84 merge 07/12) | `ToastService` + component toast; `ThemeService` + nút đổi theme + script chặn trong `index.html` (UC10) | A1 | **Merge sớm** vì mọi màn có thông báo đều cần toast. Theo `html/js/theme.js` và `components/_toast.scss` |
 | C2 (**đã xong**) | Trang chủ `/` (UC05): chip danh mục, danh sách thẻ bài, phân trang, sidebar | A1 | Dùng `post-card`, `pagination`, `empty-state` của A1. Gặp chỗ chưa rõ thì hỏi A trước khi làm |
-| C3 | Bài theo danh mục `/categories/:slug` (UC07) | C2 | Dùng lại phần danh sách của C2 |
+| C3 (**đã xong**) | Bài theo danh mục `/categories/:slug` (UC07) | C2 | Dùng lại phần danh sách của C2 |
 | C4 | Bộ chọn ngôn ngữ trên header và offcanvas (UC09): danh sách từ `LanguageService`, đổi ngôn ngữ, đổi slug ở trang danh mục | A3, C3 | `LanguageService` đã có ở A1, C chỉ làm giao diện và gọi `use(code)`. Đổi slug ở chi tiết bài do A3 làm sẵn |
 | C5 | Kiểm tra tổng theo mục 9: kịch bản mọi UC Must bằng 4 vai trò, 360px / 768px / 1280px, sáng/tối, `vi`/`en`, Chrome / Edge / Firefox; ghi lỗi thành danh sách, lỗi trong một màn chuyển người làm màn đó, lỗi phần nền chuyển A | Mọi việc Must | Làm sau cùng. Ghi danh sách lỗi vào mô tả PR |
 
