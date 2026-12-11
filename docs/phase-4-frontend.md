@@ -138,7 +138,7 @@ Các phần trong mục này là phần nền. Sửa phần nền (`core/`, `sha
 
 ### 3.1. Gọi API và kiểu dữ liệu
 
-- `apiUrlInterceptor` thêm `/api/v1` trước đường dẫn tương đối. Service chỉ viết `this.http.get('/posts')`.
+- `apiUrlInterceptor` thêm `/api/v1` trước đường dẫn tương đối. Service chỉ viết `this.http.get('/posts')`. Request tới file tĩnh của backend (ảnh trong `/uploads`) gắn `context: staticFile()` để giữ nguyên đường dẫn.
 - Kiểu chung trong `core/api/`:
 
   ```ts
@@ -274,7 +274,7 @@ Router bật `withComponentInputBinding()` (tham số route vào thẳng `input(
 | `theme-toggle` | `.theme-toggle` | C1 làm |
 | `toast` + `ToastService` | `.toast-container`, `.toast__icon` | C1 làm. `toast.success(key, params?)`, `toast.error(key)` |
 | `rich-text-editor` | `.editor` | A4 làm (mục 3.8) |
-| `thumb-upload` | `.thumb-upload`, `.image-crop` | A5 làm, B1 dùng lại cho avatar nếu hợp. Chọn ảnh thì mở hộp cắt ảnh 3:2 (`ImageCropService`), bấm "Dùng ảnh này" mới tải lên |
+| `thumb-upload` | `.thumb-upload`, `.image-crop` | A5 làm, B1 dùng lại cho avatar nếu hợp. Chọn ảnh thì mở hộp cắt ảnh 3:2 (`ImageCropService`), bấm "Dùng ảnh này" mới tải lên. "Cắt lại" cắt ảnh đang dùng: tải ảnh về, mở cùng hộp, tải bản cắt lên thành file mới |
 
 Pipe `uploadUrl`: đổi đường dẫn API trả (`uploads/images/<uuid>.webp`) thành URL hiển thị (`/uploads/images/<uuid>.webp`). `null` thì component tự hiện ảnh thay thế hoặc ẩn khối ảnh.
 
