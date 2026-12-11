@@ -89,6 +89,10 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
   - Nút "Xem trước" trên thanh trên, dùng chung hộp `post-preview` với màn tạo bài: chọn được các ngôn ngữ đã có nội dung (bỏ tab "· Chưa có"), mở sẵn tab đang mở (đang ở tab "· Chưa có" thì bản gốc); rời màn thì đóng hộp.
   - Sửa: phần cần gửi khi bấm Lưu so với giá trị form lúc tải bài hoặc lúc lưu thành công gần nhất, không so với nội dung server trả. Trước đây server làm sạch HTML khác editor nên bấm Lưu lần nữa vẫn gửi lại `content` dù không sửa gì.
   - Unit test `post-edit-page.component.spec.ts` thêm 9 test (49 test).
+- Màn soạn bài (A5), bước 17 - kiểm tra màn sửa bài trên trình duyệt:
+  - Playwright `e2e/post-edit.e2e.ts`: đổi danh mục và bản English rồi lưu (đúng hai request `PATCH`, slug cập nhật, bấm Lưu lần nữa không gửi gì, rời màn không hỏi); xóa bản dịch rồi thêm lại (điền sẵn nội dung bản gốc, lưu bằng `POST`); rời màn khi chưa lưu (Hủy thì ở lại, "Rời trang" thì đi); mở bài của người khác ra màn 403 tại chỗ.
+  - Ảnh chụp `post-edit` (bài seed id 1 của owner1) trong `SCREENS` của `e2e/screens.e2e.ts`.
+  - Trạng thái A5 trong `docs/phase-4-frontend.md` mục 8.3: đã xong.
 - Nút "Cắt lại" cho ảnh thumbnail đang có (UC13, nhánh `feature/fe-thumb-recrop`, sửa phần nền `shared/`, `core/`):
   - Phase 2: nút "Cắt lại" (`admin.post_form.thumbnail_recrop`) giữa "Đổi ảnh" và "Xóa ảnh" trong `.thumb-upload__actions` của `html/admin/post-create.html` và `post-edit.html`, mở khối `image-crop-dialog`. `post-edit.html` có thêm trạng thái demo `recrop` ("Cắt lại ảnh") và khối `image-crop-dialog` với ảnh của bài.
   - Frontend: `ThumbUploadComponent` có nút "Cắt lại" khi đã có ảnh. Bấm thì tải ảnh đang dùng về (`UploadService.loadImage(path)`, trả `File` cùng tên), mở cùng hộp cắt ảnh 3:2, "Dùng ảnh này" tải bản cắt lên thành file mới và thay giá trị ô (bấm Lưu bài mới áp dụng); "Hủy" giữ ảnh cũ. Đang lấy ảnh thì khóa các nút; không lấy được (file đã mất, lỗi mạng) thì báo `admin.post_form.thumbnail_load_failed` dưới khung. File cũ vẫn nằm trên server (backend chưa có route xóa file).
