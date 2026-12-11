@@ -60,6 +60,7 @@ Ngày 26/11, phase 3 còn B6 (trang tĩnh UC11, UC18), C3 (kiểm tra tổng) v�
 | CSS | Bootstrap 5.3.8 (khóa đúng bản như `html/`), SCSS, Bootstrap Icons |
 | Component Bootstrap (dropdown, modal, offcanvas, tooltip, tab) | `@ng-bootstrap/ng-bootstrap`, bản khớp major của Angular (Q3). Không nạp `bootstrap.bundle.js` |
 | Đa ngôn ngữ | `@ngx-translate/core` + `@ngx-translate/http-loader`, đổi ngôn ngữ lúc chạy, không build lại (Q2) |
+| Cắt ảnh | `ngx-image-cropper`: cắt ảnh thumbnail theo khung 3:2 trên trình duyệt trước khi tải lên (backend không cắt, không thu nhỏ ảnh) |
 | Rich text editor | Tiptap (`@tiptap/core`, `@tiptap/starter-kit`, `@tiptap/extension-underline`, `@tiptap/extension-link`, `@tiptap/extension-image`) bọc trong một component tự viết (mục 3.8, Q4) |
 | Font | Google Fonts `Inter`, `Source Serif 4`, nạp trong `index.html` như phase 2 |
 | Chạy dev | `ng serve` cổng 4200, `proxy.conf.json` chuyển `/api` và `/uploads` về `http://localhost:3000` |
@@ -273,7 +274,7 @@ Router bật `withComponentInputBinding()` (tham số route vào thẳng `input(
 | `theme-toggle` | `.theme-toggle` | C1 làm |
 | `toast` + `ToastService` | `.toast-container`, `.toast__icon` | C1 làm. `toast.success(key, params?)`, `toast.error(key)` |
 | `rich-text-editor` | `.editor` | A4 làm (mục 3.8) |
-| `thumb-upload` | `.thumb-upload` | A5 làm, B1 dùng lại cho avatar nếu hợp |
+| `thumb-upload` | `.thumb-upload`, `.image-crop` | A5 làm, B1 dùng lại cho avatar nếu hợp. Chọn ảnh thì mở hộp cắt ảnh 3:2 (`ImageCropService`), bấm "Dùng ảnh này" mới tải lên |
 
 Pipe `uploadUrl`: đổi đường dẫn API trả (`uploads/images/<uuid>.webp`) thành URL hiển thị (`/uploads/images/<uuid>.webp`). `null` thì component tự hiện ảnh thay thế hoặc ẩn khối ảnh.
 
