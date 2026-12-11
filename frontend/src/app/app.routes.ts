@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { roleGuard } from './core/auth/role.guard';
 import { ErrorPageComponent } from './features/errors/error-page.component';
+import { postEditLeaveGuard } from './features/admin/post-form/post-edit-leave.guard';
 import { AdminLayoutComponent } from './layouts/admin-layout/admin-layout.component';
 import { AuthLayoutComponent } from './layouts/auth-layout/auth-layout.component';
 import { PublicLayoutComponent } from './layouts/public-layout/public-layout.component';
@@ -95,6 +96,7 @@ export const routes: Routes = [
         path: 'posts/:id/edit',
         title: 'admin.post_form.edit_title',
         canActivate: [roleGuard],
+        canDeactivate: [postEditLeaveGuard],
         data: { roles: ['blog_owner'] },
         loadComponent: () =>
           import('./features/admin/post-form/post-edit-page.component').then(

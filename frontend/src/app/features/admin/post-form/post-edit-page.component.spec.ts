@@ -1020,4 +1020,205 @@ describe('PostEditPageComponent', () => {
       ).toEqual(['vi']);
     });
   });
+
+  describe('thay đổi chưa lưu', () => {
+    async function ready() {
+      const ctx = await setup();
+      await ctx.respond(postWithTranslations());
+      const state = ctx.page.state();
+      if (state.status !== 'ready') throw new Error('chưa tải xong');
+      const confirm = vi
+        .spyOn(TestBed.inject(ConfirmService), 'open')
+        .mockResolvedValue(false);
+      const submit = async () => {
+        ctx.q('#postForm')!.dispatchEvent(new Event('submit'));
+        await ctx.stable();
+      };
+      /** Đóng / tải lại tab trình duyệt: `true` nghĩa là trình duyệt sẽ hỏi lại */
+      const beforeUnload = () => {
+        const event = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      return {
+        ...ctx,
+        form: state.form,
+        groups: state.form.controls.translations.controls,
+        confirm,
+        submit,
+        beforeUnload,
+      };
+    }
+
+    it('vừa tải xong: không hỏi khi rời màn, không chặn beforeunload', async () => {
+      const { page, confirm, beforeUnload } = await ready();
+      expect(page.hasUnsavedChanges()).toBe(false);
+      expect(await page.confirmLeave()).toBe(true);
+      expect(confirm).not.toHaveBeenCalled();
+      expect(beforeUnload()).toBe(false);
+    });
+
+    it('chưa tải xong: rời màn không hỏi', async () => {
+      const { page } = await setup();
+      expect(page.confirmLeave()).toBe(true);
+      backend.expectOne('/api/v1/admin/posts/42').flush(apiOk(post()));
+    });
+
+    it('sửa một bản dịch: hỏi lại trước khi rời màn, chặn beforeunload; sửa về như cũ thì thôi', async () => {
+      const { page, groups, confirm, beforeUnload } = await ready();
+      groups['en'].controls.excerpt.setValue('New excerpt');
+      expect(page.hasUnsavedChanges()).toBe(true);
+      expect(beforeUnload()).toBe(true);
+      expect(await page.confirmLeave()).toBe(false);
+      expect(confirm).toHaveBeenCalledWith({
+        title: 'admin.post_form.leave_title',
+        message: 'admin.post_form.leave_warning',
+        confirmText: 'admin.post_form.leave_confirm',
+      });
+      confirm.mockResolvedValue(true);
+      expect(await page.confirmLeave()).toBe(true);
+
+      // Chỉ thêm khoảng trắng đầu cuối: khi lưu cũng bị cắt, coi như không đổi
+      groups['en'].controls.excerpt.setValue('  ');
+      expect(page.hasUnsavedChanges()).toBe(false);
+    });
+
+    it('đổi danh mục hoặc ảnh bìa: có thay đổi chưa lưu', async () => {
+      const { page, form } = await ready();
+      form.controls.categoryId.setValue(3);
+      expect(page.hasUnsavedChanges()).toBe(true);
+      form.controls.categoryId.setValue(5);
+      form.controls.thumbnail.setValue(null);
+      expect(page.hasUnsavedChanges()).toBe(true);
+    });
+
+    it('thêm bản dịch mới chưa lưu: có thay đổi chưa lưu', async () => {
+      const ctx = await ready();
+      const pane = await ctx.openTab('日本語');
+      pane.querySelector<HTMLButtonElement>('.empty-state .btn')!.click();
+      await ctx.stable();
+      expect(ctx.page.hasUnsavedChanges()).toBe(true);
+    });
+
+    it('lưu xong: so với nội dung đã gửi, không phải nội dung server trả (server làm sạch HTML khác editor)', async () => {
+      const { page, groups, submit, stable } = await ready();
+      const success = vi.spyOn(TestBed.inject(ToastService), 'success');
+      groups['vi'].controls.content.setValue('<p>Nội dung <b>mới</b></p>');
+      await submit();
+      const req = backend.expectOne({
+        method: 'PATCH',
+        url: '/api/v1/admin/posts/42/translations/vi',
+      });
+      expect(req.request.body).toEqual({
+        content: '<p>Nội dung <b>mới</b></p>',
+      });
+      const saved = postWithTranslations();
+      saved.translations[0] = {
+        ...saved.translations[0],
+        content: '<p>Nội dung <strong>mới</strong></p>',
+      };
+      req.flush(apiOk(saved));
+      await stable();
+      expect(page.hasUnsavedChanges()).toBe(false);
+
+      // Bấm Lưu lần nữa: không gửi lại nội dung
+      await submit();
+      backend.expectNone((r) => r.method !== 'GET');
+      expect(success).toHaveBeenLastCalledWith('admin.post_form.save_success');
+
+      // Sửa tiếp thì gửi phần đổi so với lần lưu trước
+      groups['vi'].controls.title.setValue('Hướng dẫn Angular 2');
+      expect(page.hasUnsavedChanges()).toBe(true);
+      await submit();
+      const next = backend.expectOne({
+        method: 'PATCH',
+        url: '/api/v1/admin/posts/42/translations/vi',
+      });
+      expect(next.request.body).toEqual({ title: 'Hướng dẫn Angular 2' });
+      next.flush(apiOk(saved));
+    });
+
+    it('lưu lỗi: tab đó vẫn còn thay đổi chưa lưu', async () => {
+      const { page, groups, submit, stable } = await ready();
+      groups['en'].controls.title.setValue('Angular guide');
+      await submit();
+      backend
+        .expectOne({
+          method: 'PATCH',
+          url: '/api/v1/admin/posts/42/translations/en',
+        })
+        .flush(apiFail('INTERNAL', 'INTERNAL'), {
+          status: 500,
+          statusText: 'Error',
+        });
+      await stable();
+      expect(page.hasUnsavedChanges()).toBe(true);
+    });
+  });
+
+  describe('Xem trước', () => {
+    const modal = () =>
+      document.querySelector<HTMLElement>('ngb-modal-window.post-preview');
+    const modalText = (selector: string) =>
+      modal()
+        ?.querySelector(selector)
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim();
+
+    it('mở hộp với tab đang mở, có các ngôn ngữ đã có nội dung; đổi ngôn ngữ trong hộp thì tab đổi theo; rời màn thì đóng hộp', async () => {
+      const { fixture, page, respond, openTab, q, stable, tabLinks, text } =
+        await setup();
+      await respond(postWithTranslations());
+      const state = page.state();
+      if (state.status !== 'ready') throw new Error('chưa tải xong');
+      state.form.controls.translations.controls['en'].controls.title.setValue(
+        'Angular guide',
+      );
+      await openTab('English');
+
+      const button = q<HTMLButtonElement>(
+        'button[aria-label="admin.post_form.preview"]',
+      )!;
+      expect(button.type).toBe('button');
+      button.click();
+      await stable();
+
+      expect(modal()?.getAttribute('aria-labelledby')).toBe('postPreviewTitle');
+      expect(modalText('.post-detail__title')).toBe('Angular guide');
+      expect(modalText('.post-detail__category')).toBe('Lập trình');
+      const select = modal()!.querySelector<HTMLSelectElement>(
+        '#postPreviewLanguage',
+      )!;
+      // Tab "· Chưa có" (日本語) không có trong danh sách
+      expect(Array.from(select.options).map((o) => o.value)).toEqual([
+        'vi',
+        'en',
+        'fr',
+      ]);
+
+      select.value = 'vi';
+      select.dispatchEvent(new Event('change'));
+      await stable();
+      expect(modalText('.post-detail__title')).toBe('Hướng dẫn Angular');
+      expect(
+        text(tabLinks().find((tab) => tab.classList.contains('active'))),
+      ).toBe('Tiếng Việt admin.posts.original_language');
+
+      fixture.destroy();
+      await vi.waitFor(() => expect(modal()).toBeNull());
+    });
+
+    it('đang ở tab "· Chưa có": xem trước bản gốc', async () => {
+      const { fixture, respond, openTab, q, stable } = await setup();
+      await respond(postWithTranslations());
+      await openTab('日本語');
+      q<HTMLButtonElement>(
+        'button[aria-label="admin.post_form.preview"]',
+      )!.click();
+      await stable();
+      expect(modalText('.post-detail__title')).toBe('Hướng dẫn Angular');
+      fixture.destroy();
+      await vi.waitFor(() => expect(modal()).toBeNull());
+    });
+  });
 });

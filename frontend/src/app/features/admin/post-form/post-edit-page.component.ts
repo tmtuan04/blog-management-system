@@ -20,6 +20,8 @@ import {
 import { ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
+  NgbModal,
+  NgbModalRef,
   NgbNav,
   NgbNavContent,
   NgbNavItem,
@@ -69,8 +71,10 @@ import {
   TranslationForm,
   changedPostFields,
   changedTranslationFields,
+  TranslationValue,
   editPostForm,
   fromTranslation,
+  savedFields,
   toApiError,
   toTranslationFields,
   translationGroup,
@@ -83,6 +87,11 @@ import {
   UpdateTranslationBody,
 } from './post-form.models';
 import { PostFormService } from './post-form.service';
+import {
+  PostPreviewComponent,
+  PreviewContent,
+  PreviewTab,
+} from './post-preview.component';
 import { PostTranslationFormComponent } from './post-translation-form.component';
 
 /** Trạng thái tải bài: mỗi lúc chỉ ở một trạng thái */
@@ -162,6 +171,10 @@ const STATUS_DOTS: Record<PostStatus, string> = {
  * Vào từ màn tạo bài mà có bản dịch lưu lỗi (router state `failedTranslations`, docs mục 4.3): mở lại các
  * bản đó thành tab "Bản dịch mới" với nội dung đã viết và lỗi của server, chấm đỏ, để sửa rồi bấm Lưu.
  * Chỉ đọc từ lần điều hướng đó (không từ `history.state`), nên tải lại trang không mở lại nội dung cũ.
+ *
+ * Còn thay đổi chưa lưu (`hasUnsavedChanges`): rời màn trong app thì hỏi lại (`postEditLeaveGuard`), đóng / tải lại
+ * tab trình duyệt thì hiện cảnh báo của trình duyệt (`beforeunload`). Bản dịch so với giá trị form lúc tải hoặc
+ * lúc lưu thành công gần nhất (`saved`), không so với response.
  */
 @Component({
   selector: 'app-post-edit-page',
@@ -185,6 +198,7 @@ const STATUS_DOTS: Record<PostStatus, string> = {
     PostTranslationFormComponent,
   ],
   templateUrl: './post-edit-page.component.html',
+  host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PostEditPageComponent {
@@ -194,6 +208,7 @@ export class PostEditPageComponent {
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
+  private readonly modals = inject(NgbModal);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
@@ -213,6 +228,12 @@ export class PostEditPageComponent {
       this.router.currentNavigation()?.extras.state as
         PostEditNavigationState | undefined
     )?.failedTranslations ?? [];
+  /**
+   * Giá trị form của từng bản dịch đã lưu, lúc tải bài hoặc lúc lưu thành công gần nhất: mốc so sánh khi lưu
+   * và khi hỏi "còn thay đổi chưa lưu" (xem `savedFields`)
+   */
+  private readonly saved = new Map<string, TranslationValue>();
+  private preview: NgbModalRef | null = null;
   /** Nhóm ô của bản dịch vừa xóa, cho lần kiểm tra cuối của pane trước khi hủy (xem `groupOf`) */
   private readonly removedGroups = new Map<string, TranslationForm>();
   /** Mã ngôn ngữ của tab đang mở */
@@ -329,10 +350,17 @@ export class PostEditPageComponent {
         takeUntilDestroyed(),
       )
       .subscribe((state) => {
+        this.preview?.dismiss();
         this.state.set(state);
         this.formError.set(null);
         this.failedTabs.set(new Set());
         if (state.status === 'ready') {
+          this.saved.clear();
+          for (const [code, value] of Object.entries(
+            state.form.getRawValue().translations,
+          )) {
+            this.saved.set(code, value);
+          }
           this.added.set([]);
           this.restored.set(new Set());
           this.activeTab.set(state.post.languageCode);
@@ -342,6 +370,9 @@ export class PostEditPageComponent {
           }
         }
       });
+
+    // Rời màn khi hộp xem trước đang mở (nút Back của trình duyệt): đóng hộp theo
+    this.destroyRef.onDestroy(() => this.preview?.dismiss());
   }
 
   protected groupOf(form: EditPostForm, code: string): TranslationForm {
@@ -464,7 +495,8 @@ export class PostEditPageComponent {
       return;
     }
 
-    const parts = this.changedParts(form, post);
+    const value = form.getRawValue();
+    const parts = this.changedParts(value, post);
     if (!parts.length) {
       // Không có gì thay đổi: mọi thứ đã lưu, không gọi API
       this.toast.success('admin.post_form.save_success');
@@ -485,12 +517,16 @@ export class PostEditPageComponent {
         finalize(() => this.saving.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((results) => this.saved(form, formElement, results));
+      .subscribe((results) =>
+        this.afterSave(form, formElement, results, value),
+      );
   }
 
   /** Các phần cần gửi, theo thứ tự: phần dùng chung, rồi các tab theo thứ tự trên thanh tab */
-  private changedParts(form: EditPostForm, post: AdminPostDetail): SavePart[] {
-    const value = form.getRawValue();
+  private changedParts(
+    value: ReturnType<EditPostForm['getRawValue']>,
+    post: AdminPostDetail,
+  ): SavePart[] {
     const parts: SavePart[] = [];
     const shared = changedPostFields(value, post);
     if (shared) parts.push({ kind: 'shared', body: shared });
@@ -505,7 +541,11 @@ export class PostEditPageComponent {
         });
         continue;
       }
-      const body = changedTranslationFields(translation, tab.translation);
+      const saved = this.saved.get(tab.code);
+      const body = changedTranslationFields(
+        translation,
+        saved ? savedFields(saved) : tab.translation,
+      );
       if (body) parts.push({ kind: 'update', code: tab.code, body });
     }
     return parts;
@@ -522,10 +562,11 @@ export class PostEditPageComponent {
     }
   }
 
-  private saved(
+  private afterSave(
     form: EditPostForm,
     formElement: HTMLFormElement,
     results: SaveResult[],
+    sent: ReturnType<EditPostForm['getRawValue']>,
   ): void {
     const current = this.state();
     // Đã chuyển sang bài khác trong lúc lưu
@@ -540,10 +581,16 @@ export class PostEditPageComponent {
       // Bản dịch vừa được thêm ở nơi khác (có trong response mà form chưa có): thêm nhóm ô để tab sửa được
       for (const translation of latest.translations) {
         if (!form.controls.translations.contains(translation.code)) {
-          form.controls.translations.addControl(
-            translation.code,
-            translationGroup(fromTranslation(translation)),
-          );
+          const group = translationGroup(fromTranslation(translation));
+          form.controls.translations.addControl(translation.code, group);
+          this.saved.set(translation.code, group.getRawValue());
+        }
+      }
+      // Mốc so sánh mới của các bản vừa lưu được: đúng giá trị đã gửi
+      for (const result of results) {
+        if ('post' in result && result.part.kind !== 'shared') {
+          const code = result.part.code;
+          this.saved.set(code, sent.translations[code]);
         }
       }
       this.state.set({ status: 'ready', post: latest, form });
@@ -685,6 +732,7 @@ export class PostEditPageComponent {
     const { translations } = latest.form.controls;
     this.removedGroups.set(tab.code, translations.controls[tab.code]);
     translations.removeControl(tab.code);
+    this.saved.delete(tab.code);
     this.state.set({
       ...latest,
       post: {
@@ -701,6 +749,100 @@ export class PostEditPageComponent {
       this.activeTab.set(latest.post.languageCode);
     }
     this.toast.success('admin.post_form.translation_deleted', params);
+  }
+
+  /**
+   * Còn thay đổi chưa lưu: danh mục / thumbnail khác bài đã lưu, có tab "Bản dịch mới", hoặc một bản dịch
+   * khác mốc so sánh. Chưa tải xong bài thì không có gì để mất.
+   */
+  hasUnsavedChanges(): boolean {
+    const current = this.state();
+    if (current.status !== 'ready') return false;
+    const value = current.form.getRawValue();
+    if (changedPostFields(value, current.post)) return true;
+    return this.tabs().some((tab) => {
+      if (tab.kind === 'missing') return false;
+      if (tab.kind === 'new') return true;
+      const saved = this.saved.get(tab.code);
+      return (
+        !!saved &&
+        !!changedTranslationFields(
+          value.translations[tab.code],
+          savedFields(saved),
+        )
+      );
+    });
+  }
+
+  /** `postEditLeaveGuard`: rời màn khi còn thay đổi chưa lưu thì hỏi lại */
+  confirmLeave(): boolean | Promise<boolean> {
+    if (!this.hasUnsavedChanges()) return true;
+    return this.confirm.open({
+      title: 'admin.post_form.leave_title',
+      message: 'admin.post_form.leave_warning',
+      confirmText: 'admin.post_form.leave_confirm',
+    });
+  }
+
+  /** Đóng / tải lại tab trình duyệt khi còn thay đổi chưa lưu: trình duyệt hiện hộp hỏi của nó (không đổi chữ được) */
+  protected onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.hasUnsavedChanges()) event.preventDefault();
+  }
+
+  /** Lựa chọn của ô "Ngôn ngữ xem trước": các tab có nội dung (bỏ tab "· Chưa có") */
+  private readonly previewTabs = computed<PreviewTab[]>(() => {
+    const current = this.state();
+    if (current.status !== 'ready') return [];
+    return this.tabs()
+      .filter((tab) => tab.kind !== 'missing')
+      .map((tab) => ({
+        id: tab.code,
+        code: tab.code,
+        name: this.languageName(tab.code),
+        role:
+          tab.code === current.post.languageCode ? 'original' : 'translation',
+      }));
+  });
+
+  /**
+   * Mở hộp xem trước (docs mục 4.3, dùng chung với màn tạo bài): tab đang mở là ngôn ngữ xem trước;
+   * đang ở tab "· Chưa có" thì xem bản gốc.
+   */
+  protected openPreview(): void {
+    const current = this.state();
+    if (current.status !== 'ready') return;
+    if (!this.previewTabs().some((tab) => tab.id === this.activeTab())) {
+      this.activeTab.set(current.post.languageCode);
+    }
+    const ref = this.modals.open(PostPreviewComponent, {
+      fullscreen: true,
+      windowClass: 'post-preview',
+      ariaLabelledBy: 'postPreviewTitle',
+    });
+    (ref.componentInstance as PostPreviewComponent).source.set({
+      tabs: this.previewTabs,
+      activeTab: this.activeTab,
+      read: (tabId) => this.previewContent(current.form, tabId),
+    });
+    this.preview = ref;
+    const clear = () => (this.preview = null);
+    ref.result.then(clear, clear);
+  }
+
+  private previewContent(form: EditPostForm, code: string): PreviewContent {
+    const { categoryId, thumbnail, translations } = form.getRawValue();
+    const { title, excerpt, content, status } =
+      translations[code] ?? translations[this.previewTabs()[0].code];
+    return {
+      title,
+      excerpt,
+      content,
+      status,
+      categoryName:
+        this.categories().find((category) => category.id === categoryId)
+          ?.name ?? null,
+      thumbnail,
+    };
   }
 
   /** Gọi API một lần cho mỗi id. Lỗi bắt trong luồng con để đổi id sau đó vẫn tải được */

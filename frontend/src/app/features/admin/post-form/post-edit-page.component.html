@@ -12,6 +12,20 @@
     </span>
   }
   @if (current.status === 'ready') {
+    <button
+      type="button"
+      class="btn btn-outline-secondary btn-sm"
+      editorActions
+      [attr.aria-label]="'admin.post_form.preview' | translate"
+      (click)="openPreview()"
+    >
+      <i class="bi bi-eye me-md-1" aria-hidden="true"></i>
+      <span class="d-none d-md-inline">{{
+        'admin.post_form.preview' | translate
+      }}</span>
+    </button>
+  }
+  @if (current.status === 'ready') {
     <!-- Nút ở thanh trên, ngoài <form>: gửi form bằng thuộc tính form="postForm" -->
     <button
       type="submit"
