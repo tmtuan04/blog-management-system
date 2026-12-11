@@ -20,6 +20,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { filter } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
+import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
 import { UserMenuComponent } from '../user-menu/user-menu.component';
 
 /** `$grid-breakpoints.lg` của Bootstrap: từ đây sidebar là cột cố định (`.offcanvas-lg`) */
@@ -44,6 +45,7 @@ const SIDEBAR_STATIC_QUERY = '(min-width: 992px)';
     NgTemplateOutlet,
     TranslatePipe,
     LanguageSwitcherComponent,
+    ThemeToggleComponent,
     UserMenuComponent,
   ],
   templateUrl: './admin-layout.component.html',

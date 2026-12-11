@@ -1,61 +1,14 @@
 import { APIRequestContext, Page } from '@playwright/test';
-import { randomUUID } from 'node:crypto';
-import { login } from './support/accounts';
 import { expect, test } from './support/fixtures';
+import { Owner, newOwner as createOwner, unique } from './support/owners';
 
 /**
  * Màn danh sách bài viết admin `/admin/posts` (UC13) với backend thật.
  * Mỗi test dùng một Blog Owner mới (Super Admin tạo qua `POST /admin/users`, email `e2e-posts-...`) và
  * tạo bài qua API: danh sách, số đếm chỉ có bài của test đó, xóa bài không đụng dữ liệu seed.
  */
-const PASSWORD = 'Password123';
-
-interface Owner {
-  token: string;
-  categoryId: number;
-}
-
-/** Hậu tố không trùng giữa các worker chạy song song (`Date.now()` + bộ đếm riêng mỗi worker vẫn trùng được) */
-const unique = () => randomUUID().slice(0, 8);
-
-/** Tạo Blog Owner mới, đăng nhập, đặt token vào localStorage của trang */
-async function newOwner(
-  page: Page,
-  request: APIRequestContext,
-): Promise<Owner> {
-  const admin = await login(request, 'super_admin');
-  const email = `e2e-posts-${unique()}@blog.local`;
-  const created = await request.post('/api/v1/admin/users', {
-    headers: { Authorization: `Bearer ${admin.accessToken}` },
-    data: {
-      fullName: 'Người Thử Bài Viết',
-      email,
-      password: PASSWORD,
-      role: 'blog_owner',
-    },
-  });
-  expect(
-    created.ok(),
-    `Tạo Blog Owner thử: ${created.status()} ${await created.text()}`,
-  ).toBe(true);
-
-  const res = await request.post('/api/v1/auth/login', {
-    data: { email, password: PASSWORD },
-  });
-  const { data } = (await res.json()) as {
-    data: { accessToken: string; refreshToken: string };
-  };
-  await page.goto('/khong-co-trang-nay');
-  await page.evaluate((tokens) => {
-    localStorage.setItem('auth.accessToken', tokens.accessToken);
-    localStorage.setItem('auth.refreshToken', tokens.refreshToken);
-  }, data);
-
-  const categories = await request.get('/api/v1/categories');
-  const [category] = ((await categories.json()) as { data: { id: number }[] })
-    .data;
-  return { token: data.accessToken, categoryId: category.id };
-}
+const newOwner = (page: Page, request: APIRequestContext) =>
+  createOwner(page, request, 'e2e-posts');
 
 /**
  * Tạo bài + bản gốc tiếng Việt qua API. Tiêu đề thêm hậu tố riêng của lần chạy: các project (chrome,
@@ -197,8 +150,7 @@ test.describe('danh sách bài viết admin', () => {
     await dialog.getByRole('button', { name: 'Xóa' }).click();
 
     await expect(dialog).toBeHidden();
-    // Toast "Đã xóa bài viết." chưa hiện được: component app-toast là việc C1. C1 merge thì thêm:
-    // await expect(page.getByText('Đã xóa bài viết.')).toBeVisible();
+    await expect(page.getByText('Đã xóa bài viết.')).toBeVisible();
     await expect(target).toHaveCount(0);
     await expect(row(page, 'E2E bài giữ lại')).toBeVisible();
     await expect(page.locator('.page-tabs__link').first()).toHaveText(

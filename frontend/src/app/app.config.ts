@@ -41,11 +41,15 @@ async function initApp(): Promise<void> {
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    // Tham số route, query, data vào thẳng input() của component; chuyển trang thì cuộn lên đầu (mục 3.6)
+    // Tham số route, query, data vào thẳng input() của component; chuyển trang thì cuộn lên đầu (mục 3.6).
+    // URL có fragment thì cuộn tới phần tử có id đó, ví dụ link số bình luận tới `#comments` (UC06)
     provideRouter(
       routes,
       withComponentInputBinding(),
-      withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
+      withInMemoryScrolling({
+        scrollPositionRestoration: 'top',
+        anchorScrolling: 'enabled',
+      }),
     ),
     { provide: TitleStrategy, useClass: TranslatedTitleStrategy },
     provideHttpClient(withFetch(), withInterceptors(API_INTERCEPTORS)),

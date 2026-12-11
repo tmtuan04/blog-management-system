@@ -27,12 +27,29 @@ export const routes: Routes = [
     path: '',
     component: PublicLayoutComponent,
     children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'menu.home',
+        loadComponent: () =>
+          import('./features/home/home-page.component').then(
+            (m) => m.HomePageComponent,
+          ),
+      },
       // roleGuard hiện màn này khi thiếu quyền, URL trên thanh địa chỉ giữ nguyên (FORBIDDEN_PATH)
       {
         path: '403',
         component: ErrorPageComponent,
         data: { code: 403 },
         title: 'error.forbidden_title',
+      },
+      // Không khai báo `title`: màn tự đặt tiêu đề bài bằng PageTitle
+      {
+        path: 'posts/:slug',
+        loadComponent: () =>
+          import('./features/posts/post-detail-page.component').then(
+            (m) => m.PostDetailPageComponent,
+          ),
       },
       {
         path: 'profile',
@@ -62,8 +79,28 @@ export const routes: Routes = [
     path: 'admin',
     canActivate: [authGuard],
     children: [
-      // 'posts/new', 'posts/:id/edit' (A5) đặt ở đây, ngoài admin-layout: màn soạn bài tự bọc
-      // nội dung trong <app-editor-layout>
+      // Màn soạn bài (A5) đặt ở đây, ngoài admin-layout: màn tự bọc nội dung trong <app-editor-layout>.
+      // Đứng trước nhóm admin-layout để 'posts/new' không bị coi là route con của 'posts'.
+      {
+        path: 'posts/new',
+        title: 'admin.post_form.create_title',
+        canActivate: [roleGuard],
+        data: { roles: ['blog_owner'] },
+        loadComponent: () =>
+          import('./features/admin/post-form/post-create-page.component').then(
+            (m) => m.PostCreatePageComponent,
+          ),
+      },
+      {
+        path: 'posts/:id/edit',
+        title: 'admin.post_form.edit_title',
+        canActivate: [roleGuard],
+        data: { roles: ['blog_owner'] },
+        loadComponent: () =>
+          import('./features/admin/post-form/post-edit-page.component').then(
+            (m) => m.PostEditPageComponent,
+          ),
+      },
       {
         path: '',
         component: AdminLayoutComponent,
@@ -75,7 +112,14 @@ export const routes: Routes = [
             data: { roles: ['blog_owner'] },
             loadChildren: () => import('./features/admin/posts/posts.routes'),
           },
-          // 'users' (B4), 'categories' (B3), 'languages' (B2), 'pages', 'pages/:key/edit' (B6)
+          {
+            path: 'languages',
+            canActivate: [roleGuard],
+            data: { roles: ['super_admin'] },
+            loadChildren: () =>
+              import('./features/admin/languages/languages.routes'),
+          },
+          // 'users' (B4), 'categories' (B3), 'pages', 'pages/:key/edit' (B6)
         ],
       },
     ],

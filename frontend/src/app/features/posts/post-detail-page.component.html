@@ -1,0 +1,197 @@
+@let current = state();
+@if (current.status === 'not-found') {
+  <!-- Màn 404 tại chỗ, URL giữ nguyên (mục 3.6) -->
+  <app-error-page [code]="404" />
+} @else {
+  <div class="site-body">
+    <main class="site-body__main">
+      @switch (current.status) {
+        @case ('loading') {
+          <!-- Phase 2 không có skeleton cho màn này: dùng placeholder của Bootstrap -->
+          <article class="post-detail placeholder-glow" aria-busy="true">
+            <span class="visually-hidden">{{
+              'common.loading' | translate
+            }}</span>
+            <header aria-hidden="true">
+              <h1 class="post-detail__title text-post-title">
+                <span class="placeholder col-10"></span>
+              </h1>
+              <p class="post-detail__subtitle">
+                <span class="placeholder col-12"></span>
+                <span class="placeholder col-8"></span>
+              </p>
+            </header>
+            <div class="post-detail__content" aria-hidden="true">
+              <p>
+                <span class="placeholder col-12"></span>
+                <span class="placeholder col-12"></span>
+                <span class="placeholder col-11"></span>
+                <span class="placeholder col-6"></span>
+              </p>
+            </div>
+          </article>
+        }
+        @case ('ready') {
+          @let post = current.post;
+          <!-- component: post-detail -->
+          <article class="post-detail">
+            <header>
+              <h1 class="post-detail__title text-post-title">
+                {{ post.title }}
+              </h1>
+              @if (post.excerpt) {
+                <p class="post-detail__subtitle">{{ post.excerpt }}</p>
+              }
+
+              <!-- component: post-author -->
+              <div class="post-detail__author">
+                <!-- Tên đã hiện ngay bên cạnh: ảnh chỉ để trang trí, như alt="" của phase 2 -->
+                <app-avatar
+                  size="lg"
+                  [name]="post.author.fullName"
+                  [src]="post.author.avatar"
+                  decorative
+                />
+                <div class="post-detail__author-info">
+                  <div class="post-detail__author-line">
+                    <span class="post-detail__author-name">{{
+                      post.author.fullName
+                    }}</span>
+                    @if (post.category) {
+                      <span class="post-detail__sep" aria-hidden="true">·</span>
+                      <a
+                        class="post-detail__category"
+                        [routerLink]="['/categories', post.category.slug]"
+                        >{{ post.category.name }}</a
+                      >
+                    }
+                  </div>
+                  <div class="post-detail__meta text-meta">
+                    <span
+                      >{{ post.readingMinutes }}
+                      <span>{{ 'post.min_read' | translate }}</span></span
+                    >
+                    @if (post.publishedAt) {
+                      <span aria-hidden="true">·</span>
+                      <time [attr.datetime]="post.publishedAt">{{
+                        post.publishedAt | localDate
+                      }}</time>
+                    }
+                  </div>
+                </div>
+              </div>
+              <!-- /component: post-author -->
+
+              <!-- component: post-actions -->
+              <div class="post-detail__actions">
+                <span
+                  ><i class="bi bi-eye" aria-hidden="true"></i
+                  >{{ post.viewCount }}
+                  <span class="visually-hidden">{{
+                    'post.views' | translate
+                  }}</span></span
+                >
+                <!-- href="#comments" sẽ thành "/#comments" vì <base href="/">: dùng routerLink + fragment -->
+                <a [routerLink]="[]" fragment="comments">
+                  <i class="bi bi-chat" aria-hidden="true"></i
+                  ><span>{{ post.commentCount }}</span>
+                  <span class="visually-hidden">{{
+                    'comment.count' | translate
+                  }}</span>
+                </a>
+              </div>
+              <!-- /component: post-actions -->
+
+              @if (post.availableLanguages.length > 1) {
+                <!-- component: post-languages: chỉ liệt kê ngôn ngữ đang hoạt động có bản dịch published -->
+                <p class="post-detail__languages">
+                  <i class="bi bi-translate" aria-hidden="true"></i>
+                  <span>{{ 'post.available_in' | translate }}</span>
+                  @for (lang of post.availableLanguages; track lang.code) {
+                    @if (!$first) {
+                      <span aria-hidden="true">·</span>
+                    }
+                    @if (lang.code === language.current()) {
+                      <span
+                        class="post-detail__language-current"
+                        aria-current="true"
+                        >{{ lang.name }}</span
+                      >
+                    } @else {
+                      <!-- href để hover thấy URL; bấm thì chỉ đổi ngôn ngữ, chuyển slug do followLanguage() làm -->
+                      <a
+                        [attr.href]="'/posts/' + lang.slug"
+                        [attr.hreflang]="lang.code"
+                        [attr.lang]="lang.code"
+                        (click)="switchLanguage($event, lang.code)"
+                        >{{ lang.name }}</a
+                      >
+                    }
+                  }
+                </p>
+                <!-- /component: post-languages -->
+              }
+            </header>
+
+            @if (post.thumbnail | uploadUrl; as cover) {
+              <figure class="post-detail__cover">
+                <img [src]="cover" alt="" />
+              </figure>
+            }
+
+            <!-- component: post-content (HTML từ editor, đã lọc ở backend; Angular lọc thêm một lớp, mục 3.8) -->
+            <div
+              class="post-detail__content prose"
+              [innerHTML]="post.content"
+            ></div>
+            <!-- /component: post-content -->
+
+            @if (post.category; as category) {
+              <!-- component: post-tags -->
+              <nav
+                class="post-detail__tags category-chips category-chips--wrap"
+                [attr.aria-label]="'post.categories' | translate"
+              >
+                <a
+                  class="category-chip"
+                  [routerLink]="['/categories', category.slug]"
+                  >{{ category.name }}</a
+                >
+              </nav>
+              <!-- /component: post-tags -->
+            }
+
+            <!-- Khối bình luận (UC08, việc B5): link số bình luận trên đầu bài trỏ tới h2#comments trong khối -->
+            <app-comment-section
+              [translationId]="post.translationId"
+              [commentCount]="post.commentCount"
+              [canDeleteComments]="post.canDeleteComments"
+            />
+
+            @if (related().length > 0) {
+              <!-- component: related-posts: bài cùng danh mục, có bản dịch published ở cùng ngôn ngữ -->
+              <section
+                class="post-detail__section"
+                aria-labelledby="relatedHeading"
+              >
+                <h2 class="post-detail__section-title" id="relatedHeading">
+                  {{ 'post.related' | translate }}
+                </h2>
+                <div class="row row-cols-1 row-cols-md-2 g-4 g-md-5">
+                  @for (item of related(); track item.slug) {
+                    <div class="col">
+                      <app-post-card [post]="item" variant="grid" />
+                    </div>
+                  }
+                </div>
+              </section>
+              <!-- /component: related-posts -->
+            }
+          </article>
+          <!-- /component: post-detail -->
+        }
+        <!-- 'failed': errorInterceptor đã hiện toast, phần thân để trống -->
+      }
+    </main>
+  </div>
+}

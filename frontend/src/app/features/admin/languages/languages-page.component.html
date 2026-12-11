@@ -1,0 +1,184 @@
+<main class="admin-content">
+  <div class="admin-page-header">
+    <div>
+      <h1 class="text-page-title mb-1">
+        {{ 'admin.languages.title' | translate }}
+      </h1>
+      <p class="text-meta mb-0">{{ 'admin.languages.subtitle' | translate }}</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
+      <span>{{ 'admin.languages.add' | translate }}</span>
+    </button>
+  </div>
+
+  @if (loading()) {
+    <p class="visually-hidden" role="status">
+      {{ 'common.loading' | translate }}
+    </p>
+  }
+
+  @if (loading() || items().length) {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle language-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'admin.languages.col_code' | translate }}</th>
+            <th scope="col">{{ 'admin.languages.col_name' | translate }}</th>
+            <th scope="col">
+              {{ 'admin.languages.col_default' | translate }}
+            </th>
+            <th scope="col">{{ 'admin.languages.col_active' | translate }}</th>
+            <th
+              scope="col"
+              class="language-table__count d-none d-md-table-cell"
+            >
+              {{ 'admin.languages.col_translations' | translate }}
+            </th>
+            <th scope="col" class="language-table__actions">
+              <span class="visually-hidden">{{
+                'common.actions' | translate
+              }}</span>
+            </th>
+          </tr>
+        </thead>
+        @if (loading() && !items().length) {
+          <tbody class="placeholder-glow" aria-hidden="true">
+            @for (row of skeletonRows; track row) {
+              <tr>
+                <td><span class="placeholder col-4"></span></td>
+                <td><span class="placeholder col-8"></span></td>
+                <td><span class="placeholder col-6"></span></td>
+                <td><span class="placeholder col-4"></span></td>
+                <td class="d-none d-md-table-cell">
+                  <span class="placeholder col-3"></span>
+                </td>
+                <td class="language-table__actions"></td>
+              </tr>
+            }
+          </tbody>
+        } @else {
+          <tbody>
+            @for (language of items(); track language.id) {
+              <tr>
+                <td>
+                  <span class="language-table__code">{{ language.code }}</span>
+                </td>
+                <td class="fw-semibold">{{ language.name }}</td>
+                <td>
+                  @if (language.isDefault) {
+                    <span class="status-badge status-badge--success">{{
+                      'admin.languages.default' | translate
+                    }}</span>
+                  } @else {
+                    <span class="text-meta">—</span>
+                  }
+                </td>
+                <td>
+                  <!-- Ngôn ngữ mặc định không tắt được: switch bị khóa, tooltip đặt ở thẻ bọc vì ô disabled không nhận hover -->
+                  <span
+                    class="d-inline-block"
+                    [ngbTooltip]="
+                      language.isDefault
+                        ? ('admin.languages.cannot_disable_default' | translate)
+                        : null
+                    "
+                  >
+                    <span class="form-check form-switch mb-0">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        role="switch"
+                        [id]="'active-' + language.code"
+                        [checked]="language.isActive"
+                        [disabled]="language.isDefault || pendingId() !== null"
+                        [attr.aria-label]="
+                          'admin.languages.col_active' | translate
+                        "
+                        (change)="toggleActive(language, $event)"
+                      />
+                    </span>
+                  </span>
+                </td>
+                <td class="language-table__count d-none d-md-table-cell">
+                  {{ language.postTranslationCount }}
+                </td>
+                <td class="language-table__actions">
+                  <div class="dropdown" ngbDropdown placement="bottom-end">
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      ngbDropdownToggle
+                      [attr.aria-label]="'common.actions' | translate"
+                    >
+                      <i class="bi bi-three-dots" aria-hidden="true"></i>
+                    </button>
+                    <div
+                      class="dropdown-menu dropdown-menu-end"
+                      ngbDropdownMenu
+                    >
+                      <button
+                        type="button"
+                        ngbDropdownItem
+                        (click)="openEdit(language)"
+                      >
+                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                        <span>{{ 'common.edit' | translate }}</span>
+                      </button>
+                      @if (!language.isDefault) {
+                        <span
+                          class="d-block"
+                          [ngbTooltip]="
+                            language.isActive
+                              ? null
+                              : ('admin.languages.enable_first' | translate)
+                          "
+                        >
+                          <button
+                            type="button"
+                            ngbDropdownItem
+                            [disabled]="
+                              !language.isActive || pendingId() !== null
+                            "
+                            (click)="setDefault(language)"
+                          >
+                            <i class="bi bi-star" aria-hidden="true"></i>
+                            <span>{{
+                              'admin.languages.set_default' | translate
+                            }}</span>
+                          </button>
+                        </span>
+                      }
+                      <hr class="dropdown-divider" />
+                      <span
+                        class="d-block"
+                        [ngbTooltip]="
+                          language.isDefault
+                            ? ('admin.languages.cannot_delete_default'
+                              | translate)
+                            : null
+                        "
+                      >
+                        <button
+                          type="button"
+                          class="text-danger"
+                          ngbDropdownItem
+                          [disabled]="language.isDefault"
+                          (click)="remove(language)"
+                        >
+                          <i class="bi bi-trash3" aria-hidden="true"></i>
+                          <span>{{ 'common.delete' | translate }}</span>
+                        </button>
+                      </span>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    </div>
+  }
+  <!-- Lỗi mạng, 5xx: errorInterceptor đã hiện toast, không hiện bảng -->
+</main>

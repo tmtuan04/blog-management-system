@@ -17,6 +17,7 @@ import { AuthService } from './core/auth/auth.service';
 import { RoleCode } from './core/models/auth-user.model';
 import { fakeJwt } from './core/testing/jwt.testing';
 import { TranslatedTitleStrategy } from './core/i18n/translated-title.strategy';
+import { PostEditPageComponent } from './features/admin/post-form/post-edit-page.component';
 import { PublicLayoutComponent } from './layouts/public-layout/public-layout.component';
 
 describe('app.routes', () => {
@@ -36,7 +37,13 @@ describe('app.routes', () => {
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('vi', {
       common: { site_name: 'Inkwell' },
-      admin: { posts: { title: 'Bài viết của bạn' } },
+      admin: {
+        posts: { title: 'Bài viết của bạn' },
+        post_form: {
+          create_title: 'Viết bài mới',
+          edit_title: 'Sửa bài viết',
+        },
+      },
       error: {
         not_found_title: 'Không tìm thấy trang',
         forbidden_title: 'Bạn không có quyền truy cập',
@@ -137,6 +144,52 @@ describe('app.routes', () => {
       loginAs('blog_owner');
       await harness.navigateByUrl('/admin');
       expect(TestBed.inject(Router).url).toBe('/admin/posts');
+    });
+  });
+
+  describe('/admin/posts/new, /admin/posts/:id/edit (A5, roleGuard blog_owner)', () => {
+    it('khách: về /login kèm returnUrl', async () => {
+      await harness.navigateByUrl('/admin/posts/new');
+      expect(TestBed.inject(Router).url).toBe(
+        '/login?returnUrl=%2Fadmin%2Fposts%2Fnew',
+      );
+    });
+
+    it('user: màn 403, không có thanh soạn bài', async () => {
+      loginAs('user');
+      await harness.navigateByUrl('/admin/posts/3/edit');
+      expect(el('.not-found__code')?.textContent?.trim()).toBe('403');
+      expect(el('.editor-topbar')).toBeNull();
+    });
+
+    it.each<RoleCode>(['blog_owner', 'super_admin'])(
+      '%s: /admin/posts/new trong editor-layout, không có admin-layout',
+      async (role) => {
+        loginAs(role);
+        await harness.navigateByUrl('/admin/posts/new');
+        expect(el('.editor-topbar')).not.toBeNull();
+        expect(el('.admin-layout')).toBeNull();
+        expect(el('.editor-page h1')?.textContent?.trim()).toBe('Viết bài mới');
+        expect(TestBed.inject(Title).getTitle()).toBe('Viết bài mới · Inkwell');
+      },
+    );
+
+    it('/admin/posts/:id/edit: nhận id từ route', async () => {
+      loginAs('blog_owner');
+      const page = await harness.navigateByUrl(
+        '/admin/posts/12/edit',
+        PostEditPageComponent,
+      );
+      expect(page.id()).toBe('12');
+      expect(el('.editor-topbar')).not.toBeNull();
+      expect(el('.admin-layout')).toBeNull();
+      expect(TestBed.inject(Title).getTitle()).toBe('Sửa bài viết · Inkwell');
+    });
+
+    it('/admin/editor-demo (màn thử của A4) đã bỏ: 404', async () => {
+      loginAs('blog_owner');
+      await harness.navigateByUrl('/admin/editor-demo');
+      expect(el('.not-found__code')?.textContent?.trim()).toBe('404');
     });
   });
 

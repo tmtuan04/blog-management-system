@@ -85,6 +85,13 @@
     margin-top: .5em;
   }
 
+  // Editor (Tiptap) lưu mục danh sách, trích dẫn dạng <li><p>…</p></li>, <blockquote><p>…</p></blockquote>:
+  // đoạn văn cuối bên trong không cộng thêm khoảng cách dưới của đoạn văn
+  li > p:last-child,
+  blockquote > :last-child {
+    margin-bottom: 0;
+  }
+
   h2,
   h3 {
     font-family: $font-family-sans-serif;
@@ -126,6 +133,11 @@
   img {
     display: block;
     margin: 0 auto;
+  }
+
+  // Ảnh chèn từ editor đứng riêng (không trong figure): cách khối sau như đoạn văn
+  > img {
+    margin-bottom: 1.5em;
   }
 
   figcaption {

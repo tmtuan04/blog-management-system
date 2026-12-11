@@ -282,10 +282,15 @@ Pipe `uploadUrl`: đổi đường dẫn API trả (`uploads/images/<uuid>.webp`
 Dùng ở form bài viết (UC13) và form sửa trang tĩnh (UC18).
 
 - Giữ nguyên giao diện `.editor` của phase 2: thanh công cụ H2, H3, đậm, nghiêng, gạch chân, danh sách có/không thứ tự, trích dẫn, link, ảnh; vùng soạn dùng `.prose`; placeholder là input của component (bài viết dùng `admin.editor.placeholder`, trang tĩnh dùng `admin.page_edit.content_placeholder`, như phase 2).
-- Là `ControlValueAccessor`: dùng `formControlName="content"` như ô nhập thường. Giá trị là chuỗi HTML; rỗng thì `''` để `Validators.required` bắt được (một `<p></p>` trống tính là rỗng).
+- Là `ControlValueAccessor`: dùng `formControlName="content"` như ô nhập thường. Giá trị là chuỗi HTML; rỗng thì `''` để `Validators.required` bắt được (một `<p></p>` trống tính là rỗng). Các `<p></p>` trống ở cuối (Tiptap tự thêm sau khối cuối để đặt con trỏ) bị bỏ khỏi giá trị.
+- Component tự gắn `.is-invalid` lên thẻ host và `aria-invalid` lên vùng soạn, không cần `appInvalid`; id của `field-error` truyền vào input `describedBy`. Thẻ host nhận focus (`tabindex="-1"`) và chuyển vào vùng soạn, nên `revealErrors` dùng được như ô nhập thường:
+  `<app-rich-text-editor formControlName="content" describedBy="contentError" />` + `<app-field-error id="contentError" [control]="form.controls.content" [messages]="{ required: 'validation.content_required' }" />`.
 - Chỉ bật những định dạng nằm trong danh sách thẻ backend cho phép (phase 3 mục 3.7): `p, h2, h3, strong, em, u, ul, ol, li, blockquote, a, img, pre, code, br`. Thẻ ngoài danh sách bị backend bỏ khi lưu nên nội dung sẽ khác lúc soạn.
-- Link: chỉ nhận `http://`, `https://`, `mailto:`.
+- Link: chỉ nhận `http://`, `https://`, `mailto:`. Phase 2 không có giao diện nhập link: nút link mở modal nhỏ (`NgbModal`, cùng kiểu modal của B2) có ô địa chỉ, nút Lưu, Hủy, và "Gỡ link" khi con trỏ đang ở trong link. Gõ tên miền không có giao thức thì tự thêm `https://`. Có chữ đang chọn thì gắn link vào chữ đó; không chọn gì thì chèn chính địa chỉ làm chữ.
 - Ảnh: bấm nút ảnh → chọn file → kiểm tra đuôi `jpg/jpeg/png/webp` và ≤ 2MB ở frontend → `POST /uploads/images` → chèn `<img src="/uploads/images/...">`. Trong lúc upload hiện trạng thái `.editor__upload` của phase 2. Lỗi thì hiện dòng lỗi dưới editor.
+  - Khối `.editor__upload` đặt đúng chỗ con trỏ lúc chọn ảnh và dời theo nội dung gõ thêm trong lúc chờ; ảnh chèn vào đúng chỗ đó. Khối này không vào giá trị form.
+  - Signal `uploading()` của component báo còn ảnh đang tải: màn chứa editor (A5, B6) dùng để khóa nút Lưu hoặc báo người viết chờ.
+  - Gọi API qua `UploadService` (`core/upload/`), dùng chung với `thumb-upload` (A5): `uploadImage(file)` trả tiến độ và đường dẫn, `checkImageFile(file)` kiểm tra trước khi gửi, không có toast lỗi (nơi gọi tự hiện lỗi).
 - Hiển thị nội dung bài và trang tĩnh bằng `[innerHTML]` trong khối `.prose`. Không dùng `bypassSecurityTrustHtml`: backend đã lọc, Angular lọc thêm một lớp.
 - Bình luận là văn bản thuần: hiện bằng `{{ }}` (không bao giờ `innerHTML`), xuống dòng bằng `white-space: pre-line`.
 
@@ -336,6 +341,16 @@ Cột "Người" theo requirements mục 1.4 và mục 8.3. Cột "API" là rout
 | `/admin/posts/:id/edit` | `admin/post-edit.html` | `GET`, `PATCH /admin/posts/:id`, `POST`, `PATCH`, `DELETE /admin/posts/:id/translations/:code` | Phần dùng chung lưu riêng với từng tab. Tab chưa có bản dịch: "Thêm bản dịch" điền sẵn nội dung bản gốc. Không có nút xóa ở tab bản gốc. Sửa tiêu đề thì slug đổi: cập nhật slug chỉ đọc từ response. 403 → màn 403, 404 → màn 404. Rời màn khi còn thay đổi chưa lưu thì hỏi lại (`canDeactivate`) |
 
 Màn soạn bài dùng `editor-layout`. `thumbnail: null` khi bỏ ảnh. Nút "Xem trên blog" chỉ bật khi bản dịch đang `published`.
+
+Đã chốt khi làm A5 (09/12), cho những chỗ bảng trên và HTML phase 2 chưa nói rõ:
+
+- **Bản dịch lưu lỗi ở màn tạo bài**: vẫn chuyển sang `/admin/posts/:id/edit`, mang nội dung các bản dịch lỗi theo (router `state`), mở sẵn các tab đó ở dạng "Bản dịch mới" có chấm đỏ để sửa và lưu lại.
+- **Tab bản dịch ở màn tạo bài**: để trống cả tiêu đề, tóm tắt và nội dung thì bỏ qua, không gọi API (như dòng gợi ý `admin.post_form.translation_optional_hint`). Đã nhập một phần thì kiểm tra như bản gốc.
+- **Nút Lưu ở màn sửa bài**: một nút trên thanh trên. Lưu phần dùng chung (`PATCH /admin/posts/:id`) nếu có thay đổi, rồi lưu từng tab có thay đổi (`PATCH` bản dịch đã có, `POST` bản dịch mới). Mỗi phần báo lỗi riêng; tab lỗi có chấm đỏ.
+- **Nút "Xem trên blog"**: `post-edit.html` không có nút này. Đặt trong `translation-meta` của từng tab, dùng key có sẵn `admin.posts.view_on_blog`, khóa khi bản dịch không `published`.
+- **Xem trước**: modal `post-preview` hiện nội dung trong `.prose` ngay trong trang, không dùng iframe như `html/js/post-preview.js`. Chế độ mobile chỉ thu hẹp khung; media query theo màn thật nên khác bản mobile thật ở các chỗ đổi bố cục theo breakpoint.
+- **Ngôn ngữ gốc mặc định khi tạo bài**: ngôn ngữ giao diện đang chọn nếu đang hoạt động, không thì `defaultLanguage`.
+- **Đổi ngôn ngữ gốc khi tạo bài**: nội dung tab gốc giữ nguyên, chỉ đổi nhãn ngôn ngữ; ngôn ngữ mới bị bỏ khỏi ô "Bản dịch". Khác `html/js/post-language-select.js` (nội dung đi theo ngôn ngữ, đổi ngôn ngữ gốc thì nội dung đã viết bị ẩn): thường đổi ngôn ngữ gốc là để sửa lựa chọn sai sau khi đã viết. Bỏ chọn một bản dịch thì ẩn tab, nội dung đã nhập giữ lại nếu chọn lại.
 
 ### 4.4. Quản trị hệ thống (B, quyền `super_admin`)
 
@@ -420,7 +435,7 @@ Mỗi PR tự kiểm tra màn của mình với backend thật, dữ liệu vừ
 - Trạng thái của màn dùng signal: `loading`, `items`, `meta`, `error`. Dùng `inject()` thay cho constructor injection.
 - `ChangeDetectionStrategy.OnPush` cho mọi component.
 - Subscribe trong component phải tự hủy: dùng `takeUntilDestroyed()`, `toSignal()` hoặc pipe `async`.
-- Không thao tác DOM trực tiếp (`document.querySelector`), trừ trong editor, script chặn theme và `revealErrors` (focus ô lỗi đầu tiên).
+- Không thao tác DOM trực tiếp (`document.querySelector`), trừ trong editor, script chặn theme, `ThemeService` (đặt `data-bs-theme` trên `<html>`) và `revealErrors` (focus ô lỗi đầu tiên).
 - Không lưu gì vào `localStorage` ngoài 4 key đã nêu: `auth.accessToken`, `auth.refreshToken`, `lang`, `theme`.
 
 ### 7.3. SCSS
@@ -482,10 +497,10 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | # | Việc | Chờ | Ghi chú |
 | --- | --- | --- | --- |
 | A1 (**đã xong**: PR #75, #76, #77 merge 01/12) | Khung Angular: project `frontend/`, ESLint, Prettier, proxy, SCSS chép từ phase 2, file dịch, mọi phần ở mục 3.1-3.4, 3.6, 3.7, 3.9 (interceptor, `AuthService`, guard, `LanguageService`, layout, component dùng chung trừ toast, theme, editor), màn 404, 403, script `i18n:check`, `frontend/README.md`. **Màn mẫu form**: đăng nhập `/login` (UC02) + đăng xuất (UC04) | | **Merge sớm** (mục tiêu 02/12). Màn đăng nhập có đủ: validate, lỗi server, 429, loading, `returnUrl`. Có unit test của mục 6.1 |
-| A2 (**đã xong**) | **Màn mẫu danh sách admin**: `/admin/posts` (UC13 danh sách, lọc, xóa) | A1 | **Merge sớm** vì B2, B3, B4 copy theo. Có đủ: bảng, lọc trên query string, phân trang, skeleton, rỗng, `confirm-dialog` có `action`, toast |
-| A3 | Chi tiết bài `/posts/:slug` (UC06): nội dung, bài liên quan, dòng ngôn ngữ, đổi slug khi đổi ngôn ngữ; chỗ đặt khối bình luận | A1 | Mở đường cho B5, C4 |
-| A4 | Component `rich-text-editor` (mục 3.8) + upload ảnh | A1 | **Merge sớm** vì A5, B6 cần. Đặt một màn thử tạm trong PR để review, xóa trước khi merge |
-| A5 | `/admin/posts/new`, `/admin/posts/:id/edit` (UC13): `thumb-upload`, ô chọn nhiều bản dịch, tab ngôn ngữ, xem trước, luồng lưu nhiều bước | A4 | Phần lớn nhất của phase. Có thể tách 2 PR: tạo bài, rồi sửa bài và bản dịch |
+| A2 (**đã xong**: PR #80 merge 04/12) | **Màn mẫu danh sách admin**: `/admin/posts` (UC13 danh sách, lọc, xóa) | A1 | **Merge sớm** vì B2, B3, B4 copy theo. Có đủ: bảng, lọc trên query string, phân trang, skeleton, rỗng, `confirm-dialog` có `action`, toast |
+| A3 (**đã xong**: PR #85 merge 07/12) | Chi tiết bài `/posts/:slug` (UC06): nội dung, bài liên quan, dòng ngôn ngữ, đổi slug khi đổi ngôn ngữ; chỗ đặt khối bình luận | A1 | Mở đường cho B5, C4 |
+| A4 (**đã xong**: PR #87 merge 08/12) | Component `rich-text-editor` (mục 3.8) + upload ảnh | A1 | **Merge sớm** vì A5, B6 cần. Đặt một màn thử tạm trong PR để review, xóa trước khi merge. Màn thử `/admin/editor-demo` sót lại khi merge, đã xóa ở A5 (nhánh `feature/fe-post-form`) |
+| A5 (**đang làm**: còn màn sửa bài) | `/admin/posts/new`, `/admin/posts/:id/edit` (UC13): `thumb-upload`, ô chọn nhiều bản dịch, tab ngôn ngữ, xem trước, luồng lưu nhiều bước | A4 | Phần lớn nhất của phase. Có thể tách 2 PR: tạo bài, rồi sửa bài và bản dịch |
 | A6 | `/register` (UC01), `/forgot-password`, `/reset-password` (UC03), nút OAuth + `/oauth/callback` (UC20) | A1 | Nút OAuth trên `/login` đã có (A1); `/register` chép theo. `/login?oauthError=<code>` hiện `error.<code>` (câu chung cho Google và GitHub), nên `auth.error.oauth_no_email` (chỉ nhắc Github) không còn dùng ở Angular, chỉ cần sửa ở `html/` nếu giữ |
 | A7 | Tìm kiếm `/search` (UC19, Should) | A1 | Dùng lại `post-card`, `pagination` |
 | A8 | Duyệt lỗi C báo ở C5 thuộc phần nền, kiểm tra `ng build` production, merge `dev` → `master` | C5 | |
@@ -494,21 +509,21 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 
 | # | Việc | Chờ | Ghi chú |
 | --- | --- | --- | --- |
-| B0 | B6 backend của phase 3 (trang tĩnh UC11, UC18) | | Việc còn lại của phase 3, làm trước |
-| B1 (**đã xong**) | Hồ sơ cá nhân `/profile` (UC12) | A1 | Copy cách làm của màn đăng nhập (A1). Đổi avatar, tên thì header đổi theo |
-| B2 | Ngôn ngữ `/admin/languages` (UC16) | A2 | Copy màn mẫu `/admin/posts`. Modal thêm/sửa dùng `NgbModal` |
+| B0 (**đã xong**: PR #72 merge 28/11) | B6 backend của phase 3 (trang tĩnh UC11, UC18) | | Việc còn lại của phase 3, làm trước |
+| B1 (**đã xong**: PR #79 merge 04/12) | Hồ sơ cá nhân `/profile` (UC12) | A1 | Copy cách làm của màn đăng nhập (A1). Đổi avatar, tên thì header đổi theo |
+| B2 (**đã xong**: PR #86 merge 08/12) | Ngôn ngữ `/admin/languages` (UC16) | A2 | Copy màn mẫu `/admin/posts`. Modal thêm/sửa dùng `NgbModal` |
 | B3 | Danh mục `/admin/categories` (UC15) | A2 | Cột và ô tên theo danh sách ngôn ngữ đang hoạt động |
 | B4 | Người dùng `/admin/users` (UC14) | A2 | |
-| B5 | Khối bình luận (UC08) trong `/posts/:slug` | A3 | Component riêng trong `features/posts/comments/`, nhận `translationId`, `canDeleteComments` |
+| B5 | Khối bình luận (UC08) trong `/posts/:slug` | A3 | Component `app-comment-section` trong `features/posts/comments/` (A3 đã tạo khung: section, tiêu đề `#comments` có số bình luận), nhận `translationId`, `commentCount` (gồm cả trả lời, từ `GET /posts/:slug`), `canDeleteComments`. Tải theo `translationId()`: đổi ngôn ngữ có thể chỉ đổi input mà giữ component |
 | B6 | `/pages/:key` (UC11), link header/footer từ `GET /pages`, `/admin/pages`, `/admin/pages/:key/edit` (UC18) | A4, B0 | Dùng lại `rich-text-editor`, tab ngôn ngữ giống màn sửa bài |
 
 #### C
 
 | # | Việc | Chờ | Ghi chú |
 | --- | --- | --- | --- |
-| C0 | C3 của phase 3 (kiểm tra tổng backend) | | Việc còn lại của phase 3, làm trong lúc chờ A1 |
-| C1 | `ToastService` + component toast; `ThemeService` + nút đổi theme + script chặn trong `index.html` (UC10) | A1 | **Merge sớm** vì mọi màn có thông báo đều cần toast. Theo `html/js/theme.js` và `components/_toast.scss` |
-| C2 | Trang chủ `/` (UC05): chip danh mục, danh sách thẻ bài, phân trang, sidebar | A1 | Dùng `post-card`, `pagination`, `empty-state` của A1. Gặp chỗ chưa rõ thì hỏi A trước khi làm |
+| C0 (**đã xong**: PR #81 merge 04/12) | C3 của phase 3 (kiểm tra tổng backend) | | Việc còn lại của phase 3, làm trong lúc chờ A1 |
+| C1 (**đã xong**: PR #84 merge 07/12) | `ToastService` + component toast; `ThemeService` + nút đổi theme + script chặn trong `index.html` (UC10) | A1 | **Merge sớm** vì mọi màn có thông báo đều cần toast. Theo `html/js/theme.js` và `components/_toast.scss` |
+| C2 (**đã xong**) | Trang chủ `/` (UC05): chip danh mục, danh sách thẻ bài, phân trang, sidebar | A1 | Dùng `post-card`, `pagination`, `empty-state` của A1. Gặp chỗ chưa rõ thì hỏi A trước khi làm |
 | C3 | Bài theo danh mục `/categories/:slug` (UC07) | C2 | Dùng lại phần danh sách của C2 |
 | C4 | Bộ chọn ngôn ngữ trên header và offcanvas (UC09): danh sách từ `LanguageService`, đổi ngôn ngữ, đổi slug ở trang danh mục | A3, C3 | `LanguageService` đã có ở A1, C chỉ làm giao diện và gọi `use(code)`. Đổi slug ở chi tiết bài do A3 làm sẵn |
 | C5 | Kiểm tra tổng theo mục 9: kịch bản mọi UC Must bằng 4 vai trò, 360px / 768px / 1280px, sáng/tối, `vi`/`en`, Chrome / Edge / Firefox; ghi lỗi thành danh sách, lỗi trong một màn chuyển người làm màn đó, lỗi phần nền chuyển A | Mọi việc Must | Làm sau cùng. Ghi danh sách lỗi vào mô tả PR |

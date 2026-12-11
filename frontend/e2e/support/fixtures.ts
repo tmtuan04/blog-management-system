@@ -34,7 +34,6 @@ export { expect };
 
 /**
  * Ghi `lang`, `theme` vào localStorage trước khi app khởi động (cùng key với LanguageService, ThemeService).
- * Theme tối còn đặt thẳng `data-bs-theme` sau khi tải, cho đến khi C1 có script chặn trong index.html.
  */
 export async function prepare(
   page: Page,
@@ -44,9 +43,6 @@ export async function prepare(
     ([l, t]) => {
       localStorage.setItem('lang', l);
       localStorage.setItem('theme', t);
-      document.addEventListener('DOMContentLoaded', () =>
-        document.documentElement.setAttribute('data-bs-theme', t),
-      );
     },
     [lang, theme] as const,
   );

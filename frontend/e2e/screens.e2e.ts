@@ -7,10 +7,29 @@ import { Theme, expect, prepare, test } from './support/fixtures';
  *
  * Làm màn mới thì thêm một dòng vào SCREENS. `as`: role đăng nhập, bỏ trống là khách.
  * `ready`: selector chờ hiện trước khi chụp (dữ liệu đã tải xong, không còn skeleton).
+ * `lang`: ngôn ngữ đã chọn khi mở trang, mặc định `vi`.
  */
-const SCREENS: { name: string; path: string; as?: Role; ready?: string }[] = [
-  { name: 'home', path: '/' },
-  { name: 'home-owner', path: '/', as: 'blog_owner' },
+const SCREENS: {
+  name: string;
+  path: string;
+  as?: Role;
+  ready?: string;
+  lang?: 'vi' | 'en';
+}[] = [
+  // Trang chủ (UC05): chờ thẻ bài đầu tiên hiện, tức danh sách đã tải xong, không còn skeleton
+  { name: 'home', path: '/', ready: '.post-list app-post-card:first-child' },
+  {
+    name: 'home-owner',
+    path: '/',
+    as: 'blog_owner',
+    ready: '.post-list app-post-card:first-child',
+  },
+  {
+    name: 'home-en',
+    path: '/',
+    lang: 'en',
+    ready: '.post-list app-post-card:first-child',
+  },
   { name: 'login', path: '/login', ready: '.auth-card' },
   {
     name: 'login-registered',
@@ -35,6 +54,36 @@ const SCREENS: { name: string; path: string; as?: Role; ready?: string }[] = [
     as: 'blog_owner',
     ready: '.empty-state',
   },
+  // Màn viết bài (UC13, A5): danh mục đã tải, editor đã gắn
+  {
+    name: 'post-create',
+    path: '/admin/posts/new',
+    as: 'blog_owner',
+    ready: '#postCategory:has(option + option)',
+  },
+  // Bài seed có ảnh bìa, 2 ngôn ngữ, bình luận, bài cùng danh mục (UC06)
+  {
+    name: 'post-detail',
+    path: '/posts/huong-dan-angular',
+    ready: '.post-detail:not([aria-busy]) .post-detail__title',
+  },
+  {
+    name: 'post-detail-en',
+    path: '/posts/angular-tutorial',
+    lang: 'en',
+    ready: '.post-detail:not([aria-busy]) .post-detail__title',
+  },
+  {
+    name: 'post-detail-404',
+    path: '/posts/khong-co-bai-nay',
+    ready: '.not-found',
+  },
+  {
+    name: 'admin-languages',
+    path: '/admin/languages',
+    as: 'super_admin',
+    ready: '.language-table tbody:not(.placeholder-glow)',
+  },
   { name: '404', path: '/khong-co-trang-nay', ready: '.not-found' },
   { name: '403', path: '/403', ready: '.not-found' },
 ];
@@ -45,11 +94,23 @@ for (const screen of SCREENS) {
 
     for (const theme of ['light', 'dark'] as Theme[]) {
       test(theme, async ({ page }, info) => {
-        await prepare(page, { theme });
+        await prepare(page, { theme, lang: screen.lang });
         await page.goto(screen.path);
         if (screen.ready)
           await expect(page.locator(screen.ready)).toBeVisible();
         await page.waitForLoadState('networkidle');
+        // Ảnh `loading="lazy"` dưới màn hình đầu chưa tải vì fullPage không cuộn: cho tải ngay rồi chờ
+        // tải xong (networkidle đã qua từ trước nên không chờ được các request mới này)
+        await page.evaluate(() =>
+          Promise.all(
+            Array.from(document.images, (img) => {
+              img.loading = 'eager';
+              return img.complete
+                ? undefined
+                : img.decode().catch(() => undefined);
+            }),
+          ),
+        );
         await page.screenshot({
           path: `e2e/screens/${screen.name}-${info.project.name}-${theme}.png`,
           fullPage: true,
