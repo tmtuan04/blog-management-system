@@ -1,6 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { registerAppLocales } from '../../../core/i18n/locale';
 import { Observable } from 'rxjs';
@@ -16,6 +17,7 @@ import {
   provideApiTesting,
 } from '../../../core/testing/provide-api-testing';
 import { PostEditPageComponent } from './post-edit-page.component';
+import { PostEditNavigationState } from './post-form.form';
 import { AdminPostDetail, AdminPostTranslation } from './post-form.models';
 
 const LANGUAGES: Language[] = [
@@ -112,7 +114,8 @@ describe('PostEditPageComponent', () => {
 
   beforeAll(() => registerAppLocales());
 
-  async function setup(id = '42') {
+  /** `navigationState`: router state của lần điều hướng vào màn (màn tạo bài gửi bản dịch lưu lỗi) */
+  async function setup(id = '42', navigationState?: PostEditNavigationState) {
     language = languageStub('vi');
     TestBed.configureTestingModule({
       providers: [
@@ -121,6 +124,12 @@ describe('PostEditPageComponent', () => {
       ],
     });
     backend = TestBed.inject(HttpTestingController);
+    if (navigationState) {
+      // Test tạo component trực tiếp, không qua router: giả lần điều hướng đang chạy
+      Object.defineProperty(TestBed.inject(Router), 'currentNavigation', {
+        value: signal({ extras: { state: navigationState } }),
+      });
+    }
     const fixture = TestBed.createComponent(PostEditPageComponent);
     fixture.componentRef.setInput('id', id);
     fixture.detectChanges();
@@ -872,6 +881,143 @@ describe('PostEditPageComponent', () => {
         .flush(apiOk(postWithTranslations()));
       await ctx.stable();
       expect(ctx.deleteButton(pane)!.disabled).toBe(false);
+    });
+  });
+  describe('bản dịch lưu lỗi ở màn tạo bài', () => {
+    const failed = (
+      languageCode: string,
+      overrides: Partial<
+        NonNullable<PostEditNavigationState['failedTranslations']>[number]
+      > = {},
+    ) => ({
+      languageCode,
+      value: {
+        title: `Bản ${languageCode}`,
+        excerpt: 'Tóm tắt đã viết',
+        content: `<p>Nội dung ${languageCode}</p>`,
+        status: 'published' as const,
+      },
+      code: 'VALIDATION_ERROR' as const,
+      errors: [{ field: 'title', message: 'Tiêu đề đã có' }],
+      ...overrides,
+    });
+
+    it('mở lại thành tab "Bản dịch mới" với nội dung đã viết và lỗi của server, chấm đỏ, mở tab đó', async () => {
+      const { page, text, tabLinks, q, respond } = await setup('42', {
+        failedTranslations: [failed('en')],
+      });
+      await respond(post());
+
+      const state = page.state();
+      if (state.status !== 'ready') throw new Error('chưa tải xong');
+      const group = state.form.controls.translations.controls['en'];
+      expect(group.getRawValue()).toEqual({
+        title: 'Bản en',
+        excerpt: 'Tóm tắt đã viết',
+        content: '<p>Nội dung en</p>',
+        status: 'published',
+      });
+      expect(group.controls.title.errors?.['server']).toEqual({
+        message: 'Tiêu đề đã có',
+      });
+      expect(text(q('#postForm > .alert-inline'))).toBe(
+        'admin.post_form.translations_failed',
+      );
+      const active = tabLinks().find((tab) => tab.classList.contains('active'));
+      expect(text(active)).toBe('English admin.post_form.tab_has_error');
+      expect(
+        active?.querySelector('.translation-tabs__dot--error'),
+      ).not.toBeNull();
+      const pane = q(`#${active!.getAttribute('aria-controls')}`)!;
+      // Nội dung người dùng đã viết, không phải điền sẵn từ bản gốc
+      expect(pane.querySelector('.alert-inline--success')).toBeNull();
+      expect(text(pane.querySelector('.post-form__head p'))).toBe(
+        'admin.post_form.new_translation · English',
+      );
+      expect(pane.querySelector('#postTitle-en')?.classList).toContain(
+        'is-invalid',
+      );
+    });
+
+    it('lỗi không gắn được vào ô (lỗi mạng): vẫn mở tab, có chấm đỏ', async () => {
+      const { tabLinks, text, respond } = await setup('42', {
+        failedTranslations: [
+          failed('en', { code: 'NETWORK_ERROR', errors: [] }),
+        ],
+      });
+      await respond(post());
+      const en = tabLinks().find((tab) => text(tab)?.startsWith('English'));
+      expect(en?.querySelector('.translation-tabs__dot--error')).not.toBeNull();
+      expect(en?.classList).toContain('active');
+    });
+
+    it('bấm Lưu: tạo các bản dịch đó bằng POST', async () => {
+      const { page, q, stable, respond } = await setup('42', {
+        failedTranslations: [failed('en')],
+      });
+      await respond(post());
+      const state = page.state();
+      if (state.status !== 'ready') throw new Error('chưa tải xong');
+      state.form.controls.translations.controls['en'].controls.title.setValue(
+        'Angular tutorial',
+      );
+      q('#postForm')!.dispatchEvent(new Event('submit'));
+      await stable();
+      const req = backend.expectOne({
+        method: 'POST',
+        url: '/api/v1/admin/posts/42/translations',
+      });
+      expect(req.request.body).toEqual({
+        languageCode: 'en',
+        title: 'Angular tutorial',
+        excerpt: 'Tóm tắt đã viết',
+        content: '<p>Nội dung en</p>',
+        status: 'published',
+      });
+      req.flush(apiOk(postWithTranslations()));
+      await stable();
+      expect(q('#postForm > .alert-inline')).toBeNull();
+    });
+
+    it('bỏ qua ngôn ngữ đã có bản dịch hoặc không còn hoạt động; không còn gì thì không báo', async () => {
+      const { page, q, respond } = await setup('42', {
+        failedTranslations: [failed('en'), failed('fr')],
+      });
+      await respond(postWithTranslations());
+      const state = page.state();
+      expect(
+        state.status === 'ready' &&
+          state.form.controls.translations.controls['en'].controls.title.value,
+      ).toBe('Angular tutorial');
+      expect(q('#postForm > .alert-inline')).toBeNull();
+    });
+
+    it('chỉ dùng một lần: đổi sang bài khác thì không mở lại', async () => {
+      const { fixture, page, respond, stable } = await setup('42', {
+        failedTranslations: [failed('en')],
+      });
+      await respond(post());
+      fixture.componentRef.setInput('id', '43');
+      await stable();
+      backend
+        .expectOne('/api/v1/admin/posts/43')
+        .flush(apiOk(post({ id: 43 })));
+      await stable();
+      const state = page.state();
+      expect(
+        state.status === 'ready' &&
+          state.form.controls.translations.contains('en'),
+      ).toBe(false);
+    });
+
+    it('vào màn không có router state: không có tab bản dịch mới', async () => {
+      const { page, respond } = await setup();
+      await respond(post());
+      const state = page.state();
+      expect(
+        state.status === 'ready' &&
+          Object.keys(state.form.controls.translations.controls),
+      ).toEqual(['vi']);
     });
   });
 });

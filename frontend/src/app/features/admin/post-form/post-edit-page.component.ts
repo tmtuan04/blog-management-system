@@ -18,7 +18,7 @@ import {
   toSignal,
 } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   NgbNav,
   NgbNavContent,
@@ -63,11 +63,14 @@ import { CategoryOption, PostStatus } from '../posts/admin-posts.models';
 import { AdminPostsService } from '../posts/admin-posts.service';
 import {
   EditPostForm,
+  FailedTranslation,
   POST_FORM_MESSAGES,
+  PostEditNavigationState,
   TranslationForm,
   changedPostFields,
   changedTranslationFields,
   editPostForm,
+  fromTranslation,
   toApiError,
   toTranslationFields,
   translationGroup,
@@ -102,8 +105,11 @@ export type EditTab =
       translation: AdminPostTranslation;
       disabledLanguage: boolean;
     }
-  /** Vừa bấm "Thêm bản dịch": form điền sẵn từ bản gốc, lưu bằng `POST .../translations` */
-  | { kind: 'new'; code: string }
+  /**
+   * Bản dịch chưa lưu, lưu bằng `POST .../translations`: vừa bấm "Thêm bản dịch" (form điền sẵn từ bản gốc),
+   * hoặc `restored`: bản dịch lưu lỗi ở màn tạo bài, mang nội dung người dùng đã viết sang
+   */
+  | { kind: 'new'; code: string; restored: boolean }
   /** Ngôn ngữ đang hoạt động chưa có bản dịch: empty-state với nút "Thêm bản dịch" */
   | { kind: 'missing'; code: string };
 
@@ -152,6 +158,10 @@ const STATUS_DOTS: Record<PostStatus, string> = {
  * Lưu (docs mục 4.3): một nút trên thanh trên. Gửi lần lượt phần dùng chung (nếu đổi), rồi từng tab có thay đổi
  * theo thứ tự tab; một phần lỗi không chặn phần sau. Lỗi theo ô gắn vào ô, lỗi khác hiện trên đầu form;
  * tab lỗi có chấm đỏ. Mọi route sửa trả cả bài: response cuối cùng thành bài đã lưu (slug, ngày đăng mới).
+ *
+ * Vào từ màn tạo bài mà có bản dịch lưu lỗi (router state `failedTranslations`, docs mục 4.3): mở lại các
+ * bản đó thành tab "Bản dịch mới" với nội dung đã viết và lỗi của server, chấm đỏ, để sửa rồi bấm Lưu.
+ * Chỉ đọc từ lần điều hướng đó (không từ `history.state`), nên tải lại trang không mở lại nội dung cũ.
  */
 @Component({
   selector: 'app-post-edit-page',
@@ -183,6 +193,7 @@ export class PostEditPageComponent {
   private readonly language = inject(LanguageService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
@@ -192,8 +203,18 @@ export class PostEditPageComponent {
   readonly id = input.required<string>();
 
   readonly state = signal<PostEditState>({ status: 'loading' });
-  /** Ngôn ngữ vừa bấm "Thêm bản dịch", chưa lưu */
+  /** Ngôn ngữ vừa bấm "Thêm bản dịch" hoặc lấy lại từ màn tạo bài, chưa lưu */
   private readonly added = signal<readonly string[]>([]);
+  /** Trong `added`: bản dịch lưu lỗi ở màn tạo bài (không phải điền sẵn từ bản gốc) */
+  private readonly restored = signal<ReadonlySet<string>>(new Set());
+  /** Bản dịch lưu lỗi ở màn tạo bài, đọc từ lần điều hướng vào màn; dùng một lần khi bài tải xong */
+  private pendingFailed: FailedTranslation[] =
+    (
+      this.router.currentNavigation()?.extras.state as
+        PostEditNavigationState | undefined
+    )?.failedTranslations ?? [];
+  /** Nhóm ô của bản dịch vừa xóa, cho lần kiểm tra cuối của pane trước khi hủy (xem `groupOf`) */
+  private readonly removedGroups = new Map<string, TranslationForm>();
   /** Mã ngôn ngữ của tab đang mở */
   protected readonly activeTab = signal('');
 
@@ -217,11 +238,9 @@ export class PostEditPageComponent {
       if (code === original.code) continue;
       const translation = byCode.get(code);
       if (translation) tabs.push(saved(translation));
-      else
-        tabs.push({
-          kind: this.added().includes(code) ? 'new' : 'missing',
-          code,
-        });
+      else if (this.added().includes(code)) {
+        tabs.push({ kind: 'new', code, restored: this.restored().has(code) });
+      } else tabs.push({ kind: 'missing', code });
     }
     for (const translation of post.translations) {
       if (translation !== original && !active.includes(translation.code)) {
@@ -315,13 +334,20 @@ export class PostEditPageComponent {
         this.failedTabs.set(new Set());
         if (state.status === 'ready') {
           this.added.set([]);
+          this.restored.set(new Set());
           this.activeTab.set(state.post.languageCode);
+          if (this.pendingFailed.length) {
+            this.restoreFailed(state.post, state.form, this.pendingFailed);
+            this.pendingFailed = [];
+          }
         }
       });
   }
 
   protected groupOf(form: EditPostForm, code: string): TranslationForm {
-    return form.controls.translations.controls[code];
+    // Tab vừa mất (xóa bản dịch ở ngôn ngữ đã tắt): ngbNavOutlet còn kiểm tra pane của nó một lần trước khi hủy
+    return (form.controls.translations.controls[code] ??
+      this.removedGroups.get(code))!;
   }
 
   protected dotClass(tab: EditTab): string {
@@ -346,6 +372,63 @@ export class PostEditPageComponent {
       translationGroup({ title, excerpt, content, status: 'draft' }),
     );
     this.added.update((codes) => [...codes, code]);
+  }
+
+  /**
+   * Mở lại bản dịch lưu lỗi ở màn tạo bài thành tab "Bản dịch mới": nội dung đã viết, lỗi theo ô của server
+   * (đã chạm nên hiện ngay), chấm đỏ; thông báo `translations_failed` trên đầu form, mở tab lỗi đầu tiên.
+   * Bỏ qua ngôn ngữ đã có bản dịch hoặc không còn hoạt động (không có tab "Bản dịch mới" cho ngôn ngữ đó).
+   */
+  private restoreFailed(
+    post: AdminPostDetail,
+    form: EditPostForm,
+    failed: FailedTranslation[],
+  ): void {
+    const active = this.language.languages().map((lang) => lang.code);
+    const saved = new Set(post.translations.map((t) => t.code));
+    const restorable = failed.filter(
+      (f) =>
+        f.languageCode !== post.languageCode &&
+        !saved.has(f.languageCode) &&
+        active.includes(f.languageCode),
+    );
+    if (!restorable.length) return;
+
+    const failedTabs = new Set<string>();
+    const withErrors: { group: TranslationForm; error: ApiError }[] = [];
+    for (const translation of restorable) {
+      const code = translation.languageCode;
+      const group = translationGroup(translation.value);
+      form.controls.translations.addControl(code, group);
+      const error: ApiError = {
+        status: 400,
+        code: translation.code,
+        message: '',
+        errors: translation.errors,
+      };
+      withErrors.push({ group, error });
+      // Lỗi không gắn được vào ô (mạng, 5xx, ngôn ngữ vừa tắt...): chấm đỏ cho tab
+      if (!error.errors.some((e) => group.get(e.field))) failedTabs.add(code);
+    }
+    // Gắn lỗi sau khi tab mới render: formControlName chạy lại validator lúc gắn vào ô, xóa lỗi đặt trước đó
+    afterNextRender(
+      () => {
+        for (const { group, error } of withErrors) {
+          setServerErrors(group, error);
+        }
+      },
+      { injector: this.injector },
+    );
+    const codes = restorable.map((f) => f.languageCode);
+    this.added.set(codes);
+    this.restored.set(new Set(codes));
+    this.failedTabs.set(failedTabs);
+    this.formError.set({
+      key: 'admin.post_form.translations_failed',
+      params: { count: restorable.length },
+    });
+    const first = this.tabs().find((tab) => codes.includes(tab.code));
+    if (first) this.activeTab.set(first.code);
   }
 
   /**
@@ -454,6 +537,15 @@ export class PostEditPageComponent {
       null,
     );
     if (latest) {
+      // Bản dịch vừa được thêm ở nơi khác (có trong response mà form chưa có): thêm nhóm ô để tab sửa được
+      for (const translation of latest.translations) {
+        if (!form.controls.translations.contains(translation.code)) {
+          form.controls.translations.addControl(
+            translation.code,
+            translationGroup(fromTranslation(translation)),
+          );
+        }
+      }
       this.state.set({ status: 'ready', post: latest, form });
       const savedCodes = new Set(latest.translations.map((t) => t.code));
       this.added.update((codes) => codes.filter((c) => !savedCodes.has(c)));
@@ -590,7 +682,9 @@ export class PostEditPageComponent {
       return;
     }
 
-    latest.form.controls.translations.removeControl(tab.code);
+    const { translations } = latest.form.controls;
+    this.removedGroups.set(tab.code, translations.controls[tab.code]);
+    translations.removeControl(tab.code);
     this.state.set({
       ...latest,
       post: {

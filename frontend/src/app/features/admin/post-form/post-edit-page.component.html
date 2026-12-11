@@ -302,20 +302,23 @@
                     </button>
                   </div>
                 } @else {
-                  <!-- Bản dịch mới: điền sẵn nội dung bản gốc, chưa có slug, lượt xem -->
-                  <div
-                    class="alert-inline alert-inline--success mb-4"
-                    role="status"
-                  >
-                    <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    <div>
-                      {{
-                        'admin.post_form.prefilled_hint'
-                          | translate
-                            : { language: languageName(post.languageCode) }
-                      }}
+                  <!-- Bản dịch mới: điền sẵn nội dung bản gốc, chưa có slug, lượt xem.
+                       Bản dịch lưu lỗi ở màn tạo bài là nội dung người dùng đã viết: không có dòng "điền sẵn" -->
+                  @if (!tab.restored) {
+                    <div
+                      class="alert-inline alert-inline--success mb-4"
+                      role="status"
+                    >
+                      <i class="bi bi-info-circle" aria-hidden="true"></i>
+                      <div>
+                        {{
+                          'admin.post_form.prefilled_hint'
+                            | translate
+                              : { language: languageName(post.languageCode) }
+                        }}
+                      </div>
                     </div>
-                  </div>
+                  }
                   <app-post-translation-form
                     [group]="groupOf(form, tab.code)"
                     [code]="tab.code"
