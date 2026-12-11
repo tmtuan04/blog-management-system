@@ -1,7 +1,9 @@
+import { formatNumber } from '@angular/common';
 import { HttpClient, HttpEventType } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, filter, map } from 'rxjs';
-import { ApiResponse, skipErrorToast } from '../api';
+import { ApiResponse, isApiError, skipErrorToast } from '../api';
+import { errorKey } from '../i18n/error-key';
 
 /** `POST /uploads/images` trả về (phase 3 mục 3.6) */
 export interface UploadedImage {
@@ -35,6 +37,44 @@ export function checkImageFile(file: File): ImageFileError | null {
     return 'type';
   }
   return file.size > IMAGE_MAX_BYTES ? 'size' : null;
+}
+
+/** Câu lỗi chọn / tải ảnh (key dịch + tham số), hiện dưới chỗ chọn ảnh */
+export interface ImageUploadError {
+  readonly key: string;
+  readonly params?: Record<string, unknown>;
+}
+
+/**
+ * Câu lỗi cho kết quả `checkImageFile()`. `locale` để viết dung lượng theo ngôn ngữ (`LanguageService.uiLang()`):
+ * `5,8MB` (vi), `5.8MB` (en).
+ */
+export function imageFileError(
+  problem: ImageFileError,
+  file: File,
+  locale: string,
+): ImageUploadError {
+  if (problem === 'type') {
+    return { key: 'validation.image_type', params: { file: file.name } };
+  }
+  const size = `${formatNumber(file.size / 1024 / 1024, locale, '1.0-1')}MB`;
+  return {
+    key: 'validation.image_too_large',
+    params: { file: file.name, size },
+  };
+}
+
+/** Câu lỗi khi `uploadImage()` thất bại (không có toast vì `skipErrorToast`) */
+export function imageUploadFailure(err: unknown, file: File): ImageUploadError {
+  // Lỗi mạng, 5xx, lỗi lạ
+  if (!isApiError(err) || err.status === 0 || err.status >= 500) {
+    return { key: 'admin.editor.upload_failed' };
+  }
+  // Đuôi đúng nhưng nội dung không phải ảnh đó (backend đọc MIME thật): backend chỉ có message tiếng Việt (Q5)
+  if (err.code === 'VALIDATION_ERROR') {
+    return { key: 'validation.image_type', params: { file: file.name } };
+  }
+  return { key: errorKey(err.code) };
 }
 
 /**

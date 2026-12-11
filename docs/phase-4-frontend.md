@@ -342,6 +342,16 @@ Cột "Người" theo requirements mục 1.4 và mục 8.3. Cột "API" là rout
 
 Màn soạn bài dùng `editor-layout`. `thumbnail: null` khi bỏ ảnh. Nút "Xem trên blog" chỉ bật khi bản dịch đang `published`.
 
+Đã chốt khi làm A5 (09/12), cho những chỗ bảng trên và HTML phase 2 chưa nói rõ:
+
+- **Bản dịch lưu lỗi ở màn tạo bài**: vẫn chuyển sang `/admin/posts/:id/edit`, mang nội dung các bản dịch lỗi theo (router `state`), mở sẵn các tab đó ở dạng "Bản dịch mới" có chấm đỏ để sửa và lưu lại.
+- **Tab bản dịch ở màn tạo bài**: để trống cả tiêu đề, tóm tắt và nội dung thì bỏ qua, không gọi API (như dòng gợi ý `admin.post_form.translation_optional_hint`). Đã nhập một phần thì kiểm tra như bản gốc.
+- **Nút Lưu ở màn sửa bài**: một nút trên thanh trên. Lưu phần dùng chung (`PATCH /admin/posts/:id`) nếu có thay đổi, rồi lưu từng tab có thay đổi (`PATCH` bản dịch đã có, `POST` bản dịch mới). Mỗi phần báo lỗi riêng; tab lỗi có chấm đỏ.
+- **Nút "Xem trên blog"**: `post-edit.html` không có nút này. Đặt trong `translation-meta` của từng tab, dùng key có sẵn `admin.posts.view_on_blog`, khóa khi bản dịch không `published`.
+- **Xem trước**: modal `post-preview` hiện nội dung trong `.prose` ngay trong trang, không dùng iframe như `html/js/post-preview.js`. Chế độ mobile chỉ thu hẹp khung; media query theo màn thật nên khác bản mobile thật ở các chỗ đổi bố cục theo breakpoint.
+- **Ngôn ngữ gốc mặc định khi tạo bài**: ngôn ngữ giao diện đang chọn nếu đang hoạt động, không thì `defaultLanguage`.
+- **Đổi ngôn ngữ gốc khi tạo bài**: nội dung tab gốc giữ nguyên, chỉ đổi nhãn ngôn ngữ; ngôn ngữ mới bị bỏ khỏi ô "Bản dịch". Khác `html/js/post-language-select.js` (nội dung đi theo ngôn ngữ, đổi ngôn ngữ gốc thì nội dung đã viết bị ẩn): thường đổi ngôn ngữ gốc là để sửa lựa chọn sai sau khi đã viết. Bỏ chọn một bản dịch thì ẩn tab, nội dung đã nhập giữ lại nếu chọn lại.
+
 ### 4.4. Quản trị hệ thống (B, quyền `super_admin`)
 
 | Route | UC | Từ HTML | API | Ghi chú |
@@ -489,8 +499,8 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | A1 (**đã xong**: PR #75, #76, #77 merge 01/12) | Khung Angular: project `frontend/`, ESLint, Prettier, proxy, SCSS chép từ phase 2, file dịch, mọi phần ở mục 3.1-3.4, 3.6, 3.7, 3.9 (interceptor, `AuthService`, guard, `LanguageService`, layout, component dùng chung trừ toast, theme, editor), màn 404, 403, script `i18n:check`, `frontend/README.md`. **Màn mẫu form**: đăng nhập `/login` (UC02) + đăng xuất (UC04) | | **Merge sớm** (mục tiêu 02/12). Màn đăng nhập có đủ: validate, lỗi server, 429, loading, `returnUrl`. Có unit test của mục 6.1 |
 | A2 (**đã xong**: PR #80 merge 04/12) | **Màn mẫu danh sách admin**: `/admin/posts` (UC13 danh sách, lọc, xóa) | A1 | **Merge sớm** vì B2, B3, B4 copy theo. Có đủ: bảng, lọc trên query string, phân trang, skeleton, rỗng, `confirm-dialog` có `action`, toast |
 | A3 (**đã xong**: PR #85 merge 07/12) | Chi tiết bài `/posts/:slug` (UC06): nội dung, bài liên quan, dòng ngôn ngữ, đổi slug khi đổi ngôn ngữ; chỗ đặt khối bình luận | A1 | Mở đường cho B5, C4 |
-| A4 (**đã xong**: PR #87 merge 08/12) | Component `rich-text-editor` (mục 3.8) + upload ảnh | A1 | **Merge sớm** vì A5, B6 cần. Đặt một màn thử tạm trong PR để review, xóa trước khi merge. **Còn sót**: màn thử `/admin/editor-demo` (`features/admin/editor-demo/`, route trong `app.routes.ts`, dòng `editor-demo` trong `e2e/screens.e2e.ts`) đã lên `dev`, chưa xóa |
-| A5 | `/admin/posts/new`, `/admin/posts/:id/edit` (UC13): `thumb-upload`, ô chọn nhiều bản dịch, tab ngôn ngữ, xem trước, luồng lưu nhiều bước | A4 | Phần lớn nhất của phase. Có thể tách 2 PR: tạo bài, rồi sửa bài và bản dịch |
+| A4 (**đã xong**: PR #87 merge 08/12) | Component `rich-text-editor` (mục 3.8) + upload ảnh | A1 | **Merge sớm** vì A5, B6 cần. Đặt một màn thử tạm trong PR để review, xóa trước khi merge. Màn thử `/admin/editor-demo` sót lại khi merge, đã xóa ở A5 (nhánh `feature/fe-post-form`) |
+| A5 (**đang làm**: còn màn sửa bài) | `/admin/posts/new`, `/admin/posts/:id/edit` (UC13): `thumb-upload`, ô chọn nhiều bản dịch, tab ngôn ngữ, xem trước, luồng lưu nhiều bước | A4 | Phần lớn nhất của phase. Có thể tách 2 PR: tạo bài, rồi sửa bài và bản dịch |
 | A6 | `/register` (UC01), `/forgot-password`, `/reset-password` (UC03), nút OAuth + `/oauth/callback` (UC20) | A1 | Nút OAuth trên `/login` đã có (A1); `/register` chép theo. `/login?oauthError=<code>` hiện `error.<code>` (câu chung cho Google và GitHub), nên `auth.error.oauth_no_email` (chỉ nhắc Github) không còn dùng ở Angular, chỉ cần sửa ở `html/` nếu giữ |
 | A7 | Tìm kiếm `/search` (UC19, Should) | A1 | Dùng lại `post-card`, `pagination` |
 | A8 | Duyệt lỗi C báo ở C5 thuộc phần nền, kiểm tra `ng build` production, merge `dev` → `master` | C5 | |

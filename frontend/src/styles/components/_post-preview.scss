@@ -128,3 +128,15 @@ $preview-bezel: .5rem;
   height: 100%;
   border: 0;
 }
+
+// Chỉ có ở frontend/: phase 4 không dùng iframe (docs/phase-4-frontend.md mục 4.3), bài hiện ngay trong khung,
+// khối này là vùng cuộn thay cho iframe. html/ vẫn dùng .post-preview__iframe ở trên.
+.post-preview__page {
+  height: 100%;
+  overflow-y: auto;
+
+  &:focus-visible {
+    outline: 2px solid var(--bl-accent);
+    outline-offset: -2px;
+  }
+}

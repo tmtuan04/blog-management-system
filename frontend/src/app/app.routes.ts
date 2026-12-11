@@ -79,16 +79,26 @@ export const routes: Routes = [
     path: 'admin',
     canActivate: [authGuard],
     children: [
-      // 'posts/new', 'posts/:id/edit' (A5) đặt ở đây, ngoài admin-layout: màn soạn bài tự bọc
-      // nội dung trong <app-editor-layout>
-      // TẠM (A4): màn thử rich-text-editor để review, xóa trước khi merge
+      // Màn soạn bài (A5) đặt ở đây, ngoài admin-layout: màn tự bọc nội dung trong <app-editor-layout>.
+      // Đứng trước nhóm admin-layout để 'posts/new' không bị coi là route con của 'posts'.
       {
-        path: 'editor-demo',
+        path: 'posts/new',
+        title: 'admin.post_form.create_title',
         canActivate: [roleGuard],
         data: { roles: ['blog_owner'] },
         loadComponent: () =>
-          import('./features/admin/editor-demo/editor-demo-page.component').then(
-            (m) => m.EditorDemoPageComponent,
+          import('./features/admin/post-form/post-create-page.component').then(
+            (m) => m.PostCreatePageComponent,
+          ),
+      },
+      {
+        path: 'posts/:id/edit',
+        title: 'admin.post_form.edit_title',
+        canActivate: [roleGuard],
+        data: { roles: ['blog_owner'] },
+        loadComponent: () =>
+          import('./features/admin/post-form/post-edit-page.component').then(
+            (m) => m.PostEditPageComponent,
           ),
       },
       {
