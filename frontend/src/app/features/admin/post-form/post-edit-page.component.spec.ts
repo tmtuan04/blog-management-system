@@ -3,6 +3,11 @@ import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { registerAppLocales } from '../../../core/i18n/locale';
+import { Observable } from 'rxjs';
+import {
+  ConfirmOptions,
+  ConfirmService,
+} from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../../shared/components/toast/toast.service';
 import { Language } from '../../../core/models/language.model';
 import {
@@ -383,7 +388,9 @@ describe('PostEditPageComponent', () => {
       expect(text(pane.querySelector('.post-form__head p'))).toBe(
         'admin.post_form.translation · FR',
       );
-      expect(pane.querySelector('.translation-meta .btn')).toBeNull();
+      expect(
+        pane.querySelector('.translation-meta')?.textContent,
+      ).not.toContain('view_on_blog');
       expect(
         pane.querySelector<HTMLTextAreaElement>('#postTitle-fr')!.disabled,
       ).toBe(false);
@@ -737,6 +744,134 @@ describe('PostEditPageComponent', () => {
       });
       expect(ctx.errorTabs()).toEqual([]);
       expect(ctx.success).toHaveBeenCalledWith('admin.post_form.save_success');
+    });
+  });
+  describe('Xóa bản dịch', () => {
+    async function ready() {
+      const ctx = await setup();
+      await ctx.respond(postWithTranslations());
+      const success = vi.spyOn(TestBed.inject(ToastService), 'success');
+      let answer!: (confirmed: boolean) => void;
+      let options: ConfirmOptions | null = null;
+      vi.spyOn(TestBed.inject(ConfirmService), 'open').mockImplementation(
+        (opts) => {
+          options = opts;
+          return new Promise<boolean>((resolve) => (answer = resolve));
+        },
+      );
+      const deleteButton = (pane: HTMLElement) =>
+        Array.from(
+          pane.querySelectorAll<HTMLButtonElement>('.translation-meta button'),
+        ).find((b) => b.textContent?.includes('delete_translation'));
+      /** Bấm "Xác nhận" trong hộp: chạy action như ConfirmDialogComponent, rồi đóng hộp */
+      const confirmDelete = async (code: string) => {
+        const action = options!.action as () => Observable<unknown>;
+        action().subscribe();
+        const req = backend.expectOne(
+          `/api/v1/admin/posts/42/translations/${code}`,
+        );
+        expect(req.request.method).toBe('DELETE');
+        req.flush(apiOk(null));
+        answer(true);
+        // Chờ phần sau `await confirm.open()` của component chạy xong
+        await new Promise((resolve) => setTimeout(resolve));
+        await ctx.stable();
+      };
+      const activeTab = () =>
+        ctx.text(
+          ctx.tabLinks().find((tab) => tab.classList.contains('active')),
+        );
+      return {
+        ...ctx,
+        success,
+        deleteButton,
+        confirmDelete,
+        activeTab,
+        options: () => options,
+        cancel: async () => {
+          answer(false);
+          await new Promise((resolve) => setTimeout(resolve));
+          await ctx.stable();
+        },
+      };
+    }
+
+    it('tab gốc không có nút xóa; tab bản dịch có', async () => {
+      const { openTab, deleteButton } = await ready();
+      expect(deleteButton(await openTab('Tiếng Việt'))).toBeUndefined();
+      expect(deleteButton(await openTab('English'))).toBeDefined();
+    });
+
+    it('hỏi lại với tên ngôn ngữ và tiêu đề bản dịch; xóa xong tab về "Chưa có", vẫn mở tab đó', async () => {
+      const ctx = await ready();
+      const pane = await ctx.openTab('English');
+      ctx.deleteButton(pane)!.click();
+      await ctx.stable();
+      expect(ctx.options()).toMatchObject({
+        title: 'admin.post_form.delete_translation_confirm',
+        message: 'admin.post_form.delete_translation_warning',
+        params: { language: 'English' },
+        subject: 'Angular tutorial',
+        confirmText: 'admin.post_form.delete_translation',
+      });
+      await ctx.confirmDelete('en');
+
+      expect(ctx.success).toHaveBeenCalledWith(
+        'admin.post_form.translation_deleted',
+        { language: 'English' },
+      );
+      expect(ctx.activeTab()).toBe(
+        'English admin.post_form.no_translation_short',
+      );
+      expect(ctx.q('.tab-pane.active .empty-state')).not.toBeNull();
+      const state = ctx.page.state();
+      expect(
+        state.status === 'ready' &&
+          state.form.controls.translations.contains('en'),
+      ).toBe(false);
+      expect(
+        state.status === 'ready' && state.post.translations.map((t) => t.code),
+      ).toEqual(['vi', 'fr']);
+    });
+
+    it('hủy: không gọi API, giữ bản dịch', async () => {
+      const ctx = await ready();
+      ctx.deleteButton(await ctx.openTab('English'))!.click();
+      await ctx.cancel();
+      backend.expectNone((req) => req.method === 'DELETE');
+      expect(ctx.activeTab()).toBe('English');
+      expect(ctx.success).not.toHaveBeenCalled();
+    });
+
+    it('ngôn ngữ đã tắt: xóa xong mất tab, mở lại tab gốc', async () => {
+      const ctx = await ready();
+      ctx.deleteButton(await ctx.openTab('FR'))!.click();
+      await ctx.stable();
+      await ctx.confirmDelete('fr');
+      expect(ctx.tabLinks().map(ctx.text)).toEqual([
+        'Tiếng Việt admin.posts.original_language',
+        'English',
+        '日本語 admin.post_form.no_translation_short',
+      ]);
+      expect(ctx.activeTab()).toBe('Tiếng Việt admin.posts.original_language');
+    });
+
+    it('đang lưu: khóa nút xóa', async () => {
+      const ctx = await ready();
+      const state = ctx.page.state();
+      if (state.status !== 'ready') throw new Error('chưa tải xong');
+      state.form.controls.translations.controls['en'].controls.title.setValue(
+        'Angular tutorial 2',
+      );
+      ctx.q('#postForm')!.dispatchEvent(new Event('submit'));
+      await ctx.stable();
+      const pane = await ctx.openTab('English');
+      expect(ctx.deleteButton(pane)!.disabled).toBe(true);
+      backend
+        .expectOne('/api/v1/admin/posts/42/translations/en')
+        .flush(apiOk(postWithTranslations()));
+      await ctx.stable();
+      expect(ctx.deleteButton(pane)!.disabled).toBe(false);
     });
   });
 });

@@ -45,6 +45,7 @@ import { errorKey } from '../../../core/i18n/error-key';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { DATE_FORMATS } from '../../../core/i18n/locale';
 import { EditorLayoutComponent } from '../../../layouts/editor-layout/editor-layout.component';
+import { ConfirmService } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { SubmitButtonComponent } from '../../../shared/components/submit-button/submit-button.component';
 import { ThumbUploadComponent } from '../../../shared/components/thumb-upload/thumb-upload.component';
 import { ToastService } from '../../../shared/components/toast/toast.service';
@@ -181,6 +182,7 @@ export class PostEditPageComponent {
   private readonly postsService = inject(AdminPostsService);
   private readonly language = inject(LanguageService);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
@@ -561,6 +563,50 @@ export class PostEditPageComponent {
     afterNextRender(() => revealErrors(form, formElement), {
       injector: this.injector,
     });
+  }
+
+  /**
+   * "Xóa bản dịch" (không có ở bản gốc): hỏi lại bằng confirm-dialog, xóa bằng `DELETE .../translations/:code`.
+   * Lỗi 4xx hiện trong hộp. Xóa xong thì bỏ bản dịch khỏi bài và form: ngôn ngữ đang hoạt động trở về tab
+   * "· Chưa có" (giữ tab đang mở), ngôn ngữ đã tắt thì mất tab, mở lại tab gốc.
+   */
+  protected async removeTranslation(tab: EditTab): Promise<void> {
+    const current = this.state();
+    if (current.status !== 'ready' || tab.kind !== 'saved') return;
+    if (tab.translation.isOriginal || this.saving()) return;
+    const { post } = current;
+    const params = { language: this.languageName(tab.code) };
+    const deleted = await this.confirm.open({
+      title: 'admin.post_form.delete_translation_confirm',
+      message: 'admin.post_form.delete_translation_warning',
+      params,
+      subject: tab.translation.title,
+      confirmText: 'admin.post_form.delete_translation',
+      action: () => this.postForm.removeTranslation(post.id, tab.code),
+    });
+    const latest = this.state();
+    // Hủy, hoặc đã chuyển sang bài khác trong lúc hộp còn mở
+    if (!deleted || latest.status !== 'ready' || latest.post.id !== post.id) {
+      return;
+    }
+
+    latest.form.controls.translations.removeControl(tab.code);
+    this.state.set({
+      ...latest,
+      post: {
+        ...latest.post,
+        translations: latest.post.translations.filter(
+          (t) => t.code !== tab.code,
+        ),
+      },
+    });
+    this.failedTabs.update(
+      (codes) => new Set([...codes].filter((code) => code !== tab.code)),
+    );
+    if (!this.tabs().some((t) => t.code === this.activeTab())) {
+      this.activeTab.set(latest.post.languageCode);
+    }
+    this.toast.success('admin.post_form.translation_deleted', params);
   }
 
   /** Gọi API một lần cho mỗi id. Lỗi bắt trong luồng con để đổi id sau đó vẫn tải được */

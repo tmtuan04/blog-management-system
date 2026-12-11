@@ -245,6 +245,20 @@
                         </button>
                       }
                     }
+                    @if (!isOriginal) {
+                      <button
+                        type="button"
+                        class="btn btn-outline-secondary btn-sm"
+                        [class.translation-meta__end]="tab.disabledLanguage"
+                        [disabled]="saving()"
+                        (click)="removeTranslation(tab)"
+                      >
+                        <i class="bi bi-trash3 me-1" aria-hidden="true"></i
+                        ><span>{{
+                          'admin.post_form.delete_translation' | translate
+                        }}</span>
+                      </button>
+                    }
                     @if (isOriginal) {
                       <span
                         [class.translation-meta__end]="tab.disabledLanguage"
