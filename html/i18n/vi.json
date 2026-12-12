@@ -254,7 +254,7 @@
     "resend": "gửi lại",
     "resend_link": "Gửi lại link",
     "reset_sent_prefix": "Nếu email",
-    "reset_sent_suffix": "tồn tại, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu. Link có hiệu lực trong 30 phút.",
+    "reset_sent_suffix": "tồn tại, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu. Link có hiệu lực trong 15 phút.",
     "reset_title": "Đặt mật khẩu mới",
     "save_password": "Lưu mật khẩu",
     "saving_password": "Đang lưu mật khẩu...",
