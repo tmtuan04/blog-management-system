@@ -337,7 +337,8 @@ Nếu báo **conflict**:
 | Hiện tượng | Cách sửa |
 | --- | --- |
 | `docker` báo "cannot connect to the Docker daemon" hoặc "pipe ... not found" | Docker Desktop chưa mở hoặc chưa chạy xong. Mở lên, đợi "Engine running" |
-| `docker compose up` báo "port is already allocated" (3306 hoặc 6379) | Máy đã cài sẵn MySQL/Redis. Tạo file `.env` ở **gốc repo** với `MYSQL_HOST_PORT=3307` và `REDIS_HOST_PORT=6380`, chạy lại `docker compose up -d`, rồi sửa `DB_PORT=3307`, `REDIS_PORT=6380` trong `backend/.env` |
+| `docker compose up` báo "port is already allocated" (3306 hoặc 6379) | Máy đã cài sẵn MySQL/Redis. Tạo file `.env` ở **gốc repo** với `MYSQL_HOST_PORT=13306` và `REDIS_HOST_PORT=6380`, chạy lại `docker compose up -d`, rồi sửa `DB_PORT=13306`, `REDIS_PORT=6380` trong `backend/.env` |
+| App báo `ECONNREFUSED` ở cổng host đã đặt (ví dụ `127.0.0.1:3307`) dù `docker compose ps` thấy container `healthy` (Windows) | Windows đang giữ dải cổng chứa cổng đó, Docker không mở được mà không báo lỗi. Xem bằng `netsh interface ipv4 show excludedportrange protocol=tcp`. Đổi `MYSQL_HOST_PORT` (hoặc `REDIS_HOST_PORT`) sang cổng ngoài các dải này, ví dụ `13306`, chạy `docker compose up -d`, rồi sửa `DB_PORT` trong `backend/.env` cho khớp |
 | App báo `ECONNREFUSED 127.0.0.1:3306` hoặc `:6379` | Container chưa chạy hoặc chưa `healthy`. Chạy `docker compose ps` ở gốc repo |
 | App dừng ngay, báo `"JWT_ACCESS_SECRET" is not allowed to be empty` (hoặc biến khác) | Chưa điền biến đó trong `backend/.env`. Secret phải dài tối thiểu 16 ký tự |
 | `Table 'blog_dev.xxx' doesn't exist` | Chưa chạy `npm run db:migrate`, hoặc có migration mới sau khi pull |

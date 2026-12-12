@@ -25,7 +25,7 @@ npm run start:dev
 - Swagger: <http://localhost:3000/api-docs> (bấm Authorize, dán access token)
 - Ảnh upload: <http://localhost:3000/uploads/...>
 
-Máy đã cài sẵn MySQL hoặc Redis chiếm cổng 3306/6379: tạo file `.env` ở **gốc repo** với `MYSQL_HOST_PORT=3307` và `REDIS_HOST_PORT=6380` rồi chạy lại `docker compose up -d`, sau đó đổi `DB_PORT`, `REDIS_PORT` trong `backend/.env` cho khớp.
+Máy đã cài sẵn MySQL hoặc Redis chiếm cổng 3306/6379: tạo file `.env` ở **gốc repo** với `MYSQL_HOST_PORT=13306` và `REDIS_HOST_PORT=6380` rồi chạy lại `docker compose up -d`, sau đó đổi `DB_PORT`, `REDIS_PORT` trong `backend/.env` cho khớp.
 
 Tài khoản mẫu (sau khi seed), mật khẩu chung `Password123`:
 
