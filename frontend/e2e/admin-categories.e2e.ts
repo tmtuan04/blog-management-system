@@ -80,9 +80,14 @@ test.describe('UC15 - Super Admin', () => {
     await expect(row).toBeVisible();
     await expect(row.locator('.category-table__fallback')).toBeVisible();
 
+    // Menu thao tác gắn vào body (container="body"), không nằm trong dòng. Bảng đang lọc còn 1 dòng:
+    // menu phải hiện đủ, không bị .table-responsive cắt (toBeInViewport tính cả phần bị overflow che)
+    const menu = page.locator('.dropdown-menu.show');
+
     // Sửa: thêm tên tiếng Anh
     await row.getByRole('button', { name: 'Thao tác' }).click();
-    await row.getByRole('button', { name: 'Sửa' }).click();
+    await expect(menu.getByRole('button', { name: 'Xóa' })).toBeInViewport();
+    await menu.getByRole('button', { name: 'Sửa' }).click();
     await dialog.locator('#categoryName-en').fill(`${name} EN`);
     await dialog.getByRole('button', { name: 'Lưu' }).click();
     await expect(dialog).toHaveCount(0);
@@ -90,7 +95,7 @@ test.describe('UC15 - Super Admin', () => {
 
     // Xóa (chưa có bài nên xóa được)
     await row.getByRole('button', { name: 'Thao tác' }).click();
-    await row.getByRole('button', { name: 'Xóa' }).click();
+    await menu.getByRole('button', { name: 'Xóa' }).click();
     await dialog.getByRole('button', { name: 'Xóa', exact: true }).click();
     await expect(row).toHaveCount(0);
   });

@@ -85,6 +85,7 @@ export class CategoryFormModalComponent {
   protected readonly formError = signal<string | null>(null);
 
   protected readonly editing = computed(() => this.category() !== null);
+  protected readonly nameMax = CATEGORY_NAME_MAX;
 
   protected readonly messages = {
     defaultRequired: 'validation.category_name_default_required',

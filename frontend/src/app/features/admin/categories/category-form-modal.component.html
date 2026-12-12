@@ -39,7 +39,7 @@
           class="form-control"
           [id]="'categoryName-' + language.code"
           [formControlName]="language.code"
-          maxlength="150"
+          [maxlength]="nameMax"
           appInvalid
           [placeholder]="
             language.isDefault

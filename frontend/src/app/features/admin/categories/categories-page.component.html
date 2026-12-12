@@ -106,7 +106,13 @@
                 }
                 <td class="category-table__count">{{ category.postCount }}</td>
                 <td class="category-table__actions">
-                  <div class="dropdown" ngbDropdown placement="bottom-end">
+                  <!-- container="body": menu gắn vào body khi mở, không bị overflow của .table-responsive cắt (bảng ít dòng) -->
+                  <div
+                    class="dropdown"
+                    ngbDropdown
+                    placement="bottom-end top-end"
+                    container="body"
+                  >
                     <button
                       type="button"
                       class="icon-btn"

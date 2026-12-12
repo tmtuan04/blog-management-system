@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   computed,
   inject,
   linkedSignal,
@@ -34,14 +33,12 @@ import { ConfirmService } from '../../../shared/components/confirm-dialog/confir
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { ToastService } from '../../../shared/components/toast/toast.service';
+import { SEARCH_DEBOUNCE_MS } from '../admin-search';
 import { AdminCategory } from './admin-categories.models';
 import { queryFromParams } from './admin-categories.query';
 import { AdminCategoriesService } from './admin-categories.service';
 import { CategoryFormModalComponent } from './category-form-modal.component';
 import { CategoryInUseModalComponent } from './category-in-use-modal.component';
-
-/** Chờ người dùng ngừng gõ rồi mới đổi URL và gọi API (như `/admin/posts`) */
-export const SEARCH_DEBOUNCE_MS = 300;
 
 /**
  * Màn quản lý danh mục `/admin/categories` (UC15, việc B3), markup theo `html/admin/categories.html`,
@@ -74,7 +71,6 @@ export class CategoriesPageComponent {
   private readonly modals = inject(NgbModal);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
-  private readonly destroyRef = inject(DestroyRef);
 
   readonly skeletonRows = [1, 2, 3, 4, 5];
 

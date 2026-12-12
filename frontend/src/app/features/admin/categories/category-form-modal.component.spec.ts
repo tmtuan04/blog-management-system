@@ -60,7 +60,8 @@ describe('CategoryFormModalComponent', () => {
         { provide: NgbActiveModal, useValue: { close, dismiss: vi.fn() } },
         {
           provide: LanguageService,
-          useValue: { languages: signal(languages) },
+          // `current` cho languageInterceptor (Accept-Language)
+          useValue: { languages: signal(languages), current: () => 'vi' },
         },
       ],
     });
