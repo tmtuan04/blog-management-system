@@ -88,6 +88,12 @@ const SCREENS: {
     ready: '.not-found',
   },
   {
+    name: 'admin-categories',
+    path: '/admin/categories',
+    as: 'super_admin',
+    ready: '.category-table tbody:not(.placeholder-glow), .empty-state',
+  },
+  {
     name: 'admin-languages',
     path: '/admin/languages',
     as: 'super_admin',

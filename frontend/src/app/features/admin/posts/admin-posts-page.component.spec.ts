@@ -17,10 +17,8 @@ import {
   ConfirmService,
 } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../../shared/components/toast/toast.service';
-import {
-  AdminPostsPageComponent,
-  SEARCH_DEBOUNCE_MS,
-} from './admin-posts-page.component';
+import { SEARCH_DEBOUNCE_MS } from '../admin-search';
+import { AdminPostsPageComponent } from './admin-posts-page.component';
 import { AdminPostListItem, PostStatusCounts } from './admin-posts.models';
 
 const post = (id: number, overrides: Partial<AdminPostListItem> = {}) =>
