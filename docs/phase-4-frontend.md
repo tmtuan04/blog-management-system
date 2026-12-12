@@ -506,7 +506,7 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | A3 (**đã xong**: PR #85 merge 07/12) | Chi tiết bài `/posts/:slug` (UC06): nội dung, bài liên quan, dòng ngôn ngữ, đổi slug khi đổi ngôn ngữ; chỗ đặt khối bình luận | A1 | Mở đường cho B5, C4 |
 | A4 (**đã xong**: PR #87 merge 08/12) | Component `rich-text-editor` (mục 3.8) + upload ảnh | A1 | **Merge sớm** vì A5, B6 cần. Đặt một màn thử tạm trong PR để review, xóa trước khi merge. Màn thử `/admin/editor-demo` sót lại khi merge, đã xóa ở A5 (nhánh `feature/fe-post-form`) |
 | A5 (**đã xong**) | `/admin/posts/new`, `/admin/posts/:id/edit` (UC13): `thumb-upload`, ô chọn nhiều bản dịch, tab ngôn ngữ, xem trước, luồng lưu nhiều bước | A4 | Phần lớn nhất của phase. Có thể tách 2 PR: tạo bài, rồi sửa bài và bản dịch |
-| A6 | `/register` (UC01), `/forgot-password`, `/reset-password` (UC03), nút OAuth + `/oauth/callback` (UC20) | A1 | Nút OAuth trên `/login` đã có (A1); `/register` chép theo. `/login?oauthError=<code>` hiện `error.<code>` (câu chung cho Google và GitHub), nên `auth.error.oauth_no_email` (chỉ nhắc Github) không còn dùng ở Angular, chỉ cần sửa ở `html/` nếu giữ |
+| A6 (**đã xong**) | `/register` (UC01), `/forgot-password`, `/reset-password` (UC03), nút OAuth + `/oauth/callback` (UC20) | A1 | Nút OAuth trên `/login` đã có (A1); `/register` chép theo. `/login?oauthError=<code>` hiện `error.<code>` (câu chung cho Google và GitHub), nên `auth.error.oauth_no_email` (chỉ nhắc Github) không còn dùng ở Angular, chỉ cần sửa ở `html/` nếu giữ |
 | A7 | Tìm kiếm `/search` (UC19, Should) | A1 | Dùng lại `post-card`, `pagination` |
 | A8 | Duyệt lỗi C báo ở C5 thuộc phần nền, kiểm tra `ng build` production, merge `dev` → `master` | C5 | |
 

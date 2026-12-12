@@ -16,6 +16,7 @@ import {
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { AvatarComponent } from '../../shared/components/avatar/avatar.component';
+import { ToastService } from '../../shared/components/toast/toast.service';
 
 /** Mục trong menu khác nhau theo thanh trên đặt menu (phase 2: `_templates/public.html`, `admin.html`, `post-create.html`) */
 export type UserMenuVariant = 'public' | 'admin' | 'editor';
@@ -41,6 +42,7 @@ export type UserMenuVariant = 'public' | 'admin' | 'editor';
 })
 export class UserMenuComponent {
   protected readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
 
   readonly variant = input<UserMenuVariant>('public');
 
@@ -54,7 +56,10 @@ export class UserMenuComponent {
     if (this.loggingOut()) return;
     this.loggingOut.set(true);
     this.auth.logout().subscribe({
-      complete: () => this.loggingOut.set(false),
+      complete: () => {
+        this.loggingOut.set(false);
+        this.toast.success('auth.logout_success');
+      },
     });
   }
 }

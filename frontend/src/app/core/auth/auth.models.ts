@@ -17,3 +17,18 @@ export interface LoginRequest {
   email: string;
   password: string;
 }
+
+/** `RegisterDto` (UC01). Mật khẩu ít nhất 8 ký tự, có cả chữ và số; tên 2-150 ký tự */
+export interface RegisterRequest {
+  fullName: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+}
+
+/** `ResetPasswordDto` (UC03 bước 4): `token` lấy từ `/reset-password?token=` trong email */
+export interface ResetPasswordRequest {
+  token: string;
+  password: string;
+  confirmPassword: string;
+}
