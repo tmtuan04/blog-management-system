@@ -7,19 +7,20 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 ### Added
 
 - Bài theo danh mục `/categories/:slug` (UC07, việc C3 phase 4, nhánh `feature/fe-category`):
-  - `CategoryPageComponent` (`features/categories/`), markup theo `html/public/category.html`: chip danh mục (chip đang xem được tô, `aria-current`), đầu trang "tên danh mục · Danh mục · N bài viết", danh sách thẻ bài, phân trang qua `?page=` (dùng lại `pageFromParam` của trang chủ).
-  - Trạng thái: skeleton khi tải; rỗng "Danh mục này chưa có bài viết" kèm tên ngôn ngữ và nút "Về trang chủ"; slug sai thì màn 404 tại chỗ, giữ URL; lỗi mạng / 5xx chỉ toast.
+  - `CategoryPageComponent` (`features/categories/`), markup theo `html/public/category.html`: chip danh mục (chip đang xem được tô, `aria-current`), đầu trang "tên danh mục · Danh mục · N bài viết", danh sách thẻ bài, phân trang qua `?page=`, sidebar "Đọc nhiều nhất" và "Danh mục" có số bài như trang chủ.
+  - Trạng thái: skeleton khi tải; rỗng "Danh mục này chưa có bài viết" kèm tên ngôn ngữ và nút "Về trang chủ"; slug sai thì màn 404 tại chỗ, giữ URL, không toast. Lỗi không hiện trạng thái rỗng mà chỉ toast: lỗi mạng / 5xx do `errorInterceptor`, lỗi 4xx (429) do component hiện `error.<code>` (hai request cùng lỗi chỉ một toast).
   - Đổi ngôn ngữ (mục 3.4): chuyển sang slug của danh mục ở ngôn ngữ mới (thay URL), slug trùng thì tải lại tại chỗ, không có bản ngôn ngữ đó thì về trang chủ.
   - `<title>` là tên danh mục, đặt lại khi đổi trang (route không khai báo `title`).
   - `CategoriesService`: `GET /categories/:slug`, `/categories/:slug/posts`. Route `categories/:slug` trong nhóm public của `app.routes.ts`.
-  - Test: `category-page.component.spec.ts` (6 test); e2e `e2e/categories.e2e.ts`; `screens.e2e.ts` thêm `category`, `category-en`, `category-empty`, `category-404`.
+  - Phần dùng chung tách từ trang chủ (phần nền `core/`, `shared/`): component `public-aside` (`<aside appPublicAside [categories]>`, trang chủ và trang danh mục cùng dùng); `PublicService` (`core/public`: `GET /categories`, `/posts/popular`, chuyển từ `HomeService`); `PublicCategory` chuyển từ `features/home/home.models.ts` sang `core/models/category.model.ts`; `pageFromParam` chuyển từ `home-page.component.ts` sang `core/api/params.ts`; hàm mới `isClientError(err)` (`core/api`) cho lỗi 4xx.
+  - Test: `category-page.component.spec.ts` (12 test: thêm vượt trang cuối, lỗi 4xx / 5xx, bấm chip sang danh mục khác, sidebar, đổi ngôn ngữ khi slug trùng); `api-error.spec.ts` (`isClientError`); test `pageFromParam` chuyển sang `params.spec.ts`; e2e `e2e/categories.e2e.ts` (có sidebar); `screens.e2e.ts` thêm `category`, `category-en`, `category-empty`, `category-404`.
 
 - Trang chủ `/` (UC05, việc C2 phase 4, nhánh `feature/fe-home`):
   - `HomePageComponent` (`features/home/`), markup theo `html/public/index.html`: chip danh mục, danh sách thẻ bài, phân trang qua `?page=`, sidebar "Đọc nhiều nhất" và "Danh mục" có số bài. Đổi ngôn ngữ thì tự tải lại cả ba phần.
   - Trạng thái: skeleton khi tải, rỗng "Chưa có bài viết ở ngôn ngữ này". Lỗi không hiện trạng thái rỗng mà chỉ hiện toast: lỗi mạng / 5xx do `errorInterceptor`, lỗi 4xx (429, 400) do component hiện `error.<code>`.
   - `?page=`: chỉ nhận chuỗi chữ số của số nguyên dương an toàn (`1e3`, `0x10`, `5`, `007`, số quá lớn về trang 1). Vượt trang cuối thì chuyển về trang cuối (thay URL); trang trong khoảng mà rỗng (cache `total` cũ) thì hiện trạng thái rỗng, không chuyển. Đổi query param khác `page` không tải lại danh sách.
   - Đổi ngôn ngữ: chip và sidebar danh mục xóa ngay danh sách cũ trong lúc chờ, không còn link slug của ngôn ngữ trước.
-  - `HomeService`: `GET /posts`, `/posts/popular`, `/categories`. Route `''` (`pathMatch: 'full'`, tiêu đề `menu.home`) trong nhóm public của `app.routes.ts`.
+  - `HomeService`: `GET /posts` (`/posts/popular`, `/categories` nay ở `PublicService`). Route `''` (`pathMatch: 'full'`, tiêu đề `menu.home`) trong nhóm public của `app.routes.ts`.
   - Test: `home-page.component.spec.ts` (13 test: thêm lỗi 4xx / 5xx, trang rỗng trong khoảng, URL sau khi chuyển về trang cuối, đổi query param khác, đổi ngôn ngữ); e2e `e2e/home.e2e.ts` (danh sách, sidebar theo màn hình, phân trang và Back, mở chi tiết bài); `screens.e2e.ts` chờ thẻ bài đầu tiên cho `home`, `home-owner`, thêm `home-en`.
   - `frontend/README.md`: mục "Màn danh sách public".
 - Màn soạn bài (UC13, việc A5 phase 4, nhánh `feature/fe-post-form`), bước 1 - route và khung màn:
