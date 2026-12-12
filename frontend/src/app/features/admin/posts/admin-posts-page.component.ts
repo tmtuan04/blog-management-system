@@ -40,6 +40,7 @@ import { PaginationComponent } from '../../../shared/components/pagination/pagin
 import { ToastService } from '../../../shared/components/toast/toast.service';
 import { LocalDatePipe } from '../../../shared/pipes/local-date.pipe';
 import { UploadUrlPipe } from '../../../shared/pipes/upload-url.pipe';
+import { SEARCH_DEBOUNCE_MS } from '../admin-search';
 import {
   AdminPostFilters,
   AdminPostListItem,
@@ -75,9 +76,6 @@ const STATUS_TABS: {
   { status: 'published', label: STATUS_LABEL.published, count: 'published' },
   { status: 'archived', label: STATUS_LABEL.archived, count: 'archived' },
 ];
-
-/** Chờ người dùng ngừng gõ rồi mới đổi URL và gọi API (docs/phase-4-frontend.md mục 4.3) */
-export const SEARCH_DEBOUNCE_MS = 300;
 
 /**
  * Màn mẫu danh sách admin `/admin/posts` (UC13, A2), markup theo `html/admin/posts.html`.

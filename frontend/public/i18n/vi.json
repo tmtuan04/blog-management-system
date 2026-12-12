@@ -4,11 +4,16 @@
       "add": "Thêm danh mục",
       "add_first": "Thêm danh mục đầu tiên",
       "add_title": "Thêm danh mục",
+      "clear_search": "Xóa tìm kiếm",
       "col_posts": "Số bài",
+      "create_success": "Đã thêm danh mục {{name}}.",
       "default_suffix": "(mặc định)",
+      "delete_success": "Đã xóa danh mục {{name}}.",
       "delete_title": "Xóa danh mục?",
       "delete_warning": "Tên danh mục ở mọi ngôn ngữ sẽ bị xóa. Không thể hoàn tác.",
       "edit_title": "Sửa danh mục",
+      "empty_filtered_text": "Thử từ khóa khác, hoặc xóa tìm kiếm để xem mọi danh mục.",
+      "empty_filtered_title": "Không có danh mục nào khớp",
       "empty_text": "Tạo danh mục để tác giả chọn khi viết bài và người đọc lọc bài theo chủ đề.",
       "empty_title": "Chưa có danh mục nào",
       "fallback": "Chưa có, dùng:",
@@ -22,6 +27,7 @@
       "slug_hint": "Slug được tạo tự động từ tên của từng ngôn ngữ.",
       "subtitle": "Tên ở ngôn ngữ mặc định là bắt buộc. Ngôn ngữ chưa có tên sẽ hiện tên ở ngôn ngữ mặc định.",
       "title": "Danh mục",
+      "update_success": "Đã lưu danh mục {{name}}.",
       "view_posts": "Xem bài viết"
     },
     "editor": {
@@ -449,6 +455,7 @@
   "validation": {
     "avatar_invalid": "Ảnh “{{file}}” không đúng định dạng. Chọn ảnh JPG, PNG hoặc WebP, tối đa 2MB.",
     "category_name_default_required": "Nhập tên danh mục ở ngôn ngữ mặc định ({{language}}).",
+    "category_name_length": "Tên danh mục từ {{min}} đến {{max}} ký tự.",
     "category_required": "Chọn danh mục cho bài viết.",
     "comment_length": "Bình luận phải có từ 1 đến 1000 ký tự.",
     "content_required": "Nhập nội dung bài viết.",

@@ -1,0 +1,200 @@
+<main class="admin-content">
+  <div class="admin-page-header">
+    <div>
+      <h1 class="text-page-title mb-1">
+        {{ 'admin.categories.title' | translate }}
+      </h1>
+      <p class="text-meta mb-0">
+        {{ 'admin.categories.subtitle' | translate }}
+      </p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
+      <span>{{ 'admin.categories.add' | translate }}</span>
+    </button>
+  </div>
+
+  <form
+    class="row g-2 mb-3"
+    role="search"
+    [attr.aria-label]="'admin.categories.search_label' | translate"
+    (submit)="onSearchSubmit($event)"
+  >
+    <div class="col-12 col-md-6">
+      <label class="visually-hidden" for="categorySearch">{{
+        'admin.categories.search_label' | translate
+      }}</label>
+      <div class="search-input">
+        <i class="bi bi-search search-input__icon" aria-hidden="true"></i>
+        <input
+          type="search"
+          class="form-control search-input__control"
+          id="categorySearch"
+          name="q"
+          maxlength="100"
+          [placeholder]="'admin.categories.search_placeholder' | translate"
+          [value]="searchText()"
+          (input)="onSearchInput($any($event.target).value)"
+        />
+      </div>
+    </div>
+  </form>
+
+  @if (loading()) {
+    <p class="visually-hidden" role="status">
+      {{ 'common.loading' | translate }}
+    </p>
+  }
+
+  @if (loading() || items().length) {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle category-table">
+        <thead>
+          <tr>
+            @for (lang of languages(); track lang.code) {
+              <th scope="col">
+                {{ lang.name }}
+                @if (lang.isDefault) {
+                  <span>{{
+                    'admin.categories.default_suffix' | translate
+                  }}</span>
+                }
+              </th>
+            }
+            <th scope="col" class="category-table__count">
+              {{ 'admin.categories.col_posts' | translate }}
+            </th>
+            <th scope="col" class="category-table__actions">
+              <span class="visually-hidden">{{
+                'common.actions' | translate
+              }}</span>
+            </th>
+          </tr>
+        </thead>
+        @if (loading()) {
+          <tbody class="placeholder-glow" aria-hidden="true">
+            @for (row of skeletonRows; track row) {
+              <tr>
+                @for (lang of languages(); track lang.code) {
+                  <td><span class="placeholder col-8"></span></td>
+                }
+                <td class="category-table__count">
+                  <span class="placeholder col-4"></span>
+                </td>
+                <td class="category-table__actions"></td>
+              </tr>
+            }
+          </tbody>
+        } @else {
+          <tbody>
+            @for (category of items(); track category.id) {
+              <tr>
+                @for (lang of languages(); track lang.code) {
+                  <td>
+                    @if (translationOf(category, lang.code); as t) {
+                      <span class="category-table__name">{{ t.name }}</span>
+                      <span class="category-table__slug">{{ t.slug }}</span>
+                    } @else {
+                      <span class="category-table__fallback"
+                        ><span>{{
+                          'admin.categories.fallback' | translate
+                        }}</span>
+                        {{ displayName(category) }}</span
+                      >
+                    }
+                  </td>
+                }
+                <td class="category-table__count">{{ category.postCount }}</td>
+                <td class="category-table__actions">
+                  <!-- container="body": menu gắn vào body khi mở, không bị overflow của .table-responsive cắt (bảng ít dòng) -->
+                  <div
+                    class="dropdown"
+                    ngbDropdown
+                    placement="bottom-end top-end"
+                    container="body"
+                  >
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      ngbDropdownToggle
+                      [attr.aria-label]="'common.actions' | translate"
+                    >
+                      <i class="bi bi-three-dots" aria-hidden="true"></i>
+                    </button>
+                    <div
+                      class="dropdown-menu dropdown-menu-end"
+                      ngbDropdownMenu
+                    >
+                      <button
+                        type="button"
+                        ngbDropdownItem
+                        (click)="openEdit(category)"
+                      >
+                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                        <span>{{ 'common.edit' | translate }}</span>
+                      </button>
+                      @if (blogSlug(category); as slug) {
+                        <a
+                          ngbDropdownItem
+                          [routerLink]="['/categories', slug]"
+                          target="_blank"
+                          rel="noopener"
+                        >
+                          <i
+                            class="bi bi-box-arrow-up-right"
+                            aria-hidden="true"
+                          ></i>
+                          <span>{{
+                            'admin.posts.view_on_blog' | translate
+                          }}</span>
+                        </a>
+                      }
+                      <hr class="dropdown-divider" />
+                      <button
+                        type="button"
+                        class="text-danger"
+                        ngbDropdownItem
+                        (click)="remove(category)"
+                      >
+                        <i class="bi bi-trash3" aria-hidden="true"></i>
+                        <span>{{ 'common.delete' | translate }}</span>
+                      </button>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    </div>
+  } @else if (failed()) {
+    <!-- Lỗi mạng, 5xx: errorInterceptor đã hiện toast -->
+  } @else if (searching()) {
+    <app-empty-state
+      icon="bi-search"
+      title="admin.categories.empty_filtered_title"
+      text="admin.categories.empty_filtered_text"
+    >
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        (click)="clearSearch()"
+      >
+        {{ 'admin.categories.clear_search' | translate }}
+      </button>
+    </app-empty-state>
+  } @else {
+    <app-empty-state
+      icon="bi-folder2"
+      title="admin.categories.empty_title"
+      text="admin.categories.empty_text"
+    >
+      <button type="button" class="btn btn-primary" (click)="openCreate()">
+        {{ 'admin.categories.add_first' | translate }}
+      </button>
+    </app-empty-state>
+  }
+
+  <app-pagination [meta]="meta()" />
+</main>
