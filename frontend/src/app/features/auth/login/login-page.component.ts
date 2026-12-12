@@ -16,6 +16,7 @@ import { ApiError, ApiErrorCode } from '../../../core/api';
 import { AuthService } from '../../../core/auth/auth.service';
 import { errorKey } from '../../../core/i18n/error-key';
 import { SubmitButtonComponent } from '../../../shared/components/submit-button/submit-button.component';
+import { ToastService } from '../../../shared/components/toast/toast.service';
 import {
   AppValidators,
   FieldErrorComponent,
@@ -40,7 +41,7 @@ const SESSION_ERRORS: readonly ApiErrorCode[] = [
   'ACCOUNT_LOCKED',
 ];
 /** `?oauthError=` do /oauth/callback (A6) chuyển về, theo lỗi backend gắn khi chuyển hướng OAuth (UC20) */
-const OAUTH_ERRORS: readonly ApiErrorCode[] = [
+export const OAUTH_ERRORS: readonly ApiErrorCode[] = [
   'OAUTH_NO_EMAIL',
   'OAUTH_FAILED',
   'OAUTH_CODE_INVALID',
@@ -141,6 +142,7 @@ export class LoginPageComponent {
 
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly oauthGoogle = `${environment.apiBase}/auth/google`;
@@ -179,8 +181,10 @@ export class LoginPageComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () =>
-          void this.router.navigateByUrl(safeReturnUrl(this.returnUrl())),
+        next: () => {
+          this.toast.success('auth.login_success');
+          void this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
+        },
         error: (err: ApiError) => {
           if (err.code === 'VALIDATION_ERROR' && err.errors.length) {
             const { unmatched } = setServerErrors(this.form, err);

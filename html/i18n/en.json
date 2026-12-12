@@ -254,7 +254,7 @@
     "resend": "resend",
     "resend_link": "Resend link",
     "reset_sent_prefix": "If the email",
-    "reset_sent_suffix": "exists, we have sent password reset instructions. The link is valid for 30 minutes.",
+    "reset_sent_suffix": "exists, we have sent password reset instructions. The link is valid for 15 minutes.",
     "reset_title": "Set a new password",
     "save_password": "Save password",
     "saving_password": "Saving password...",

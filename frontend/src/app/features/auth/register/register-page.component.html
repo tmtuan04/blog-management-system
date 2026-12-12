@@ -1,0 +1,138 @@
+<div class="auth-card">
+  <h1 class="auth-card__title">{{ 'auth.register_title' | translate }}</h1>
+
+  <!-- UC20: chuyển trang thật sang backend như màn đăng nhập. Chưa có tài khoản thì backend tạo mới -->
+  <div class="auth-card__oauth">
+    <a class="btn btn-outline-secondary" [href]="oauthGoogle">
+      <i class="bi bi-google auth-card__oauth-icon" aria-hidden="true"></i>
+      <span>{{ 'auth.register_google' | translate }}</span>
+    </a>
+    <a class="btn btn-outline-secondary" [href]="oauthGithub">
+      <i class="bi bi-github auth-card__oauth-icon" aria-hidden="true"></i>
+      <span>{{ 'auth.register_github' | translate }}</span>
+    </a>
+  </div>
+
+  <div class="auth-divider">{{ 'common.or' | translate }}</div>
+
+  @if (formError(); as key) {
+    <div class="alert-inline mb-3" role="alert">
+      <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+      <div>{{ key | translate }}</div>
+    </div>
+  }
+
+  <form #formEl [formGroup]="form" novalidate (ngSubmit)="submit(formEl)">
+    <div class="mb-3">
+      <label class="form-label" for="regName">{{
+        'auth.full_name' | translate
+      }}</label>
+      <input
+        type="text"
+        class="form-control"
+        id="regName"
+        formControlName="fullName"
+        autocomplete="name"
+        aria-describedby="regNameError"
+        appInvalid
+      />
+      <app-field-error
+        id="regNameError"
+        [control]="form.controls.fullName"
+        [messages]="{ length: 'validation.full_name' }"
+      />
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="regEmail">{{
+        'auth.email' | translate
+      }}</label>
+      <input
+        type="email"
+        class="form-control"
+        id="regEmail"
+        formControlName="email"
+        autocomplete="email"
+        aria-describedby="regEmailError"
+        appInvalid
+      />
+      @if (emailTaken()) {
+        <div id="regEmailError" class="invalid-feedback d-block">
+          <span>{{ 'validation.email_taken' | translate }}</span>&ngsp;<a
+            routerLink="/login"
+            >{{ 'auth.login_question' | translate }}</a
+          >
+        </div>
+      } @else {
+        <app-field-error id="regEmailError" [control]="form.controls.email" />
+      }
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="regPassword">{{
+        'auth.password' | translate
+      }}</label>
+      <input
+        type="password"
+        class="form-control"
+        id="regPassword"
+        formControlName="password"
+        autocomplete="new-password"
+        aria-describedby="regPasswordError regPasswordHint"
+        appInvalid
+      />
+      <app-field-error
+        id="regPasswordError"
+        [control]="form.controls.password"
+      />
+      @if (showPasswordHint()) {
+        <div id="regPasswordHint" class="form-text">
+          {{ 'auth.password_hint' | translate }}
+        </div>
+      }
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="regPasswordConfirm">{{
+        'auth.password_confirm' | translate
+      }}</label>
+      <input
+        type="password"
+        class="form-control"
+        id="regPasswordConfirm"
+        formControlName="confirmPassword"
+        autocomplete="new-password"
+        aria-describedby="regPasswordConfirmError"
+        appInvalid
+      />
+      <app-field-error
+        id="regPasswordConfirmError"
+        [control]="form.controls.confirmPassword"
+      />
+    </div>
+
+    <button
+      type="submit"
+      class="btn btn-primary w-100 mt-2"
+      appSubmitButton
+      [loading]="loading()"
+      loadingText="auth.registering"
+    >
+      <span>{{ 'auth.register' | translate }}</span>
+    </button>
+  </form>
+
+  <p class="auth-card__switch">
+    <!-- &ngsp;: Angular bỏ khoảng trắng giữa hai thẻ, giữ lại một dấu cách như phase 2 -->
+    <span>{{ 'auth.have_account' | translate }}</span>&ngsp;<a
+      routerLink="/login"
+      >{{ 'auth.login' | translate }}</a
+    >
+  </p>
+  <p class="auth-card__legal">
+    <span>{{ 'auth.legal_prefix' | translate }}</span>&ngsp;<a
+      routerLink="/pages/privacy"
+      >{{ 'footer.privacy' | translate }}</a
+    >&ngsp;<span>{{ 'auth.legal_suffix' | translate }}</span>
+  </p>
+</div>

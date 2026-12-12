@@ -63,6 +63,21 @@ const SCREENS: {
     path: '/login?sessionError=TOKEN_EXPIRED',
     ready: '.alert-inline',
   },
+  // Đăng ký (UC01): lỗi 409 dưới ô email có trong auth.e2e.ts
+  { name: 'register', path: '/register', ready: '.auth-card' },
+  { name: 'register-en', path: '/register', lang: 'en', ready: '.auth-card' },
+  // Quên / đặt lại mật khẩu (UC03): trạng thái "Kiểm tra hộp thư" có trong auth.e2e.ts
+  { name: 'forgot-password', path: '/forgot-password', ready: '.auth-card' },
+  {
+    name: 'reset-password',
+    path: '/reset-password?token=screens',
+    ready: '.auth-card form',
+  },
+  {
+    name: 'reset-password-expired',
+    path: '/reset-password',
+    ready: '.alert-inline',
+  },
   { name: 'profile', path: '/profile', as: 'blog_owner', ready: '.profile' },
   {
     name: 'admin-posts',
