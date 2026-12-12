@@ -4581,7 +4581,8 @@
                   "pm.test('302 chuyển hướng', () => pm.response.to.have.status(302));",
                   "const location = pm.response.headers.get('Location') || '';",
                   "pm.test('Sang trang đăng nhập GitHub', () => pm.expect(location).to.match(/^https:\\/\\/github\\.com\\/login\\/oauth\\/authorize\\?/));",
-                  "pm.test('Xin scope user:email', () => pm.expect(location).to.include('scope=user%3Aemail'));"
+                  "pm.test('Xin scope user:email', () => pm.expect(location).to.include('scope=user%3Aemail'));",
+                  "pm.test('Luôn hiện màn chọn tài khoản', () => pm.expect(location).to.include('prompt=select_account'));"
                 ]
               }
             }

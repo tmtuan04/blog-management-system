@@ -38,6 +38,15 @@ export class GithubStrategy extends PassportStrategy(Strategy, 'github') {
     }
   }
 
+  /**
+   * `prompt=select_account`: luôn hiện màn chọn tài khoản GitHub, không tự vào tài khoản
+   * đang mở trên trình duyệt (như Google ở GoogleAuthGuard). passport-github2 không
+   * chuyển `prompt` từ options của guard lên URL nên thêm ở đây.
+   */
+  authorizationParams(): Record<string, string> {
+    return { prompt: 'select_account' };
+  }
+
   validate(
     _accessToken: string,
     _refreshToken: string,

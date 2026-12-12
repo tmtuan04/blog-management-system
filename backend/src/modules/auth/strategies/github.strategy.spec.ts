@@ -92,6 +92,23 @@ describe('GithubStrategy', () => {
     });
   });
 
+  it('URL sang GitHub có prompt=select_account để luôn hiện màn chọn tài khoản', () => {
+    const strategy = new GithubStrategy(configWith(CONFIGURED));
+    const redirect = jest.fn();
+    Object.assign(strategy, { redirect });
+
+    strategy.authenticate({ query: {} } as never, {});
+
+    expect(redirect).toHaveBeenCalledTimes(1);
+    const url = new URL(redirect.mock.calls[0][0] as string);
+    expect(`${url.origin}${url.pathname}`).toBe(
+      'https://github.com/login/oauth/authorize',
+    );
+    expect(url.searchParams.get('prompt')).toBe('select_account');
+    expect(url.searchParams.get('scope')).toBe('user:email');
+    expect(url.searchParams.get('client_id')).toBe('client-id');
+  });
+
   it('chưa cấu hình client id vẫn khởi tạo được (máy chưa đăng ký app OAuth)', () => {
     expect(
       () =>

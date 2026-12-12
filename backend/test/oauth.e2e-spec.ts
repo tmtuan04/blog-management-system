@@ -102,7 +102,7 @@ describe('OAuth GitHub UC20 (e2e)', () => {
     request(server()).post('/api/v1/auth/oauth/exchange').send({ code });
 
   describe('GET /auth/github', () => {
-    it('302 sang trang đăng nhập GitHub, xin scope user:email', async () => {
+    it('302 sang trang đăng nhập GitHub, xin scope user:email, luôn hiện màn chọn tài khoản', async () => {
       const res = await request(server())
         .get('/api/v1/auth/github')
         .expect(302);
@@ -112,6 +112,7 @@ describe('OAuth GitHub UC20 (e2e)', () => {
       );
       expect(location.searchParams.get('client_id')).toBe('test-github-client');
       expect(location.searchParams.get('scope')).toBe('user:email');
+      expect(location.searchParams.get('prompt')).toBe('select_account');
       expect(location.searchParams.get('redirect_uri')).toBe(
         'http://localhost:3000/api/v1/auth/github/callback',
       );
