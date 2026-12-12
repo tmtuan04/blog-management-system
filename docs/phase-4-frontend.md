@@ -266,6 +266,7 @@ Router bật `withComponentInputBinding()` (tham số route vào thẳng `input(
 | `pagination` | `.pagination-bar` | Input `meta: PageMeta`, output `pageChange`. Ẩn khi `totalPages <= 1`. Mỗi ô là link đổi `?page=` (giữ bộ lọc khác, trang 1 bỏ `page`); nhiều trang thì hiện `1 … 4 5 6 … 10` |
 | `confirm-dialog` | Hộp xác nhận xóa của `admin/posts.html` | `confirm.open({ title, message, subject, confirmText, danger, action })` trả `Promise<boolean>`. `subject`: tên thứ bị xóa, hiện đậm. Có `action` (Observable hoặc hàm trả Observable) thì giữ modal mở, nút có spinner đến khi xong (trạng thái "đang xóa" của phase 2); lỗi 4xx hiện `error.<code>` trong hộp (ví dụ `CATEGORY_IN_USE`), modal giữ mở |
 | `empty-state` | `.empty-state` | Input icon, key tiêu đề, key mô tả, slot nút |
+| `public-aside` | `.site-body__aside` của `public/index.html`, `category.html` | C3 tách từ trang chủ. Gắn lên thẻ: `<aside appPublicAside [categories]="categories()">`. "Đọc nhiều nhất" tự tải theo ngôn ngữ, "Danh mục" nhận từ màn (màn đã tải cho dãy chip) |
 | `field-error` | `invalid-feedback` | Nhận control, hiện câu `validation.*` theo lỗi đầu tiên, hoặc lỗi server. `messages` cho lỗi riêng của ô (`{ length: 'validation.full_name' }`) |
 | `appInvalid` (directive) | `.is-invalid` trên ô nhập | Gắn lên ô có `formControlName`: `.is-invalid`, `aria-invalid` cùng lúc với `field-error`, cả khi lỗi đến từ server |
 | `submit-button` | Nút có `spinner-border-sm` + "Đang lưu..." | Gắn lên chính thẻ nút để giữ class, `type`, `form`: `<button type="submit" class="btn btn-primary" appSubmitButton [loading]="loading()" loadingText="auth.logging_in">`. Đang gửi thì khóa nút |
@@ -528,8 +529,8 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | C0 (**đã xong**: PR #81 merge 04/12) | C3 của phase 3 (kiểm tra tổng backend) | | Việc còn lại của phase 3, làm trong lúc chờ A1 |
 | C1 (**đã xong**: PR #84 merge 07/12) | `ToastService` + component toast; `ThemeService` + nút đổi theme + script chặn trong `index.html` (UC10) | A1 | **Merge sớm** vì mọi màn có thông báo đều cần toast. Theo `html/js/theme.js` và `components/_toast.scss` |
 | C2 (**đã xong**) | Trang chủ `/` (UC05): chip danh mục, danh sách thẻ bài, phân trang, sidebar | A1 | Dùng `post-card`, `pagination`, `empty-state` của A1. Gặp chỗ chưa rõ thì hỏi A trước khi làm |
-| C3 | Bài theo danh mục `/categories/:slug` (UC07) | C2 | Dùng lại phần danh sách của C2 |
-| C4 | Bộ chọn ngôn ngữ trên header và offcanvas (UC09): danh sách từ `LanguageService`, đổi ngôn ngữ, đổi slug ở trang danh mục | A3, C3 | `LanguageService` đã có ở A1, C chỉ làm giao diện và gọi `use(code)`. Đổi slug ở chi tiết bài do A3 làm sẵn |
+| C3 (**đã xong**) | Bài theo danh mục `/categories/:slug` (UC07) | C2 | Dùng lại phần danh sách của C2 |
+| C4 | Bộ chọn ngôn ngữ trên header và offcanvas (UC09): danh sách từ `LanguageService`, đổi ngôn ngữ | A3, C3 | `LanguageService` đã có ở A1, C chỉ làm giao diện và gọi `use(code)`. Đổi slug khi đổi ngôn ngữ đã làm sẵn: chi tiết bài ở A3, trang danh mục ở C3 |
 | C5 | Kiểm tra tổng theo mục 9: kịch bản mọi UC Must bằng 4 vai trò, 360px / 768px / 1280px, sáng/tối, `vi`/`en`, Chrome / Edge / Firefox; ghi lỗi thành danh sách, lỗi trong một màn chuyển người làm màn đó, lỗi phần nền chuyển A | Mọi việc Must | Làm sau cùng. Ghi danh sách lỗi vào mô tả PR |
 
 Hướng dẫn từng bước (cài máy, chạy frontend, quy trình làm một màn, checklist, Git): [phase-4-huong-dan.md](phase-4-huong-dan.md).

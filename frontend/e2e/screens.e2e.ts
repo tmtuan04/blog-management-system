@@ -30,6 +30,28 @@ const SCREENS: {
     lang: 'en',
     ready: '.post-list app-post-card:first-child',
   },
+  // Bài theo danh mục (UC07): có bài, bản en, chưa có bài, slug sai
+  {
+    name: 'category',
+    path: '/categories/lap-trinh',
+    ready: '.post-list app-post-card:first-child',
+  },
+  {
+    name: 'category-en',
+    path: '/categories/programming',
+    lang: 'en',
+    ready: '.post-list app-post-card:first-child',
+  },
+  {
+    name: 'category-empty',
+    path: '/categories/tin-tuc',
+    ready: '.empty-state',
+  },
+  {
+    name: 'category-404',
+    path: '/categories/khong-co-danh-muc-nay',
+    ready: '.not-found',
+  },
   { name: 'login', path: '/login', ready: '.auth-card' },
   {
     name: 'login-registered',
