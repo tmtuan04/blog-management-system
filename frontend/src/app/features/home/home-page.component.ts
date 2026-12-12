@@ -21,29 +21,21 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
-import { isApiError, PageMeta } from '../../core/api';
+import { PageMeta, isClientError, pageFromParam } from '../../core/api';
 import { errorKey } from '../../core/i18n/error-key';
 import { LanguageService } from '../../core/i18n/language.service';
+import { PublicCategory } from '../../core/models/category.model';
 import { PostCard } from '../../core/models/post-card.model';
+import { PublicService } from '../../core/public/public.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import {
   PostCardComponent,
   PostCardSkeletonComponent,
 } from '../../shared/components/post-card/post-card.component';
+import { PublicAsideComponent } from '../../shared/components/public-aside/public-aside.component';
 import { ToastService } from '../../shared/components/toast/toast.service';
-import { PublicCategory } from './home.models';
 import { HomeService } from './home.service';
-
-/**
- * `?page=` trên URL: chỉ nhận chuỗi chữ số thập phân của số nguyên dương an toàn, còn lại coi như trang 1.
- * Không dùng `Number()` trơn vì nó nhận cả `1e3`, `0x10`, ` 5 `.
- */
-export function pageFromParam(value: string | null): number {
-  if (value === null || !/^[1-9]\d*$/.test(value)) return 1;
-  const page = Number(value);
-  return Number.isSafeInteger(page) ? page : 1;
-}
 
 /**
  * Trang chủ `/` (UC05, C2), markup theo `html/public/index.html`.
@@ -59,6 +51,7 @@ export function pageFromParam(value: string | null): number {
     PostCardSkeletonComponent,
     PaginationComponent,
     EmptyStateComponent,
+    PublicAsideComponent,
   ],
   templateUrl: './home-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,6 +60,7 @@ export class HomePageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly home = inject(HomeService);
+  private readonly publicApi = inject(PublicService);
   private readonly language = inject(LanguageService);
   private readonly toast = inject(ToastService);
 
@@ -81,14 +75,11 @@ export class HomePageComponent {
   readonly posts = signal<PostCard[]>([]);
   readonly meta = signal<PageMeta | null>(null);
 
-  readonly popularLoading = signal(true);
-  readonly popular = signal<PostCard[]>([]);
-
   // Đổi ngôn ngữ: xóa ngay danh sách cũ để không còn tên, slug của ngôn ngữ trước trong lúc chờ
   readonly categories = toSignal(
     this.language$.pipe(
       switchMap(() =>
-        this.home.categories().pipe(
+        this.publicApi.categories().pipe(
           catchError(() => of<PublicCategory[]>([])),
           startWith<PublicCategory[]>([]),
         ),
@@ -137,24 +128,10 @@ export class HomePageComponent {
         this.posts.set(result?.items ?? []);
         this.meta.set(result?.meta ?? null);
       });
-
-    this.language$
-      .pipe(
-        tap(() => this.popularLoading.set(true)),
-        switchMap(() =>
-          this.home.popular().pipe(catchError(() => of<PostCard[]>([]))),
-        ),
-        takeUntilDestroyed(),
-      )
-      .subscribe((posts) => {
-        this.popularLoading.set(false);
-        this.popular.set(posts);
-      });
   }
 
   /** Lỗi 4xx không có toast của errorInterceptor (chỉ hiện cho lỗi mạng, 5xx): hiện ở đây */
   private toastClientError(err: unknown): void {
-    if (!isApiError(err) || err.status === 0 || err.status >= 500) return;
-    this.toast.error(errorKey(err.code));
+    if (isClientError(err)) this.toast.error(errorKey(err.code));
   }
 }

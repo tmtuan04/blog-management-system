@@ -21,6 +21,12 @@ test.describe('trang danh mục', () => {
       page.locator('.post-list app-post-card').first(),
     ).toBeVisible();
     await expect(page).toHaveTitle(/Lập trình/);
+    // Sidebar như trang chủ (chỉ hiện từ lg, nên chỉ kiểm tra có trong trang)
+    await expect(
+      page.locator('aside.site-body__aside .category-chip', {
+        hasText: 'Lập trình',
+      }),
+    ).toBeAttached();
   });
 
   test('danh mục chưa có bài: trạng thái rỗng, nút về trang chủ', async ({

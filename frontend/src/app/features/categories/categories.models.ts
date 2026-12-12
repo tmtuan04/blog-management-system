@@ -1,4 +1,4 @@
-import { PublicCategory } from '../home/home.models';
+import { PublicCategory } from '../../core/models/category.model';
 
 /**
  * Chi tiết danh mục của `GET /categories/:slug` (`PublicCategoryDetailDto` của backend).

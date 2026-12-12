@@ -32,20 +32,27 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
-import { PageMeta, isApiError } from '../../core/api';
+import {
+  PageMeta,
+  isApiError,
+  isClientError,
+  pageFromParam,
+} from '../../core/api';
+import { errorKey } from '../../core/i18n/error-key';
 import { LanguageService } from '../../core/i18n/language.service';
 import { PageTitle } from '../../core/i18n/page-title.service';
+import { PublicCategory } from '../../core/models/category.model';
 import { PostCard } from '../../core/models/post-card.model';
+import { PublicService } from '../../core/public/public.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import {
   PostCardComponent,
   PostCardSkeletonComponent,
 } from '../../shared/components/post-card/post-card.component';
+import { PublicAsideComponent } from '../../shared/components/public-aside/public-aside.component';
+import { ToastService } from '../../shared/components/toast/toast.service';
 import { ErrorPageComponent } from '../errors/error-page.component';
-import { pageFromParam } from '../home/home-page.component';
-import { PublicCategory } from '../home/home.models';
-import { HomeService } from '../home/home.service';
 import { CategoryDetail } from './categories.models';
 import { CategoriesService } from './categories.service';
 
@@ -57,9 +64,10 @@ export type CategoryState =
 
 /**
  * Bài theo danh mục `/categories/:slug` (UC07, C3), markup theo `html/public/category.html`.
- * Phần danh sách làm như trang chủ (C2): trang đọc từ `?page=`, đổi ngôn ngữ thì tải lại.
+ * Phần danh sách và sidebar làm như trang chủ (C2): trang đọc từ `?page=`, đổi ngôn ngữ thì tải lại.
  * Slug sai: màn 404 tại chỗ, giữ URL. Đổi ngôn ngữ: chuyển sang slug của danh mục ở ngôn ngữ mới
  * (docs/phase-4-frontend.md mục 3.4).
+ * Lỗi: mạng, 5xx thì errorInterceptor hiện toast; 4xx (429...) thì màn hiện toast `error.<code>`.
  */
 @Component({
   selector: 'app-category-page',
@@ -72,6 +80,7 @@ export type CategoryState =
     PaginationComponent,
     EmptyStateComponent,
     ErrorPageComponent,
+    PublicAsideComponent,
   ],
   templateUrl: './category-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,10 +89,11 @@ export class CategoryPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly categoriesService = inject(CategoriesService);
-  private readonly home = inject(HomeService);
+  private readonly publicApi = inject(PublicService);
   private readonly language = inject(LanguageService);
   private readonly pageTitle = inject(PageTitle);
   private readonly translate = inject(TranslateService);
+  private readonly toast = inject(ToastService);
 
   /** Tham số route `:slug` (withComponentInputBinding) */
   readonly slug = input.required<string>();
@@ -96,7 +106,7 @@ export class CategoryPageComponent {
   });
 
   readonly postsLoading = signal(true);
-  /** Lỗi mạng, 5xx: errorInterceptor đã hiện toast, không hiện "chưa có bài" */
+  /** Lần tải gần nhất lỗi: không hiện "chưa có bài" (đã có toast, xem chú thích của class) */
   readonly postsFailed = signal(false);
   readonly posts = signal<PostCard[]>([]);
   readonly meta = signal<PageMeta | null>(null);
@@ -109,11 +119,11 @@ export class CategoryPageComponent {
         .find((lang) => lang.code === this.language.current())?.name ?? '',
   );
 
-  /** Chip danh mục, tên theo ngôn ngữ đang chọn (như trang chủ) */
+  /** Chip danh mục và khối "Danh mục" ở sidebar, tên theo ngôn ngữ đang chọn (như trang chủ) */
   readonly categories = toSignal(
     toObservable(this.language.current).pipe(
       switchMap(() =>
-        this.home.categories().pipe(
+        this.publicApi.categories().pipe(
           catchError(() => of<PublicCategory[]>([])),
           startWith<PublicCategory[]>([]),
         ),
@@ -152,7 +162,13 @@ export class CategoryPageComponent {
         switchMap(([slug, page]) =>
           this.categoriesService.posts(slug, page).pipe(
             map((result) => ({ page, result })),
-            catchError(() => of({ page, result: null })),
+            catchError((err: unknown) => {
+              // 404: slug sai, màn 404 do request chi tiết danh mục hiện
+              if (!isApiError(err) || err.status !== 404) {
+                this.toastClientError(err);
+              }
+              return of({ page, result: null });
+            }),
           ),
         ),
         takeUntilDestroyed(),
@@ -186,13 +202,14 @@ export class CategoryPageComponent {
   private load(slug: string): Observable<CategoryState> {
     return this.categoriesService.detail(slug).pipe(
       map((category): CategoryState => ({ status: 'ready', category })),
-      catchError((err: unknown) =>
-        of<CategoryState>(
-          isApiError(err) && err.status === 404
-            ? { status: 'not-found' }
-            : { status: 'failed' },
-        ),
-      ),
+      catchError((err: unknown) => {
+        if (isApiError(err) && err.status === 404) {
+          return of<CategoryState>({ status: 'not-found' });
+        }
+        // Request danh sách bài cùng lỗi (429) thì ToastService không hiện trùng
+        this.toastClientError(err);
+        return of<CategoryState>({ status: 'failed' });
+      }),
       startWith<CategoryState>({ status: 'loading' }),
     );
   }
@@ -220,6 +237,11 @@ export class CategoryPageComponent {
         replaceUrl: true,
       });
     }
+  }
+
+  /** Lỗi 4xx không có toast của errorInterceptor (chỉ hiện cho lỗi mạng, 5xx): hiện ở đây */
+  private toastClientError(err: unknown): void {
+    if (isClientError(err)) this.toast.error(errorKey(err.code));
   }
 
   private updateTitle(state: CategoryState): void {

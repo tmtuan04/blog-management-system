@@ -22,3 +22,14 @@ export function toParams<T extends { [K in keyof T]: QueryValue }>(
   }
   return params;
 }
+
+/**
+ * `?page=` trên URL: chỉ nhận chuỗi chữ số thập phân của số nguyên dương an toàn, còn lại coi như trang 1.
+ * Không dùng `Number()` trơn vì nó nhận cả `1e3`, `0x10`, ` 5 `.
+ * Dùng ở các màn danh sách public (trang chủ, danh mục, tìm kiếm).
+ */
+export function pageFromParam(value: string | null): number {
+  if (value === null || !/^[1-9]\d*$/.test(value)) return 1;
+  const page = Number(value);
+  return Number.isSafeInteger(page) ? page : 1;
+}

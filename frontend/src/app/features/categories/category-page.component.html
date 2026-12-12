@@ -61,7 +61,9 @@
           </app-empty-state>
         }
       }
-      <!-- Lỗi mạng, 5xx: errorInterceptor đã hiện toast -->
+      <!-- Lỗi: đã có toast (mạng, 5xx: errorInterceptor; 4xx: component) -->
     </main>
+
+    <aside appPublicAside [categories]="categories()"></aside>
   </div>
 }
