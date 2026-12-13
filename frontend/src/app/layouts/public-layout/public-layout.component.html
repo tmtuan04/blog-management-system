@@ -175,7 +175,13 @@
       >
     </nav>
 
-    <!-- C4 (UC09): .public-offcanvas__group "Ngôn ngữ" với .btn-group chọn ngôn ngữ -->
+    <!-- Chọn ngôn ngữ (UC09). Không tải được danh sách ngôn ngữ thì ẩn cả nhóm. Bấm chọn thì menu vẫn mở -->
+    @if (language.languages().length > 0) {
+      <div class="public-offcanvas__group">
+        <app-language-switcher variant="buttons" />
+      </div>
+    }
+
     <div class="public-offcanvas__group">
       <app-theme-toggle variant="switch" />
     </div>
