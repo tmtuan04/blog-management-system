@@ -1,5 +1,6 @@
+import { Page } from '@playwright/test';
 import { Role, storageFile } from './support/accounts';
-import { Theme, expect, prepare, test } from './support/fixtures';
+import { Theme, expect, isMobile, prepare, test } from './support/fixtures';
 
 /**
  * Ảnh chụp cho mô tả PR: mỗi màn trong SCREENS × sáng/tối × 360px (chrome-360) và desktop (chrome).
@@ -8,6 +9,7 @@ import { Theme, expect, prepare, test } from './support/fixtures';
  * Làm màn mới thì thêm một dòng vào SCREENS. `as`: role đăng nhập, bỏ trống là khách.
  * `ready`: selector chờ hiện trước khi chụp (dữ liệu đã tải xong, không còn skeleton).
  * `lang`: ngôn ngữ đã chọn khi mở trang, mặc định `vi`.
+ * `open`: thao tác trước khi chụp cho trạng thái phải bấm mới thấy (menu đang mở).
  */
 const SCREENS: {
   name: string;
@@ -15,6 +17,7 @@ const SCREENS: {
   as?: Role;
   ready?: string;
   lang?: 'vi' | 'en';
+  open?: (page: Page) => Promise<void>;
 }[] = [
   // Trang chủ (UC05): chờ thẻ bài đầu tiên hiện, tức danh sách đã tải xong, không còn skeleton
   { name: 'home', path: '/', ready: '.post-list app-post-card:first-child' },
@@ -136,9 +139,38 @@ const SCREENS: {
     as: 'super_admin',
     ready: '.language-table tbody:not(.placeholder-glow)',
   },
+  // Bộ chọn ngôn ngữ (UC09): menu trên header từ md, nhóm nút trong offcanvas dưới md
+  {
+    name: 'language-switcher',
+    path: '/',
+    ready: '.post-list app-post-card:first-child',
+    open: openLanguageSwitcher,
+  },
+  {
+    name: 'language-switcher-en',
+    path: '/',
+    lang: 'en',
+    ready: '.post-list app-post-card:first-child',
+    open: openLanguageSwitcher,
+  },
   { name: '404', path: '/khong-co-trang-nay', ready: '.not-found' },
   { name: '403', path: '/403', ready: '.not-found' },
 ];
+
+async function openLanguageSwitcher(page: Page): Promise<void> {
+  if (isMobile(page)) {
+    await page
+      .locator('.site-header')
+      .getByRole('button', { name: /^(Mở menu|Open menu)$/ })
+      .click();
+    await expect(page.locator('.public-offcanvas .btn-group')).toBeVisible();
+  } else {
+    await page.locator('.site-header app-language-switcher button').click();
+    await expect(
+      page.locator('.site-header .dropdown-menu.show'),
+    ).toBeVisible();
+  }
+}
 
 for (const screen of SCREENS) {
   test.describe(`@screens ${screen.name}`, () => {
@@ -151,6 +183,7 @@ for (const screen of SCREENS) {
         if (screen.ready)
           await expect(page.locator(screen.ready)).toBeVisible();
         await page.waitForLoadState('networkidle');
+        if (screen.open) await screen.open(page);
         // Ảnh `loading="lazy"` dưới màn hình đầu chưa tải vì fullPage không cuộn: cho tải ngay rồi chờ
         // tải xong (networkidle đã qua từ trước nên không chờ được các request mới này)
         await page.evaluate(() =>

@@ -17,6 +17,7 @@ import { NgbCollapse, NgbOffcanvas } from '@ng-bootstrap/ng-bootstrap';
 import { TranslatePipe } from '@ngx-translate/core';
 import { filter } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { LanguageService } from '../../core/i18n/language.service';
 import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
 import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
 import { UserMenuComponent } from '../user-menu/user-menu.component';
@@ -46,6 +47,7 @@ import { UserMenuComponent } from '../user-menu/user-menu.component';
 })
 export class PublicLayoutComponent {
   protected readonly auth = inject(AuthService);
+  protected readonly language = inject(LanguageService);
   private readonly router = inject(Router);
   private readonly offcanvas = inject(NgbOffcanvas);
 

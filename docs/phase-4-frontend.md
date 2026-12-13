@@ -271,7 +271,7 @@ Router bật `withComponentInputBinding()` (tham số route vào thẳng `input(
 | `appInvalid` (directive) | `.is-invalid` trên ô nhập | Gắn lên ô có `formControlName`: `.is-invalid`, `aria-invalid` cùng lúc với `field-error`, cả khi lỗi đến từ server |
 | `submit-button` | Nút có `spinner-border-sm` + "Đang lưu..." | Gắn lên chính thẻ nút để giữ class, `type`, `form`: `<button type="submit" class="btn btn-primary" appSubmitButton [loading]="loading()" loadingText="auth.logging_in">`. Đang gửi thì khóa nút |
 | `avatar` | `.avatar`, `--initials` | Chưa có ảnh thì hiện chữ cái đầu của tên |
-| `language-switcher` | Bộ chọn `[VI ▾]` | Khung do A1 đặt trên header; C4 làm hành vi |
+| `language-switcher` | Bộ chọn `[VI ▾]`, nhóm nút "Ngôn ngữ" trong offcanvas | Khung do A1 đặt trên header; C4 làm hành vi: bấm gọi `use(code)`, `variant="buttons"` cho offcanvas mobile |
 | `theme-toggle` | `.theme-toggle` | C1 làm |
 | `toast` + `ToastService` | `.toast-container`, `.toast__icon` | C1 làm. `toast.success(key, params?)`, `toast.error(key)` |
 | `rich-text-editor` | `.editor` | A4 làm (mục 3.8) |
@@ -530,7 +530,7 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | C1 (**đã xong**: PR #84 merge 07/12) | `ToastService` + component toast; `ThemeService` + nút đổi theme + script chặn trong `index.html` (UC10) | A1 | **Merge sớm** vì mọi màn có thông báo đều cần toast. Theo `html/js/theme.js` và `components/_toast.scss` |
 | C2 (**đã xong**) | Trang chủ `/` (UC05): chip danh mục, danh sách thẻ bài, phân trang, sidebar | A1 | Dùng `post-card`, `pagination`, `empty-state` của A1. Gặp chỗ chưa rõ thì hỏi A trước khi làm |
 | C3 (**đã xong**) | Bài theo danh mục `/categories/:slug` (UC07) | C2 | Dùng lại phần danh sách của C2 |
-| C4 | Bộ chọn ngôn ngữ trên header và offcanvas (UC09): danh sách từ `LanguageService`, đổi ngôn ngữ | A3, C3 | `LanguageService` đã có ở A1, C chỉ làm giao diện và gọi `use(code)`. Đổi slug khi đổi ngôn ngữ đã làm sẵn: chi tiết bài ở A3, trang danh mục ở C3 |
+| C4 (**đã xong**) | Bộ chọn ngôn ngữ trên header và offcanvas (UC09): danh sách từ `LanguageService`, đổi ngôn ngữ | A3, C3 | `LanguageService` đã có ở A1, C chỉ làm giao diện và gọi `use(code)`. Đổi slug khi đổi ngôn ngữ đã làm sẵn: chi tiết bài ở A3, trang danh mục ở C3 |
 | C5 | Kiểm tra tổng theo mục 9: kịch bản mọi UC Must bằng 4 vai trò, 360px / 768px / 1280px, sáng/tối, `vi`/`en`, Chrome / Edge / Firefox; ghi lỗi thành danh sách, lỗi trong một màn chuyển người làm màn đó, lỗi phần nền chuyển A | Mọi việc Must | Làm sau cùng. Ghi danh sách lỗi vào mô tả PR |
 
 Hướng dẫn từng bước (cài máy, chạy frontend, quy trình làm một màn, checklist, Git): [phase-4-huong-dan.md](phase-4-huong-dan.md).
