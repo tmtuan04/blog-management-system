@@ -87,6 +87,13 @@ describe('PostDetailPageComponent', () => {
       .match((req) => req.url.endsWith('/related'))
       .filter((req) => !req.cancelled)
       .forEach((req) => req.flush(apiOk([])));
+    // Khối bình luận (B5) tự tải bình luận của bản dịch: trả rỗng như trên
+    backend
+      .match((req) => req.url.endsWith('/comments'))
+      .filter((req) => !req.cancelled)
+      .forEach((req) =>
+        req.flush(apiOk([], { page: 1, limit: 50, total: 0, totalPages: 0 })),
+      );
     backend.verify();
     localStorage.removeItem('lang'); // language.use() ghi lại
   });

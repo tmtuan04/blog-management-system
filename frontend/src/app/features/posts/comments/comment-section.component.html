@@ -2,10 +2,230 @@
 <section class="post-detail__section" aria-labelledby="comments">
   <h2 class="post-detail__section-title" id="comments">
     <span>{{ 'comment.title' | translate }}</span>
-    (<span>{{ commentCount() }}</span
+    (<span>{{ total() }}</span
     >)
   </h2>
 
-  <!-- B5 (UC08): comment-login (khách) hoặc comment-form, comment-list, empty-state -->
+  @if (auth.user(); as user) {
+    <!-- component: comment-form (đã đăng nhập) -->
+    <form
+      class="comment-form"
+      novalidate
+      [formGroup]="form"
+      #mainForm
+      (ngSubmit)="submit(mainForm)"
+    >
+      <div class="comment-form__user">
+        <app-avatar [name]="user.fullName" [src]="user.avatar" decorative />
+        <span class="comment-form__user-name">{{ user.fullName }}</span>
+      </div>
+      <label class="visually-hidden" for="commentContent">{{
+        'comment.label' | translate
+      }}</label>
+      <textarea
+        class="form-control comment-form__input"
+        id="commentContent"
+        rows="3"
+        [attr.maxlength]="maxLength"
+        formControlName="content"
+        [placeholder]="'comment.placeholder' | translate"
+        aria-describedby="commentContentError"
+        appInvalid
+      ></textarea>
+      <app-field-error
+        id="commentContentError"
+        [control]="form.controls.content"
+        [messages]="lengthMessages"
+      />
+      <div class="comment-form__footer">
+        <span class="text-meta">{{ contentLength() }} / {{ maxLength }}</span>
+        <div class="comment-form__buttons">
+          <button
+            type="submit"
+            class="btn btn-primary btn-sm px-3"
+            appSubmitButton
+            [loading]="sending()"
+            loadingText="comment.sending"
+          >
+            <span>{{ 'comment.submit' | translate }}</span>
+          </button>
+        </div>
+      </div>
+    </form>
+  } @else {
+    <!-- component: comment-login (khách) -->
+    <div class="comment-login">
+      <p class="comment-login__text">
+        {{ 'comment.login_prompt' | translate }}
+      </p>
+      <a
+        class="btn btn-primary"
+        routerLink="/login"
+        [queryParams]="{ returnUrl: router.url }"
+        >{{ 'comment.login_to_comment' | translate }}</a
+      >
+    </div>
+  }
+
+  @if (!loading() && !failed()) {
+    @if (threads().length) {
+      <!-- component: comment-list -->
+      <ol class="comment-list">
+        @for (thread of threads(); track thread.id) {
+          <li class="comment">
+            <ng-container
+              *ngTemplateOutlet="
+                commentBody;
+                context: { $implicit: thread, parent: null }
+              "
+            />
+            @if (auth.isLoggedIn()) {
+              <div class="comment__actions">
+                <button
+                  type="button"
+                  class="comment__action"
+                  [attr.aria-expanded]="replyingTo() === thread.id"
+                  (click)="startReply(thread)"
+                >
+                  <i class="bi bi-reply" aria-hidden="true"></i>
+                  <span>{{ 'comment.reply' | translate }}</span>
+                </button>
+              </div>
+            }
+
+            @if (thread.replies.length || replyingTo() === thread.id) {
+              <ol class="comment__replies">
+                @for (reply of thread.replies; track reply.id) {
+                  <li class="comment">
+                    <ng-container
+                      *ngTemplateOutlet="
+                        commentBody;
+                        context: { $implicit: reply, parent: thread }
+                      "
+                    />
+                  </li>
+                }
+
+                @if (replyingTo() === thread.id) {
+                  <!-- component: comment-form (trả lời) -->
+                  <li>
+                    <form
+                      class="comment-form comment-form--reply"
+                      novalidate
+                      [formGroup]="replyForm"
+                      #replyFormElement
+                      (ngSubmit)="submitReply(thread, replyFormElement)"
+                    >
+                      <label class="visually-hidden" for="replyContent">{{
+                        'comment.reply_label' | translate
+                      }}</label>
+                      <textarea
+                        class="form-control comment-form__input"
+                        id="replyContent"
+                        rows="2"
+                        [attr.maxlength]="maxLength"
+                        formControlName="content"
+                        [placeholder]="
+                          'comment.reply_placeholder'
+                            | translate: { name: thread.author.fullName }
+                        "
+                        aria-describedby="replyContentError"
+                        appInvalid
+                      ></textarea>
+                      <app-field-error
+                        id="replyContentError"
+                        [control]="replyForm.controls.content"
+                        [messages]="lengthMessages"
+                      />
+                      <div class="comment-form__footer">
+                        <span class="text-meta"
+                          >{{ replyLength() }} / {{ maxLength }}</span
+                        >
+                        <div class="comment-form__buttons">
+                          <button
+                            type="button"
+                            class="btn btn-outline-secondary btn-sm px-3"
+                            (click)="cancelReply()"
+                          >
+                            {{ 'common.cancel' | translate }}
+                          </button>
+                          <button
+                            type="submit"
+                            class="btn btn-primary btn-sm px-3"
+                            appSubmitButton
+                            [loading]="replying()"
+                            loadingText="comment.sending"
+                          >
+                            <span>{{ 'comment.reply' | translate }}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </form>
+                  </li>
+                }
+              </ol>
+            }
+          </li>
+        }
+      </ol>
+    } @else {
+      <app-empty-state
+        icon="bi-chat-square-text"
+        title="comment.empty_title"
+        text="comment.empty_text"
+      />
+    }
+  }
 </section>
+
+<!-- Phần đầu và nội dung của một bình luận, dùng cho cả bình luận gốc và trả lời -->
+<ng-template #commentBody let-comment let-parent="parent">
+  <div class="comment__header">
+    <app-avatar
+      [name]="comment.author.fullName"
+      [src]="comment.author.avatar"
+      decorative
+    />
+    <div class="comment__author">
+      <div class="comment__name-line">
+        <span class="comment__name">{{ comment.author.fullName }}</span>
+        @if (comment.author.isPostAuthor) {
+          <span class="comment__badge">{{
+            'comment.author_badge' | translate
+          }}</span>
+        }
+      </div>
+      <time class="text-meta" [attr.datetime]="comment.createdAt">{{
+        comment.createdAt | localDate: 'datetime'
+      }}</time>
+    </div>
+    @if (comment.canDelete) {
+      <div class="dropdown" ngbDropdown placement="bottom-end top-end">
+        <button
+          type="button"
+          class="icon-btn"
+          ngbDropdownToggle
+          [attr.aria-label]="'common.actions' | translate"
+        >
+          <i class="bi bi-three-dots" aria-hidden="true"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end" ngbDropdownMenu>
+          <li>
+            <button
+              type="button"
+              class="dropdown-item text-danger"
+              ngbDropdownItem
+              (click)="remove(comment, parent)"
+            >
+              <i class="bi bi-trash3" aria-hidden="true"></i>
+              <span>{{ 'common.delete' | translate }}</span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    }
+  </div>
+  <!-- Văn bản thuần: {{ }}, xuống dòng nhờ white-space: pre-line của .comment__content -->
+  <p class="comment__content">{{ comment.content }}</p>
+</ng-template>
 <!-- /component: comment-section -->
