@@ -104,7 +104,13 @@
                   {{ language.postTranslationCount }}
                 </td>
                 <td class="language-table__actions">
-                  <div class="dropdown" ngbDropdown placement="bottom-end">
+                  <!-- container="body": menu gắn vào body khi mở, không bị overflow của .table-responsive cắt (bảng ít dòng) -->
+                  <div
+                    class="dropdown"
+                    ngbDropdown
+                    placement="bottom-end top-end"
+                    container="body"
+                  >
                     <button
                       type="button"
                       class="icon-btn"
