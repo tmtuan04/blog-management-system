@@ -131,6 +131,12 @@ const SCREENS: {
     ready: '.category-table tbody:not(.placeholder-glow), .empty-state',
   },
   {
+    name: 'admin-users',
+    path: '/admin/users',
+    as: 'super_admin',
+    ready: '.user-table tbody:not(.placeholder-glow), .empty-state',
+  },
+  {
     name: 'admin-languages',
     path: '/admin/languages',
     as: 'super_admin',

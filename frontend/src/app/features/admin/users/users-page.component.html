@@ -1,0 +1,282 @@
+<main class="admin-content">
+  <div class="admin-page-header">
+    <h1 class="text-page-title mb-0">{{ 'admin.users.title' | translate }}</h1>
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <i class="bi bi-person-plus me-1" aria-hidden="true"></i>
+      <span>{{ 'admin.users.create' | translate }}</span>
+    </button>
+  </div>
+
+  <form
+    class="row g-2 mb-3"
+    role="search"
+    [attr.aria-label]="'admin.users.search_label' | translate"
+    (submit)="onSearchSubmit($event)"
+  >
+    <div class="col-12 col-md">
+      <label class="visually-hidden" for="userSearch">{{
+        'admin.users.search_label' | translate
+      }}</label>
+      <div class="search-input">
+        <i class="bi bi-search search-input__icon" aria-hidden="true"></i>
+        <input
+          type="search"
+          class="form-control search-input__control"
+          id="userSearch"
+          name="q"
+          maxlength="100"
+          [placeholder]="'admin.users.search_placeholder' | translate"
+          [value]="searchText()"
+          (input)="onSearchInput($any($event.target).value)"
+        />
+      </div>
+    </div>
+    <div class="col-6 col-md-auto">
+      <label class="visually-hidden" for="userRoleFilter">{{
+        'admin.users.col_role' | translate
+      }}</label>
+      <select
+        class="form-select"
+        id="userRoleFilter"
+        name="role"
+        (change)="onRoleFilter($any($event.target).value)"
+      >
+        <option value="" [selected]="!query().role">
+          {{ 'admin.users.all_roles' | translate }}
+        </option>
+        @for (role of roles; track role) {
+          <option [value]="role" [selected]="query().role === role">
+            {{ 'role.' + role | translate }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="col-6 col-md-auto">
+      <label class="visually-hidden" for="userStatusFilter">{{
+        'admin.users.col_status' | translate
+      }}</label>
+      <select
+        class="form-select"
+        id="userStatusFilter"
+        name="isActive"
+        (change)="onStatusFilter($any($event.target).value)"
+      >
+        <option value="" [selected]="query().isActive === undefined">
+          {{ 'admin.users.all_statuses' | translate }}
+        </option>
+        <option value="true" [selected]="query().isActive === true">
+          {{ 'user.status.active' | translate }}
+        </option>
+        <option value="false" [selected]="query().isActive === false">
+          {{ 'user.status.locked' | translate }}
+        </option>
+      </select>
+    </div>
+  </form>
+
+  @if (loading()) {
+    <p class="visually-hidden" role="status">
+      {{ 'common.loading' | translate }}
+    </p>
+  }
+
+  @if (loading() || items().length) {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle user-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'admin.users.col_user' | translate }}</th>
+            <th scope="col">{{ 'admin.users.col_role' | translate }}</th>
+            <th scope="col">{{ 'admin.users.col_status' | translate }}</th>
+            <th scope="col" class="d-none d-md-table-cell">
+              {{ 'admin.users.col_created' | translate }}
+            </th>
+            <th scope="col" class="user-table__actions">
+              <span class="visually-hidden">{{
+                'common.actions' | translate
+              }}</span>
+            </th>
+          </tr>
+        </thead>
+        @if (loading()) {
+          <tbody class="placeholder-glow" aria-hidden="true">
+            @for (row of skeletonRows; track row) {
+              <tr>
+                <td><span class="placeholder col-8"></span></td>
+                <td><span class="placeholder col-6"></span></td>
+                <td><span class="placeholder col-6"></span></td>
+                <td class="d-none d-md-table-cell">
+                  <span class="placeholder col-6"></span>
+                </td>
+                <td class="user-table__actions"></td>
+              </tr>
+            }
+          </tbody>
+        } @else {
+          <tbody>
+            @for (user of items(); track user.id) {
+              <tr>
+                <td>
+                  <div class="user-table__user">
+                    <app-avatar
+                      [name]="user.fullName"
+                      [src]="user.avatar"
+                      decorative
+                    />
+                    <div class="user-table__info">
+                      <span class="user-table__name"
+                        >{{ user.fullName }}
+                        @if (user.isSelf) {
+                          <span class="user-table__self">{{
+                            'admin.users.you' | translate
+                          }}</span>
+                        }
+                      </span>
+                      <span class="user-table__email">{{ user.email }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span
+                    class="user-table__role"
+                    [class.user-table__role--admin]="
+                      user.role === 'super_admin'
+                    "
+                    >{{ 'role.' + user.role | translate }}</span
+                  >
+                </td>
+                <td>
+                  @if (user.isActive) {
+                    <span class="status-badge status-badge--success">{{
+                      'user.status.active' | translate
+                    }}</span>
+                  } @else {
+                    <span class="status-badge status-badge--muted">{{
+                      'user.status.locked' | translate
+                    }}</span>
+                  }
+                </td>
+                <td
+                  class="user-table__created text-meta d-none d-md-table-cell"
+                >
+                  {{ user.createdAt | localDate }}
+                </td>
+                <td class="user-table__actions">
+                  @if (user.isSelf) {
+                    <!-- Tooltip đặt ở thẻ bọc vì nút disabled không nhận hover -->
+                    <span
+                      class="d-inline-block"
+                      tabindex="0"
+                      [ngbTooltip]="'admin.users.self_disabled' | translate"
+                    >
+                      <button
+                        type="button"
+                        class="icon-btn"
+                        disabled
+                        [attr.aria-label]="'common.actions' | translate"
+                      >
+                        <i class="bi bi-three-dots" aria-hidden="true"></i>
+                      </button>
+                    </span>
+                    <span class="visually-hidden">{{
+                      'admin.users.self_disabled' | translate
+                    }}</span>
+                  } @else {
+                    <!-- container="body": menu gắn vào body khi mở, không bị overflow của .table-responsive cắt -->
+                    <div
+                      class="dropdown"
+                      ngbDropdown
+                      placement="bottom-end top-end"
+                      container="body"
+                    >
+                      <button
+                        type="button"
+                        class="icon-btn"
+                        ngbDropdownToggle
+                        [disabled]="pendingId() === user.id"
+                        [attr.aria-label]="'common.actions' | translate"
+                      >
+                        <i class="bi bi-three-dots" aria-hidden="true"></i>
+                      </button>
+                      <div
+                        class="dropdown-menu dropdown-menu-end"
+                        ngbDropdownMenu
+                      >
+                        <h6 class="dropdown-header">
+                          {{ 'admin.users.change_role' | translate }}
+                        </h6>
+                        @for (role of roles; track role) {
+                          <button
+                            type="button"
+                            ngbDropdownItem
+                            [class.active]="user.role === role"
+                            [attr.aria-current]="
+                              user.role === role ? 'true' : null
+                            "
+                            [disabled]="pendingId() !== null"
+                            (click)="changeRole(user, role)"
+                          >
+                            <span>{{ 'role.' + role | translate }}</span>
+                            @if (user.role === role) {
+                              <i
+                                class="bi bi-check2 ms-auto"
+                                aria-hidden="true"
+                              ></i>
+                            }
+                          </button>
+                        }
+                        <hr class="dropdown-divider" />
+                        @if (user.isActive) {
+                          <button
+                            type="button"
+                            class="text-danger"
+                            ngbDropdownItem
+                            [disabled]="pendingId() !== null"
+                            (click)="lock(user)"
+                          >
+                            <i class="bi bi-lock" aria-hidden="true"></i>
+                            <span>{{ 'admin.users.lock' | translate }}</span>
+                          </button>
+                        } @else {
+                          <button
+                            type="button"
+                            ngbDropdownItem
+                            [disabled]="pendingId() !== null"
+                            (click)="unlock(user)"
+                          >
+                            <i class="bi bi-unlock" aria-hidden="true"></i>
+                            <span>{{ 'admin.users.unlock' | translate }}</span>
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    </div>
+  } @else if (failed()) {
+    <!-- Lỗi mạng, 5xx: errorInterceptor đã hiện toast -->
+  } @else {
+    <app-empty-state
+      icon="bi-people"
+      title="admin.users.empty_title"
+      text="admin.users.empty_text"
+    >
+      @if (filtering()) {
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="clearFilters()"
+        >
+          {{ 'admin.users.clear_filters' | translate }}
+        </button>
+      }
+    </app-empty-state>
+  }
+
+  <app-pagination [meta]="meta()" />
+</main>
