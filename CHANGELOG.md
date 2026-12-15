@@ -6,6 +6,15 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Added
 
+- Khối bình luận trong trang chi tiết bài (UC08, việc B5 phase 4, nhánh `feature/fe-comments`):
+  - `CommentsService` + `comments.models.ts` (`features/posts/comments/`): `GET /post-translations/:id/comments` (50 bình luận/trang), `POST` bình luận hoặc trả lời (`parentId`), `DELETE /comments/:id`.
+  - `CommentSectionComponent` thay khung của A3: tải lại theo `translationId()`; người đã đăng nhập có form bình luận (1–1000 ký tự, đếm ký tự, lỗi dưới ô); khách thấy lời mời đăng nhập kèm `returnUrl`. Trả lời một cấp (chỉ bình luận gốc có nút "Trả lời"), nhãn "Tác giả" cho chủ bài.
+  - Xóa bình luận qua menu `⋯` + hộp xác nhận; xóa bình luận gốc thì mất luôn các trả lời, số bình luận trên tiêu đề giảm đúng; toast `comment.deleted` (khóa mới trong `vi.json`, `en.json`). Nội dung hiện dạng văn bản thuần (không render HTML).
+  - Tải 50 bình luận gốc mỗi lần, còn nữa thì có nút "Xem thêm bình luận" (`comment.load_more`). Tải lỗi thì hiện `comment.load_failed` và nút "Thử lại" (`common.retry`); chưa có danh sách thì khóa nút gửi. Đăng nhập ở tab khác thì tải lại danh sách để có đúng quyền xóa.
+  - Số bình luận trên đầu bài đổi theo khi gửi, xóa (`[(commentCount)]`); bỏ input `canDeleteComments` của khung A3 vì quyền xóa theo `canDelete` của từng bình luận.
+  - Bình luận có thẻ HTML: lỗi dưới ô theo ngôn ngữ đang chọn (`validation.comment_html`). Xóa bình luận đã bị xóa ở nơi khác (404) thì bỏ khỏi danh sách. Đang gửi trả lời thì khóa nút "Trả lời" và "Hủy"; bấm lại "Trả lời" ở form đang mở không làm mất nội dung đang gõ.
+  - Test `comment-section.component.spec.ts`; `post-detail-page.component.spec.ts` trả rỗng cho request bình luận ở `afterEach`.
+
 - Màn quản lý người dùng `/admin/users` (UC14, việc B4 phase 4, nhánh `feature/fe-admin-users`), markup theo `html/admin/users.html`, cách làm theo `/admin/posts` (danh sách) và `/admin/languages` (modal):
   - Route `/admin/users` trong nhóm `admin-layout`, `roleGuard` với `data: { roles: ['super_admin'] }`, nạp lười `users.routes.ts`, `title` `admin.users.title`.
   - `AdminUsersService`: danh sách (`GET /admin/users`), tạo (`POST`), đổi vai trò (`PATCH /admin/users/:id/role`), khóa / mở khóa (`PATCH /admin/users/:id/status`).

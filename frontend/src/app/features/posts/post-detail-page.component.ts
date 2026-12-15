@@ -3,6 +3,7 @@ import {
   Component,
   inject,
   input,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -78,6 +79,15 @@ export class PostDetailPageComponent {
   readonly slug = input.required<string>();
 
   readonly state = signal<PostDetailState>({ status: 'loading' });
+
+  /**
+   * Số bình luận của bài đang hiện, khối bình luận cộng trừ khi gửi, xóa (UC08).
+   * Tách khỏi `state`: sửa `state` sẽ tải lại bài liên quan.
+   */
+  readonly commentCount = linkedSignal(() => {
+    const state = this.state();
+    return state.status === 'ready' ? state.post.commentCount : 0;
+  });
 
   /**
    * "Bài viết cùng danh mục": tối đa 4 bài, cùng ngôn ngữ, bỏ bài đang xem. Rỗng khi đang tải,
