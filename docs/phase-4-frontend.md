@@ -489,7 +489,7 @@ Theo requirements 1.4. Hồ sơ cá nhân UC12 trả về B (phase 3 chuyển ph
 | 2 | A2 (**đã xong**), A3 (**đã xong**), C1 (**đã xong**), C2 (**đã xong**), B1 (**đã xong**) | A1 đã merge | A2 → B2, B3, B4. A3 → B5, C4. C1 → mọi màn cần toast |
 | 3 | A4 (**đã xong**), B2 (**đã xong**), B3 (**đã xong**), C3 (**đã xong**) | A4 chờ A1. B2, B3 chờ A2. C3 chờ C2 | A4 → A5, B6 |
 | 4 | A5 (**đã xong**), A6 (**đã xong**), B4 (**đã xong**), B5 (**đã xong**), C4 (**đã xong**) | A5 chờ A4. A6 chờ A1. B4 chờ A2. B5 chờ A3. C4 chờ A3, C3 | |
-| 5 | B6, A7 (**đã xong**) | B6 chờ A4 và B0 (B6 backend của phase 3). A7 chờ A1 | |
+| 5 | B6 (**đã xong**), A7 (**đã xong**) | B6 chờ A4 và B0 (B6 backend của phase 3). A7 chờ A1 | |
 | 6 | C5 (kiểm tra tổng) | Mọi việc Must đã merge | A8, các PR sửa lỗi |
 | 7 | A8 | C5 đã merge | Kết thúc phase: merge `dev` → `master` |
 
@@ -522,7 +522,7 @@ Cập nhật 15/12: đợt 1-4 xong hết (B5 PR #100, B4 PR #101 merge 15/12). 
 | B3 (**đã xong**: PR #95 merge 12/12) | Danh mục `/admin/categories` (UC15) | A2 | Cột và ô tên theo danh sách ngôn ngữ đang hoạt động |
 | B4 (**đã xong**: PR #101 merge 15/12) | Người dùng `/admin/users` (UC14) | A2 | |
 | B5 (**đã xong**: PR #100 merge 15/12) | Khối bình luận (UC08) trong `/posts/:slug` | A3 | Component `app-comment-section` trong `features/posts/comments/` (A3 đã tạo khung: section, tiêu đề `#comments` có số bình luận), nhận `translationId`, `[(commentCount)]` (gồm cả trả lời, từ `GET /posts/:slug`, đổi khi gửi, xóa). Quyền xóa theo `canDelete` của từng bình luận. Tải theo `translationId()`: đổi ngôn ngữ có thể chỉ đổi input mà giữ component |
-| B6 | `/pages/:key` (UC11), link header/footer từ `GET /pages`, `/admin/pages`, `/admin/pages/:key/edit` (UC18) | A4, B0 | Dùng lại `rich-text-editor`, tab ngôn ngữ giống màn sửa bài |
+| B6 (**đã xong**) | `/pages/:key` (UC11), link header/footer từ `GET /pages`, `/admin/pages`, `/admin/pages/:key/edit` (UC18) | A4, B0 | Dùng lại `rich-text-editor`, tab ngôn ngữ giống màn sửa bài |
 
 #### C
 

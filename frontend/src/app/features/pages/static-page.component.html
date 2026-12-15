@@ -1,0 +1,37 @@
+@let current = state();
+@if (current.status === 'not-found') {
+  <app-error-page [code]="404" />
+} @else {
+  <div class="site-body">
+    <main class="site-body__main">
+      @if (current.status === 'loading') {
+        <!-- Phase 2 không có skeleton cho màn này: dùng placeholder của Bootstrap như chi tiết bài -->
+        <article class="static-page placeholder-glow" aria-busy="true">
+          <span class="visually-hidden">{{
+            'common.loading' | translate
+          }}</span>
+          <div aria-hidden="true">
+            <p class="static-page__title text-page-title">
+              <span class="placeholder col-5"></span>
+            </p>
+            <p>
+              <span class="placeholder col-12"></span>
+              <span class="placeholder col-12"></span>
+              <span class="placeholder col-8"></span>
+            </p>
+          </div>
+        </article>
+      } @else if (current.status === 'ready') {
+        <!-- component: static-page (HTML từ editor, đã lọc ở backend; Angular lọc thêm một lớp, mục 3.8) -->
+        <article class="static-page">
+          <h1 class="static-page__title text-page-title mb-4">
+            {{ current.page.title }}
+          </h1>
+          <div class="prose" [innerHTML]="current.page.content"></div>
+        </article>
+        <!-- /component: static-page -->
+      }
+      <!-- Lỗi: đã có toast, phần thân để trống -->
+    </main>
+  </div>
+}

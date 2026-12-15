@@ -19,13 +19,15 @@
         ariaCurrentWhenActive="page"
         >{{ 'menu.home' | translate }}</a
       >
-      <!-- B6: link trang tĩnh lấy từ GET /pages, trang bị ẩn thì không hiện (UC11) -->
-      <a
-        routerLink="/pages/about"
-        routerLinkActive="is-active"
-        ariaCurrentWhenActive="page"
-        >{{ 'menu.about' | translate }}</a
-      >
+      <!-- Trang bị ẩn thì không có link (UC11) -->
+      @if (staticPages.showAbout()) {
+        <a
+          routerLink="/pages/about"
+          routerLinkActive="is-active"
+          ariaCurrentWhenActive="page"
+          >{{ 'menu.about' | translate }}</a
+        >
+      }
     </nav>
 
     <form
@@ -125,10 +127,10 @@
     <span
       >© {{ year }} <span>{{ 'common.site_name' | translate }}</span></span
     >
-    <!-- B6: link lấy từ GET /pages, trang bị ẩn thì không hiện (UC11) -->
-    <a routerLink="/pages/about">{{ 'footer.about' | translate }}</a>
-    <a routerLink="/pages/contact">{{ 'footer.contact' | translate }}</a>
-    <a routerLink="/pages/privacy">{{ 'footer.privacy' | translate }}</a>
+    <!-- Trang bị ẩn thì không có link (UC11) -->
+    @for (link of staticPages.footerLinks(); track link.key) {
+      <a [routerLink]="['/pages', link.key]">{{ link.label | translate }}</a>
+    }
   </div>
 </footer>
 
@@ -164,15 +166,16 @@
         (click)="offcanvas.dismiss()"
         >{{ 'menu.home' | translate }}</a
       >
-      <!-- B6: link trang tĩnh lấy từ GET /pages -->
-      <a
-        class="nav-link"
-        routerLink="/pages/about"
-        routerLinkActive="fw-semibold"
-        ariaCurrentWhenActive="page"
-        (click)="offcanvas.dismiss()"
-        >{{ 'menu.about' | translate }}</a
-      >
+      @if (staticPages.showAbout()) {
+        <a
+          class="nav-link"
+          routerLink="/pages/about"
+          routerLinkActive="fw-semibold"
+          ariaCurrentWhenActive="page"
+          (click)="offcanvas.dismiss()"
+          >{{ 'menu.about' | translate }}</a
+        >
+      }
     </nav>
 
     <!-- Chọn ngôn ngữ (UC09). Không tải được danh sách ngôn ngữ thì ẩn cả nhóm. Bấm chọn thì menu vẫn mở -->

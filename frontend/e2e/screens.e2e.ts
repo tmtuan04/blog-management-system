@@ -163,6 +163,38 @@ const SCREENS: {
     as: 'super_admin',
     ready: '.language-table tbody:not(.placeholder-glow)',
   },
+  // Trang tĩnh (UC11, UC18)
+  { name: 'page', path: '/pages/about', ready: '.static-page .prose' },
+  {
+    name: 'page-en',
+    path: '/pages/about',
+    lang: 'en',
+    ready: '.static-page .prose',
+  },
+  { name: 'page-404', path: '/pages/khong-co', ready: '.not-found' },
+  {
+    name: 'admin-pages',
+    path: '/admin/pages',
+    as: 'super_admin',
+    ready: '.page-table tbody:not(.placeholder-glow)',
+  },
+  {
+    name: 'admin-page-edit',
+    path: '/admin/pages/about/edit',
+    as: 'super_admin',
+    ready: '.tab-pane.active .editor__content',
+  },
+  {
+    name: 'admin-page-edit-error',
+    path: '/admin/pages/about/edit',
+    as: 'super_admin',
+    ready: '.tab-pane.active .editor__content',
+    open: async (page) => {
+      await page.locator('#pageTitle-vi').fill('');
+      await page.locator('form.page-edit button[type=submit]').click();
+      await expect(page.locator('form.page-edit .alert-inline')).toBeVisible();
+    },
+  },
   // Bộ chọn ngôn ngữ (UC09): menu trên header từ md, nhóm nút trong offcanvas dưới md
   {
     name: 'language-switcher',
