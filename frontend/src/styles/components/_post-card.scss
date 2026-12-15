@@ -178,7 +178,8 @@
 // Skeleton khi đang tải
 // ---------------------------------------------------------------------------
 .post-card--skeleton {
-  .post-card__author .placeholder {
+  // Trừ avatar: giữ kích thước của .avatar để vẫn tròn
+  .post-card__author .placeholder:not(.avatar) {
     height: .75rem;
   }
 

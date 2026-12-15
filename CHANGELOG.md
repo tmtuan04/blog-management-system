@@ -724,6 +724,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Fixed
 
+- Skeleton thẻ bài (`.post-card--skeleton`, ở trang chủ, danh mục, tìm kiếm và "Đọc nhiều nhất"): avatar chờ bị dẹt 24×12px vì nhận chiều cao của thanh chữ; nay tròn 24×24px. Sửa `_post-card.scss` ở cả `frontend/` và `html/` (build lại `html/css/main.css`).
 - `/admin/posts` (UC13), `/admin/categories` (UC15): đổi bộ lọc hoặc trang mà tải lỗi thì bỏ danh sách và phân trang cũ, trước đây vẫn hiện kết quả cũ dưới bộ lọc mới.
 - Menu thao tác ⋯ ở màn `/admin/languages` (`languages-page.component.html`) và `/admin/posts` (`admin-posts-page.component.html`): `ngbDropdown` dùng `container="body"` và `placement="bottom-end top-end"` như màn `/admin/categories`. Menu gắn vào `body` khi mở nên không bị `overflow` của `.table-responsive` cắt (trước đây menu của dòng cuối bị che, phải cuộn trong bảng mới thấy các mục phía dưới như "Xóa"). E2e `admin-posts.e2e.ts`, `admin-languages.e2e.ts` tìm mục menu trong `.dropdown-menu.show` thay vì trong dòng, thêm kiểm tra nút "Xóa" nằm trong khung nhìn; `e2e/README.md` mục "Viết test" cập nhật cách tìm mục menu.
 - Câu `auth.reset_sent_suffix` ("Link có hiệu lực trong 30 phút" / "valid for 30 minutes") sửa thành 15 phút cho khớp UC03 và backend (`CacheTtl.resetToken` = 15 phút): `html/i18n/vi.json`, `en.json`, `html/public/forgot-password.html`, `frontend/public/i18n/vi.json`, `en.json` (việc A6 phase 4).
