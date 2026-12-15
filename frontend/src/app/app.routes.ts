@@ -138,7 +138,13 @@ export const routes: Routes = [
             loadChildren: () =>
               import('./features/admin/languages/languages.routes'),
           },
-          // 'users' (B4), 'pages', 'pages/:key/edit' (B6)
+          {
+            path: 'users',
+            canActivate: [roleGuard],
+            data: { roles: ['super_admin'] },
+            loadChildren: () => import('./features/admin/users/users.routes'),
+          },
+          // 'pages', 'pages/:key/edit' (B6)
         ],
       },
     ],

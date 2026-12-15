@@ -239,6 +239,20 @@ describe('AdminPostsPageComponent', () => {
       expect(el('table')).toBeNull();
       expect(el('.empty-state')).toBeNull();
     });
+
+    it('đổi trang mà tải lỗi: bỏ danh sách và phân trang cũ', async () => {
+      await open('/admin/posts', { items: [post(1)], total: 11 });
+
+      await harness.navigateByUrl('/admin/posts?page=2');
+      expectList('page=2').flush(apiFail('INTERNAL_ERROR'), {
+        status: 500,
+        statusText: 'Server Error',
+      });
+      harness.detectChanges();
+
+      expect(el('table')).toBeNull();
+      expect(el('app-pagination nav')).toBeNull();
+    });
   });
 
   describe('phân trang', () => {
