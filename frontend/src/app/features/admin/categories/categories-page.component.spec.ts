@@ -222,6 +222,20 @@ describe('CategoriesPageComponent', () => {
     expect(root().querySelector('.empty-state')).toBeNull();
   });
 
+  it('đổi trang mà tải lỗi: bỏ danh sách và phân trang cũ', async () => {
+    await open('/admin/categories', [programming], { total: 11 });
+
+    await harness.navigateByUrl('/admin/categories?page=2');
+    expectList('page=2').flush(apiFail('INTERNAL_ERROR'), {
+      status: 500,
+      statusText: 'Server Error',
+    });
+    harness.detectChanges();
+
+    expect(root().querySelector('table')).toBeNull();
+    expect(root().querySelector('app-pagination nav')).toBeNull();
+  });
+
   it('xóa danh mục còn bài: mở hộp "không thể xóa", không gọi API xóa', async () => {
     const set = vi.fn();
     openModal.mockReturnValue({

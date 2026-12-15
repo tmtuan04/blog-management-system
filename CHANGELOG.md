@@ -15,6 +15,15 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
   - Bình luận có thẻ HTML: lỗi dưới ô theo ngôn ngữ đang chọn (`validation.comment_html`). Xóa bình luận đã bị xóa ở nơi khác (404) thì bỏ khỏi danh sách. Đang gửi trả lời thì khóa nút "Trả lời" và "Hủy"; bấm lại "Trả lời" ở form đang mở không làm mất nội dung đang gõ.
   - Test `comment-section.component.spec.ts`; `post-detail-page.component.spec.ts` trả rỗng cho request bình luận ở `afterEach`.
 
+- Màn quản lý người dùng `/admin/users` (UC14, việc B4 phase 4, nhánh `feature/fe-admin-users`), markup theo `html/admin/users.html`, cách làm theo `/admin/posts` (danh sách) và `/admin/languages` (modal):
+  - Route `/admin/users` trong nhóm `admin-layout`, `roleGuard` với `data: { roles: ['super_admin'] }`, nạp lười `users.routes.ts`, `title` `admin.users.title`.
+  - `AdminUsersService`: danh sách (`GET /admin/users`), tạo (`POST`), đổi vai trò (`PATCH /admin/users/:id/role`), khóa / mở khóa (`PATCH /admin/users/:id/status`).
+  - `UsersPageComponent`: ô tìm (debounce), lọc vai trò và trạng thái, phân trang, tất cả nằm trên query string (`q`, `role`, `isActive`, `page`); giá trị sai, kể cả `?page=` quá lớn, bị bỏ. Hàng của chính mình khóa menu thao tác, có tooltip. Tải lỗi thì bỏ danh sách và phân trang cũ; lỗi 4xx hiện toast `error.<code>`, lỗi mạng / 5xx do `errorInterceptor` hiện toast.
+  - Khóa qua `confirm-dialog` (hiện họ tên kèm email), mở khóa và đổi vai trò làm ngay; 409 `LAST_SUPER_ADMIN` hiện trong hộp xác nhận (khóa) hoặc toast (đổi vai trò). Badge "Đã khóa" có chấm đỏ (`status-badge--danger`).
+  - `UserCreateModalComponent`: họ tên 2-150 ký tự (`validation.full_name`), email, mật khẩu tạm, vai trò; 409 `CONFLICT` hiện `validation.email_taken` dưới ô email. Đang gửi thì không đóng được modal (Esc, bấm ra ngoài, nút X, nút Hủy).
+  - Key dịch mới: `admin.users.create_success`, `role_success`, `lock_success`, `unlock_success` (`vi.json`, `en.json`).
+  - Test: `admin-users.service.spec.ts`, `admin-users.query.spec.ts`, `user-create-modal.component.spec.ts`, `users-page.component.spec.ts`; e2e `e2e/admin-users.e2e.ts`; `screens.e2e.ts` thêm `admin-users`.
+  - `docs/phase-4-frontend.md` mục 8.3 ghi B4 `(**đã xong**)`.
 - Bộ chọn ngôn ngữ đổi được ngôn ngữ (UC09, việc C4 phase 4, nhánh `feature/fe-language-switcher`):
   - `LanguageSwitcherComponent` (phần nền `shared/components/language-switcher`): bấm một ngôn ngữ trong menu `[VI ▾]` trên header (public, auth, admin, thanh trên màn soạn bài) thì gọi `language.use(code)`; bấm lại ngôn ngữ đang chọn thì không làm gì. Menu tự đóng sau khi chọn.
   - Input mới `variant="buttons"`: nhãn `.public-offcanvas__label` "Ngôn ngữ" (`common.language`) + `.btn-group w-100` có `role="group"`, `aria-labelledby` trỏ tới nhãn; nút đang chọn `btn-primary` + `aria-pressed="true"`, nút khác `btn-outline-secondary`. Markup theo `html/public/index.html`.
@@ -624,6 +633,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Changed
 
+- `html/admin/users.html` (UC14): badge "Đã khóa" đổi từ `status-badge--muted` (chấm xám) sang `status-badge--danger` (chấm đỏ), như màn Angular `/admin/users`.
 - `GET /auth/github` (UC20) chuyển sang GitHub kèm `prompt=select_account`, như Google: luôn hiện màn chọn tài khoản GitHub thay vì tự đăng nhập bằng tài khoản đang mở trên trình duyệt. passport-github2 không chuyển `prompt` từ options của guard nên `GithubStrategy` override `authorizationParams()`. Unit test `github.strategy.spec.ts`, e2e `oauth.e2e-spec.ts` và Postman folder `11 - OAuth` kiểm tra tham số này; `docs/phase-3-backend.md` mục 4.1 sửa theo.
 - Ví dụ đổi cổng MySQL trong `docker-compose.yml`, `backend/README.md`, `docs/phase-3-huong-dan.md` mục 9 đổi `MYSQL_HOST_PORT=3307` thành `13306`: trên Windows, Hyper-V/WinNAT hay giữ dải 3307-3406 nên Docker không mở được cổng 3307 mà không báo lỗi, backend báo `ECONNREFUSED 127.0.0.1:3307` dù container `healthy`. `docs/phase-3-huong-dan.md` thêm dòng xử lý lỗi này (xem dải bị giữ bằng `netsh interface ipv4 show excludedportrange protocol=tcp`).
 - Khung xem trước ảnh thumbnail `.thumb-upload__preview` đổi tỉ lệ 16:9 thành 3:2, như ảnh trên thẻ bài viết và ảnh bìa trang chi tiết (`html/` và `frontend/`).
@@ -705,6 +715,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Fixed
 
+- `/admin/posts` (UC13), `/admin/categories` (UC15): đổi bộ lọc hoặc trang mà tải lỗi thì bỏ danh sách và phân trang cũ, trước đây vẫn hiện kết quả cũ dưới bộ lọc mới.
 - Menu thao tác ⋯ ở màn `/admin/languages` (`languages-page.component.html`) và `/admin/posts` (`admin-posts-page.component.html`): `ngbDropdown` dùng `container="body"` và `placement="bottom-end top-end"` như màn `/admin/categories`. Menu gắn vào `body` khi mở nên không bị `overflow` của `.table-responsive` cắt (trước đây menu của dòng cuối bị che, phải cuộn trong bảng mới thấy các mục phía dưới như "Xóa"). E2e `admin-posts.e2e.ts`, `admin-languages.e2e.ts` tìm mục menu trong `.dropdown-menu.show` thay vì trong dòng, thêm kiểm tra nút "Xóa" nằm trong khung nhìn; `e2e/README.md` mục "Viết test" cập nhật cách tìm mục menu.
 - Câu `auth.reset_sent_suffix` ("Link có hiệu lực trong 30 phút" / "valid for 30 minutes") sửa thành 15 phút cho khớp UC03 và backend (`CacheTtl.resetToken` = 15 phút): `html/i18n/vi.json`, `en.json`, `html/public/forgot-password.html`, `frontend/public/i18n/vi.json`, `en.json` (việc A6 phase 4).
 - `.post-detail__section-title` (`html/scss` và `frontend/src/styles`, `components/_post-detail.scss`): thêm `scroll-margin-top: calc($header-height + 1rem)`, để khi cuộn tới `#comments` thì tiêu đề không bị header dính che. Build lại `html/css/main.css`.

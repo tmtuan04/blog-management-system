@@ -1,0 +1,120 @@
+<form #formEl [formGroup]="form" novalidate (ngSubmit)="submit(formEl)">
+  <div class="modal-header border-0 pb-0">
+    <h2 class="modal-title fs-5" id="userCreateTitle">
+      {{ 'admin.users.create' | translate }}
+    </h2>
+    <button
+      type="button"
+      class="btn-close"
+      [attr.aria-label]="'common.close' | translate"
+      [disabled]="saving()"
+      (click)="modal.dismiss()"
+    ></button>
+  </div>
+  <div class="modal-body">
+    @if (formError(); as key) {
+      <div class="alert-inline mb-3" role="alert">
+        <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+        <div>{{ key | translate }}</div>
+      </div>
+    }
+    <div class="mb-3">
+      <label class="form-label fw-medium" for="createUserName">{{
+        'admin.users.name' | translate
+      }}</label>
+      <input
+        type="text"
+        class="form-control"
+        id="createUserName"
+        formControlName="fullName"
+        autocomplete="off"
+        [maxlength]="nameMax"
+        aria-describedby="createUserNameError"
+        appInvalid
+      />
+      <app-field-error
+        id="createUserNameError"
+        [control]="form.controls.fullName"
+        [messages]="{ length: 'validation.full_name' }"
+      />
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-medium" for="createUserEmail">{{
+        'admin.users.email' | translate
+      }}</label>
+      <input
+        type="email"
+        class="form-control"
+        id="createUserEmail"
+        formControlName="email"
+        autocomplete="off"
+        maxlength="255"
+        aria-describedby="createUserEmailError"
+        appInvalid
+      />
+      <app-field-error
+        id="createUserEmailError"
+        [control]="form.controls.email"
+      />
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-medium" for="createUserPassword">{{
+        'admin.users.temp_password' | translate
+      }}</label>
+      <input
+        type="password"
+        class="form-control"
+        id="createUserPassword"
+        formControlName="password"
+        autocomplete="new-password"
+        aria-describedby="createUserPasswordError createUserPasswordHelp"
+        appInvalid
+      />
+      <app-field-error
+        id="createUserPasswordError"
+        [control]="form.controls.password"
+      />
+      <div class="form-text" id="createUserPasswordHelp">
+        {{ 'admin.users.temp_password_hint' | translate }}
+      </div>
+    </div>
+    <div>
+      <label class="form-label fw-medium" for="createUserRole">{{
+        'admin.users.col_role' | translate
+      }}</label>
+      <select
+        class="form-select"
+        id="createUserRole"
+        formControlName="role"
+        aria-describedby="createUserRoleError"
+        appInvalid
+      >
+        @for (role of roles; track role) {
+          <option [value]="role">{{ 'role.' + role | translate }}</option>
+        }
+      </select>
+      <app-field-error
+        id="createUserRoleError"
+        [control]="form.controls.role"
+      />
+    </div>
+  </div>
+  <div class="modal-footer border-0 pt-0">
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      [disabled]="saving()"
+      (click)="modal.dismiss()"
+    >
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button
+      type="submit"
+      class="btn btn-primary"
+      appSubmitButton
+      [loading]="saving()"
+    >
+      {{ 'admin.users.create' | translate }}
+    </button>
+  </div>
+</form>

@@ -194,6 +194,10 @@ export class AdminPostsPageComponent {
         if (page) {
           this.items.set(page.items);
           this.meta.set(page.meta);
+        } else {
+          // Không giữ kết quả cũ dưới bộ lọc hoặc trang mới
+          this.items.set([]);
+          this.meta.set(null);
         }
       });
 
