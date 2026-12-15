@@ -11,6 +11,7 @@ import { ApiError } from '../../../core/api';
 import { AuthService } from '../../../core/auth/auth.service';
 import { API_INTERCEPTORS } from '../../../core/interceptors';
 import { apiFail, apiOk } from '../../../core/testing/provide-api-testing';
+import { ToastService } from '../../../shared/components/toast/toast.service';
 import {
   LoginPageComponent,
   noticeFromError,
@@ -185,7 +186,7 @@ describe('LoginPageComponent', () => {
     expect(feedback()).toEqual(['validation.email']);
   });
 
-  it('thành công: gửi email đã trim, lưu phiên, về returnUrl', async () => {
+  it('thành công: gửi email đã trim, lưu phiên, toast, về returnUrl', async () => {
     await harness.navigateByUrl('/login?returnUrl=%2Fadmin%2Fposts%3Fpage%3D2');
     await fillAndSubmit('  owner1@blog.local ', 'Password123');
 
@@ -216,6 +217,9 @@ describe('LoginPageComponent', () => {
     );
     await harness.fixture.whenStable();
     expect(TestBed.inject(AuthService).role()).toBe('blog_owner');
+    expect(TestBed.inject(ToastService).toasts()).toMatchObject([
+      { type: 'success', key: 'auth.login_success' },
+    ]);
     expect(TestBed.inject(Router).url).toBe('/admin/posts?page=2');
   });
 

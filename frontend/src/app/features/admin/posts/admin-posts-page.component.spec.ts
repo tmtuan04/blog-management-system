@@ -17,10 +17,8 @@ import {
   ConfirmService,
 } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../../shared/components/toast/toast.service';
-import {
-  AdminPostsPageComponent,
-  SEARCH_DEBOUNCE_MS,
-} from './admin-posts-page.component';
+import { SEARCH_DEBOUNCE_MS } from '../admin-search';
+import { AdminPostsPageComponent } from './admin-posts-page.component';
 import { AdminPostListItem, PostStatusCounts } from './admin-posts.models';
 
 const post = (id: number, overrides: Partial<AdminPostListItem> = {}) =>
@@ -240,6 +238,20 @@ describe('AdminPostsPageComponent', () => {
 
       expect(el('table')).toBeNull();
       expect(el('.empty-state')).toBeNull();
+    });
+
+    it('đổi trang mà tải lỗi: bỏ danh sách và phân trang cũ', async () => {
+      await open('/admin/posts', { items: [post(1)], total: 11 });
+
+      await harness.navigateByUrl('/admin/posts?page=2');
+      expectList('page=2').flush(apiFail('INTERNAL_ERROR'), {
+        status: 500,
+        statusText: 'Server Error',
+      });
+      harness.detectChanges();
+
+      expect(el('table')).toBeNull();
+      expect(el('app-pagination nav')).toBeNull();
     });
   });
 

@@ -111,6 +111,148 @@ describe('AuthService', () => {
     });
   });
 
+  describe('register (UC01)', () => {
+    const body = {
+      fullName: 'Người Mới',
+      email: 'new@example.com',
+      password: 'Password123',
+      confirmPassword: 'Password123',
+    };
+
+    it('gửi đủ field, không gắn token, trả người dùng nhưng không đăng nhập', () => {
+      const user: AuthUser = { ...owner, id: 9, role: 'user' };
+      let result: AuthUser | undefined;
+      auth.register(body).subscribe((u) => (result = u));
+      const req = backend.expectOne('/api/v1/auth/register');
+      expect(req.request.body).toEqual(body);
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush(ok(user), { status: 201, statusText: 'Created' });
+
+      expect(result).toEqual(user);
+      expect(auth.isLoggedIn()).toBe(false);
+      expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
+    });
+
+    it('email trùng: ném ApiError 409 kèm lỗi field email', () => {
+      let error: unknown;
+      auth.register(body).subscribe({ error: (e: unknown) => (error = e) });
+      backend.expectOne('/api/v1/auth/register').flush(
+        {
+          success: false,
+          code: 'CONFLICT',
+          message: 'Email đã được sử dụng',
+          errors: [{ field: 'email', message: 'Email đã được sử dụng' }],
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+      expect(error).toMatchObject({
+        status: 409,
+        code: 'CONFLICT',
+        errors: [{ field: 'email' }],
+      });
+    });
+  });
+
+  describe('forgotPassword (UC03)', () => {
+    it('gửi email, không gắn token', () => {
+      let done = false;
+      auth.forgotPassword(owner.email).subscribe(() => (done = true));
+      const req = backend.expectOne('/api/v1/auth/forgot-password');
+      expect(req.request.body).toEqual({ email: owner.email });
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush(ok(null));
+
+      expect(done).toBe(true);
+    });
+
+    it('quá giới hạn: ném ApiError 429', () => {
+      let error: unknown;
+      auth
+        .forgotPassword(owner.email)
+        .subscribe({ error: (e: unknown) => (error = e) });
+      backend
+        .expectOne('/api/v1/auth/forgot-password')
+        .flush(
+          { success: false, code: 'TOO_MANY_REQUESTS', message: 'x' },
+          { status: 429, statusText: 'Too Many Requests' },
+        );
+
+      expect(error).toMatchObject({ status: 429, code: 'TOO_MANY_REQUESTS' });
+    });
+  });
+
+  describe('resetPassword (UC03)', () => {
+    const body = {
+      token: 'reset-token',
+      password: 'NewPass123',
+      confirmPassword: 'NewPass123',
+    };
+
+    it('gửi token và mật khẩu mới, không gắn token đăng nhập', () => {
+      let done = false;
+      auth.resetPassword(body).subscribe(() => (done = true));
+      const req = backend.expectOne('/api/v1/auth/reset-password');
+      expect(req.request.body).toEqual(body);
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush(ok(null));
+
+      expect(done).toBe(true);
+    });
+
+    it('token sai hoặc hết hạn: ném RESET_TOKEN_INVALID, không chuyển trang', () => {
+      let error: unknown;
+      auth
+        .resetPassword(body)
+        .subscribe({ error: (e: unknown) => (error = e) });
+      backend
+        .expectOne('/api/v1/auth/reset-password')
+        .flush(
+          { success: false, code: 'RESET_TOKEN_INVALID', message: 'x' },
+          { status: 400, statusText: 'Bad Request' },
+        );
+
+      expect(error).toMatchObject({ status: 400, code: 'RESET_TOKEN_INVALID' });
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('exchangeOauthCode (UC20)', () => {
+    it('đổi mã lấy phiên, lưu token và người dùng như đăng nhập', () => {
+      let result: AuthUser | undefined;
+      auth.exchangeOauthCode('one-time-code').subscribe((u) => (result = u));
+      const req = backend.expectOne('/api/v1/auth/oauth/exchange');
+      expect(req.request.body).toEqual({ code: 'one-time-code' });
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush(
+        ok({ accessToken: access, refreshToken: 'refresh-1', user: owner }),
+      );
+
+      expect(result).toEqual(owner);
+      expect(auth.user()).toEqual(owner);
+      expect(localStorage.getItem(ACCESS_TOKEN_KEY)).toBe(access);
+      expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-1');
+    });
+
+    it('tài khoản bị khóa: ném ACCOUNT_LOCKED, không lưu phiên, không tự chuyển /login', () => {
+      let error: unknown;
+      auth
+        .exchangeOauthCode('one-time-code')
+        .subscribe({ error: (e: unknown) => (error = e) });
+      backend
+        .expectOne('/api/v1/auth/oauth/exchange')
+        .flush(
+          { success: false, code: 'ACCOUNT_LOCKED', message: 'x' },
+          { status: 403, statusText: 'Forbidden' },
+        );
+
+      expect(error).toMatchObject({ status: 403, code: 'ACCOUNT_LOCKED' });
+      expect(auth.isLoggedIn()).toBe(false);
+      expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+  });
+
   describe('logout (UC04)', () => {
     beforeEach(() => {
       storeTokens();

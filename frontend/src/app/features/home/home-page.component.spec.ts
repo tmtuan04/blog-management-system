@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { LanguageService } from '../../core/i18n/language.service';
+import { PublicCategory } from '../../core/models/category.model';
 import { PostCard } from '../../core/models/post-card.model';
 import { registerAppLocales } from '../../core/i18n/locale';
 import {
@@ -11,8 +12,7 @@ import {
   provideApiTesting,
 } from '../../core/testing/provide-api-testing';
 import { ToastService } from '../../shared/components/toast/toast.service';
-import { HomePageComponent, pageFromParam } from './home-page.component';
-import { PublicCategory } from './home.models';
+import { HomePageComponent } from './home-page.component';
 
 const card = (slug: string): PostCard => ({
   slug,
@@ -38,26 +38,6 @@ const meta = (page: number, total: number) => ({
   limit: 10,
   total,
   totalPages: Math.ceil(total / 10),
-});
-
-describe('pageFromParam', () => {
-  it('số nguyên dương thì giữ, còn lại về trang 1', () => {
-    expect(pageFromParam('3')).toBe(3);
-    expect(pageFromParam(null)).toBe(1);
-    expect(pageFromParam('0')).toBe(1);
-    expect(pageFromParam('-2')).toBe(1);
-    expect(pageFromParam('abc')).toBe(1);
-    expect(pageFromParam('1.5')).toBe(1);
-  });
-
-  it('không nhận dạng số khác của Number(): mũ, hex, khoảng trắng, số 0 đầu, vượt số nguyên an toàn', () => {
-    expect(pageFromParam('1e3')).toBe(1);
-    expect(pageFromParam('0x10')).toBe(1);
-    expect(pageFromParam(' 5 ')).toBe(1);
-    expect(pageFromParam('')).toBe(1);
-    expect(pageFromParam('007')).toBe(1);
-    expect(pageFromParam('99999999999999999999')).toBe(1);
-  });
 });
 
 describe('HomePageComponent', () => {

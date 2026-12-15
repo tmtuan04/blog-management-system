@@ -19,8 +19,9 @@
   Hai trạng thái "Chưa có bản dịch" và "Bản dịch mới" giả sử bài chưa có bản English.
   Mỗi trạng thái tự chọn tab ngôn ngữ bằng data-demo-tab (xem js/demo-state.js).
   Hai trạng thái "Xem trước" mở modal xem trước tab gốc; mở modal ở tab nào thì xem trước bản dịch của tab đó.
+  "Cắt lại ảnh" (recrop): bấm "Cắt lại" ở ảnh thumbnail đang có, mở hộp cắt ảnh 3:2 với ảnh đó.
 -->
-<body data-demo-states="normal translation no-translation new-translation error loading deleting saved preview preview-mobile" data-demo-label-normal="Tab gốc" data-demo-label-translation="Tab bản dịch" data-demo-label-no-translation="Chưa có bản dịch" data-demo-label-new-translation="Bản dịch mới" data-demo-label-loading="Đang lưu" data-demo-label-deleting="Xóa bản dịch" data-demo-label-saved="Đã lưu" data-demo-label-preview="Xem trước (desktop)" data-demo-label-preview-mobile="Xem trước (mobile)" data-demo-auths="blog_owner super_admin">
+<body data-demo-states="normal recrop translation no-translation new-translation error loading deleting saved preview preview-mobile" data-demo-label-normal="Tab gốc" data-demo-label-recrop="Cắt lại ảnh" data-demo-label-translation="Tab bản dịch" data-demo-label-no-translation="Chưa có bản dịch" data-demo-label-new-translation="Bản dịch mới" data-demo-label-loading="Đang lưu" data-demo-label-deleting="Xóa bản dịch" data-demo-label-saved="Đã lưu" data-demo-label-preview="Xem trước (desktop)" data-demo-label-preview-mobile="Xem trước (mobile)" data-demo-auths="blog_owner super_admin">
 
   <!-- component: editor-topbar -->
   <header class="editor-topbar">
@@ -28,7 +29,7 @@
       <i class="bi bi-arrow-left" aria-hidden="true"></i>
     </a>
     <a class="brand d-none d-sm-inline" href="../public/index.html" data-i18n="common.site_name">Inkwell</a>
-    <span class="editor-topbar__status" data-demo="normal preview preview-mobile translation no-translation new-translation error deleting"><span data-i18n="admin.post_form.saved_at">Đã lưu lúc</span> 14:32</span>
+    <span class="editor-topbar__status" data-demo="normal recrop preview preview-mobile translation no-translation new-translation error deleting"><span data-i18n="admin.post_form.saved_at">Đã lưu lúc</span> 14:32</span>
     <span class="editor-topbar__status" data-demo="loading" data-i18n="common.saving">Đang lưu...</span>
     <span class="editor-topbar__status" data-demo="saved"><span data-i18n="admin.post_form.saved_at">Đã lưu lúc</span> 14:35</span>
 
@@ -147,6 +148,8 @@
             <img src="../assets/img/posts/1.svg" alt="Xem trước ảnh thumbnail" data-i18n-alt="admin.post_form.thumbnail_preview">
             <div class="thumb-upload__actions">
               <label class="btn btn-outline-secondary btn-sm" for="postThumbnail" data-i18n="admin.post_form.thumbnail_change">Đổi ảnh</label>
+              <!-- Cắt lại ảnh đang dùng: mở hộp cắt ảnh (image-crop-dialog), ảnh cắt được tải lên thành file mới -->
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#imageCropModal" data-i18n="admin.post_form.thumbnail_recrop">Cắt lại</button>
               <button type="button" class="btn btn-outline-secondary btn-sm" aria-label="Xóa ảnh" data-i18n-aria-label="admin.post_form.thumbnail_remove">
                 <i class="bi bi-trash3" aria-hidden="true"></i>
               </button>
@@ -160,7 +163,7 @@
       <!-- component: translation-tabs -->
       <ul class="nav nav-tabs translation-tabs" role="tablist" aria-label="Bản dịch theo ngôn ngữ" data-i18n-aria-label="admin.post_form.translations">
         <li class="nav-item" role="presentation">
-          <button type="button" class="nav-link active" id="tabViBtn" data-bs-toggle="tab" data-bs-target="#tabVi" role="tab" aria-controls="tabVi" aria-selected="true" data-demo-tab="normal loading saved preview preview-mobile">
+          <button type="button" class="nav-link active" id="tabViBtn" data-bs-toggle="tab" data-bs-target="#tabVi" role="tab" aria-controls="tabVi" aria-selected="true" data-demo-tab="normal recrop loading saved preview preview-mobile">
             <span class="translation-tabs__dot translation-tabs__dot--published" aria-hidden="true"></span>
             Tiếng Việt
             <span class="translation-tabs__origin" data-i18n="admin.posts.original_language">Gốc</span>
@@ -168,7 +171,7 @@
         </li>
         <li class="nav-item" role="presentation">
           <button type="button" class="nav-link" id="tabEnBtn" data-bs-toggle="tab" data-bs-target="#tabEn" role="tab" aria-controls="tabEn" aria-selected="false" data-demo-tab="translation no-translation new-translation error deleting">
-            <span class="translation-tabs__dot translation-tabs__dot--published" aria-hidden="true" data-demo="normal preview preview-mobile translation loading deleting saved"></span>
+            <span class="translation-tabs__dot translation-tabs__dot--published" aria-hidden="true" data-demo="normal recrop preview preview-mobile translation loading deleting saved"></span>
             <span class="translation-tabs__dot translation-tabs__dot--none" aria-hidden="true" data-demo="no-translation"></span>
             <span class="translation-tabs__dot translation-tabs__dot--draft" aria-hidden="true" data-demo="new-translation"></span>
             <span class="translation-tabs__dot translation-tabs__dot--error" aria-hidden="true" data-demo="error"></span>
@@ -252,7 +255,7 @@
         <section class="tab-pane" id="tabEn" role="tabpanel" aria-labelledby="tabEnBtn" tabindex="0">
 
           <!-- Đã có bản dịch: thông tin bản dịch + nút xóa, form đã điền -->
-          <div data-demo="normal preview preview-mobile translation error loading deleting saved">
+          <div data-demo="normal recrop preview preview-mobile translation error loading deleting saved">
             <!-- component: translation-meta -->
             <div class="translation-meta">
               <span class="translation-meta__item"><span data-i18n="admin.post_form.slug">Slug</span><span class="translation-meta__slug">angular-tutorial</span></span>
@@ -277,7 +280,7 @@
             </div>
 
             <label class="visually-hidden" for="postTitleEn" data-i18n="admin.post_form.title">Tiêu đề</label>
-            <textarea class="post-form__title text-post-title" id="postTitleEn" name="translations[en][title]" rows="1" placeholder="Tiêu đề" data-i18n-placeholder="admin.post_form.title" data-demo="normal preview preview-mobile translation loading deleting saved">Angular tutorial</textarea>
+            <textarea class="post-form__title text-post-title" id="postTitleEn" name="translations[en][title]" rows="1" placeholder="Tiêu đề" data-i18n-placeholder="admin.post_form.title" data-demo="normal recrop preview preview-mobile translation loading deleting saved">Angular tutorial</textarea>
             <!-- Lỗi: tiêu đề quá ngắn (cần 5 đến 255 ký tự) -->
             <textarea class="post-form__title text-post-title" id="postTitleEnError" name="translations[en][title]" rows="1" placeholder="Tiêu đề" data-i18n-placeholder="admin.post_form.title" data-demo="error" data-demo-invalid aria-describedby="postTitleEnFeedback">Ng</textarea>
             <div class="invalid-feedback" id="postTitleEnFeedback" data-i18n="validation.post_title_length">Tiêu đề cần từ 5 đến 255 ký tự.</div>
@@ -415,6 +418,34 @@
     </div>
   </div>
   <!-- /component: confirm-dialog -->
+
+  <!-- component: image-crop-dialog -->
+  <!-- Bấm "Cắt lại" ở ảnh thumbnail đang có (hoặc chọn ảnh mới) thì mở hộp này: cắt theo tỉ lệ 3:2 rồi tải ảnh đã cắt lên
+       thành file mới. Hủy thì giữ ảnh cũ. Phase 4 đặt <image-cropper> (ngx-image-cropper) trong .image-crop; ở đây khung cắt là ảnh tĩnh -->
+  <div class="modal fade" id="imageCropModal" tabindex="-1" aria-labelledby="imageCropTitle" aria-hidden="true" data-demo-modal="recrop">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header border-0 pb-0">
+          <h2 class="modal-title fs-5" id="imageCropTitle" data-i18n="admin.post_form.crop_title">Cắt ảnh thumbnail</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng" data-i18n-aria-label="common.close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-body-secondary small mb-3" data-i18n="admin.post_form.crop_hint">Kéo khung để chọn phần ảnh hiện trên thẻ bài viết và đầu trang bài. Khung giữ tỉ lệ 3:2.</p>
+          <div class="image-crop">
+            <div class="image-crop__stage">
+              <img src="../assets/img/posts/1.svg" alt="Ảnh đang cắt" data-i18n-alt="admin.post_form.crop_image">
+              <span class="image-crop__frame" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-i18n="common.cancel">Hủy</button>
+          <button type="button" class="btn btn-primary" data-bs-dismiss="modal" data-i18n="admin.post_form.crop_apply">Dùng ảnh này</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- /component: image-crop-dialog -->
 
   <!-- component: post-preview -->
   <!-- Xem trước bài đang soạn như trên trang chi tiết bài viết. js/post-preview.js dựng nội dung iframe mỗi lần mở -->

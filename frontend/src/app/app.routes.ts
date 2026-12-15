@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { roleGuard } from './core/auth/role.guard';
 import { ErrorPageComponent } from './features/errors/error-page.component';
+import { postEditLeaveGuard } from './features/admin/post-form/post-edit-leave.guard';
 import { AdminLayoutComponent } from './layouts/admin-layout/admin-layout.component';
 import { AuthLayoutComponent } from './layouts/auth-layout/auth-layout.component';
 import { PublicLayoutComponent } from './layouts/public-layout/public-layout.component';
@@ -43,6 +44,16 @@ export const routes: Routes = [
         data: { code: 403 },
         title: 'error.forbidden_title',
       },
+
+      // Không khai báo `title`: màn tự đặt tên danh mục bằng PageTitle
+      {
+        path: 'categories/:slug',
+        loadComponent: () =>
+          import('./features/categories/category-page.component').then(
+            (m) => m.CategoryPageComponent,
+          ),
+      },
+
       // Không khai báo `title`: màn tự đặt tiêu đề bài bằng PageTitle
       {
         path: 'posts/:slug',
@@ -95,6 +106,7 @@ export const routes: Routes = [
         path: 'posts/:id/edit',
         title: 'admin.post_form.edit_title',
         canActivate: [roleGuard],
+        canDeactivate: [postEditLeaveGuard],
         data: { roles: ['blog_owner'] },
         loadComponent: () =>
           import('./features/admin/post-form/post-edit-page.component').then(
@@ -113,13 +125,26 @@ export const routes: Routes = [
             loadChildren: () => import('./features/admin/posts/posts.routes'),
           },
           {
+            path: 'categories',
+            canActivate: [roleGuard],
+            data: { roles: ['super_admin'] },
+            loadChildren: () =>
+              import('./features/admin/categories/categories.routes'),
+          },
+          {
             path: 'languages',
             canActivate: [roleGuard],
             data: { roles: ['super_admin'] },
             loadChildren: () =>
               import('./features/admin/languages/languages.routes'),
           },
-          // 'users' (B4), 'categories' (B3), 'pages', 'pages/:key/edit' (B6)
+          {
+            path: 'users',
+            canActivate: [roleGuard],
+            data: { roles: ['super_admin'] },
+            loadChildren: () => import('./features/admin/users/users.routes'),
+          },
+          // 'pages', 'pages/:key/edit' (B6)
         ],
       },
     ],

@@ -4,7 +4,17 @@ Hai việc: kiểm tra khói phần nền trên trình duyệt thật (`npm run 
 
 ## Chạy
 
-1. Bật MySQL, Redis và backend với dữ liệu seed: `docker compose up -d` ở gốc repo, rồi trong `backend/`: `npm run db:seed` (nếu chưa), `npm run start:dev`.
+1. Bật backend **ở chế độ test, trên `blog_test`**, không dùng backend dev. Test tạo tài khoản `e2e-*` và bài "E2E ..." qua API: chạy với backend dev thì chúng nằm lại trong `blog_dev` và hiện ra trên trang chủ. Các bước đủ ở `docs/phase-3-backend.md` mục 6.4, tóm tắt (trong `backend/`, đã tắt backend dev):
+
+   ```bash
+   docker exec blog-mysql mysql -ublog -pblog -e "DROP DATABASE IF EXISTS blog_test; CREATE DATABASE blog_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+   docker exec blog-redis redis-cli -n 1 FLUSHDB
+   npm run db:test:migrate
+   UPLOAD_DIR=uploads/test npm run db:seed -- --env test
+   NODE_ENV=test UPLOAD_DIR=uploads/test npm run start:dev
+   ```
+
+   Trên PowerShell thì đặt biến bằng `$env:NODE_ENV='test'; $env:UPLOAD_DIR='uploads/test'`. Xong thì đóng terminal đó, để lần sau `npm run start:dev` lại chạy trên `blog_dev`. Sau mỗi lần chạy `npm run test:e2e` của backend (suite này xóa sạch `blog_test`), phải dựng lại `blog_test`.
 2. Trong `frontend/`:
 
 | Lệnh | Làm gì |
@@ -26,7 +36,7 @@ Dùng Chrome và Edge cài sẵn trên máy (`channel`), không cần `npx playw
 test.use({ storageState: storageFile('blog_owner') });
 ```
 
-Mặc định `owner1@blog.local` (`blog_owner`) và `admin@blog.local` (`super_admin`), mật khẩu `Password123`. Setup kiểm tra role và dừng với thông báo rõ nếu dữ liệu máy bạn khác seed. Khi đó seed lại, hoặc đặt biến môi trường:
+Mặc định `owner1@blog.local` (`blog_owner`) và `admin@blog.local` (`super_admin`), mật khẩu `Password123`. Setup kiểm tra role và dừng với thông báo rõ nếu dữ liệu `blog_test` khác seed. Khi đó dựng lại `blog_test` (bước 1 ở trên), hoặc đặt biến môi trường:
 
 ```bash
 E2E_OWNER_EMAIL=owner2@blog.local npm run e2e
@@ -41,7 +51,7 @@ Test làm thay đổi phiên (đăng xuất, đổi mật khẩu) phải tự đ
 - Phần chỉ có ở mobile hoặc desktop: `isMobile(page)`, `test.skip(...)`.
 - Không dùng `page.waitForTimeout`: `expect(...)` tự chờ tới 15 giây.
 - Test tạo dữ liệu (tài khoản, bài, danh mục) thì tạo dữ liệu riêng qua API và đặt tên có hậu tố ngẫu nhiên (`randomUUID().slice(0, 8)`), không sửa dữ liệu seed. Ba project chạy song song: tên dựng từ `Date.now()` + bộ đếm vẫn trùng giữa các worker, và tạo bài cùng tiêu đề cùng lúc thì backend trả 409 vì trùng slug. Cần Blog Owner riêng thì dùng `newOwner(page, request, '<tiền tố email>')` và `unique()` trong `support/owners.ts` (Super Admin tạo tài khoản bằng `POST /admin/users`, đặt token vào trang). Mẫu: `admin-posts.e2e.ts`, `post-create.e2e.ts`.
-- Mục trong menu `ngbDropdown` là `link` hoặc `button`, không có role `menuitem`: `row.getByRole('button', { name: 'Xóa' })`. Tên link trùng một phần với chữ khác trong dòng thì thêm `exact: true`.
+- Mục trong menu `ngbDropdown` là `link` hoặc `button`, không có role `menuitem`. Menu ⋯ của bảng admin dùng `container="body"` nên khi mở nằm ngoài dòng: bấm nút trong dòng rồi tìm trong menu đang mở, `row.getByRole('button', { name: 'Thao tác' }).click()` rồi `page.locator('.dropdown-menu.show').getByRole('button', { name: 'Xóa' })`. Tên link trùng một phần với chữ khác trong dòng thì thêm `exact: true`.
 
 ## Chụp ảnh cho PR
 

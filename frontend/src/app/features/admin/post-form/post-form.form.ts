@@ -6,7 +6,12 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { ApiErrorCode, FieldError } from '../../../core/api';
+import {
+  ApiError,
+  ApiErrorCode,
+  FieldError,
+  isApiError,
+} from '../../../core/api';
 import { AppValidators } from '../../../shared/forms';
 import { PostStatus } from '../posts/admin-posts.models';
 import {
@@ -298,12 +303,28 @@ export function changedPostFields(
 }
 
 /**
+ * Bản đã lưu tính theo giá trị form lúc gửi: so với bản này thay cho response, vì HTML backend lọc lại có thể
+ * khác HTML của editor (không thì lần lưu sau gửi lại nội dung chưa sửa và màn luôn báo còn thay đổi).
+ */
+export function savedFields(
+  value: TranslationValue,
+): Pick<AdminPostTranslation, 'title' | 'excerpt' | 'content' | 'status'> {
+  const excerpt = value.excerpt.trim();
+  return {
+    title: value.title.trim(),
+    excerpt: excerpt || null,
+    content: value.content,
+    status: value.status,
+  };
+}
+
+/**
  * Body `PATCH /admin/posts/:id/translations/:code`: chỉ trường đã đổi, `null` khi không có gì để lưu.
  * So sánh sau trim như backend; xóa hết tóm tắt gửi `excerpt: ''` (backend bỏ tóm tắt).
  */
 export function changedTranslationFields(
   value: TranslationValue,
-  saved: AdminPostTranslation,
+  saved: Pick<AdminPostTranslation, 'title' | 'excerpt' | 'content' | 'status'>,
 ): UpdateTranslationBody | null {
   const body: UpdateTranslationBody = {};
   const title = value.title.trim();
@@ -313,4 +334,11 @@ export function changedTranslationFields(
   if (value.content !== saved.content) body.content = value.content;
   if (value.status !== saved.status) body.status = value.status;
   return Object.keys(body).length ? body : null;
+}
+
+/** Lỗi lạ (không qua errorInterceptor) coi như lỗi mạng */
+export function toApiError(err: unknown): ApiError {
+  return isApiError(err)
+    ? err
+    : { status: 0, code: 'NETWORK_ERROR', message: '', errors: [] };
 }

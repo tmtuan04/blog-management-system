@@ -59,6 +59,6 @@ Nguồn chuẩn: `docs/phase-4-frontend.md` mục 3 (khung), 4 (bảng màn), 5 
 
 ## Trước khi xong
 
-- Trong `frontend/`: `npm run lint`, `npm run test`, `npm run build`, `npm run i18n:check`; có backend đang chạy thì thêm `npm run e2e`.
+- Trong `frontend/`: `npm run lint`, `npm run test`, `npm run build`, `npm run i18n:check`; có backend chạy ở chế độ test trên `blog_test` (`docs/phase-3-backend.md` mục 6.4) thì thêm `npm run e2e`. Không chạy `npm run e2e` với backend dev.
 - Không tự xác nhận giao diện đúng nếu chưa mở trang: 360px và desktop, sáng và tối, `vi` và `en`, đúng role. Mở bằng Playwright: thêm màn vào `SCREENS` của `e2e/screens.e2e.ts`, chạy `npm run e2e:screens`, xem ảnh trong `e2e/screens/` (hướng dẫn: `e2e/README.md`).
 - Component hoặc class dùng chung mới thì thêm dòng vào bảng "Có sẵn để dùng" của `frontend/README.md`.

@@ -74,9 +74,9 @@ npm run e2e
 npm run e2e:screens
 ```
 
-- Cần backend đang chạy với dữ liệu seed. Kiểm tra trước bằng `curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/v1/languages`; không phải `200` thì hỏi người dùng có muốn bật backend (`docker compose up -d`, rồi `npm run start:dev` trong `backend/`, chạy nền) không. Không bật được thì ghi e2e "chưa chạy", không coi là qua.
+- Chỉ chạy với backend ở chế độ test trên `blog_test` vừa dựng lại từ seed (`docs/phase-3-backend.md` mục 6.4). **Không chạy với backend dev**: test tạo tài khoản `e2e-*` và bài "E2E ..." sẽ nằm lại trong `blog_dev`. Backend ở cổng 3000 thường là backend dev của người dùng: không tắt nó, mà hỏi người dùng có muốn tắt để bật backend test (theo đúng các bước ở mục 6.4, chạy nền) không. Không bật được backend test thì ghi e2e "chưa chạy", không coi là qua.
 - Trước khi chạy, ghi nhận cổng 4200 có ai đang chạy không. Playwright tự bật `npm start` khi cổng trống, nhưng trên Windows có thể để sót tiến trình `ng serve`: sau khi xong, nếu lúc đầu cổng trống mà giờ vẫn còn tiến trình của `frontend/` giữ cổng 4200 thì tắt nó. Backend do mình bật cũng tắt khi xong.
-- `auth.setup.ts` báo tài khoản sai role (dữ liệu dev khác seed): báo người dùng, đề nghị seed lại hoặc chạy lại với `E2E_OWNER_EMAIL` / `E2E_ADMIN_EMAIL`. Không tự sửa dữ liệu.
+- `auth.setup.ts` báo tài khoản sai role hoặc đăng nhập lỗi: thường do `blog_test` vừa bị `npm run test:e2e` xóa sạch. Dựng lại `blog_test` theo mục 6.4 rồi chạy lại. Không sửa dữ liệu `blog_dev`.
 - Test lỗi: đọc `e2e/.output/<test>/error-context.md` (ảnh DOM lúc lỗi) để phân biệt lỗi giao diện với lỗi hết giờ do `ng serve` vừa bật còn build; hết giờ thì chạy lại một lần trước khi kết luận.
 - Màn mới hoặc màn đã sửa phải có trong `SCREENS` của `frontend/e2e/screens.e2e.ts`; thiếu thì thêm (đường dẫn, role, selector chờ dữ liệu tải xong) rồi mới chạy `e2e:screens`. Luồng quan trọng mới (đăng nhập, lưu, xóa) chưa có test trong `frontend/e2e/` thì đề nghị thêm.
 

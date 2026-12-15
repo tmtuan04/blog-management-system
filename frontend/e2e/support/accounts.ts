@@ -30,13 +30,14 @@ export async function login(
   const body = (await res.json()) as { data?: Session; code?: string };
   if (!res.ok() || !body.data) {
     throw new Error(
-      `Đăng nhập ${email} lỗi (${res.status()} ${body.code ?? ''}). Đã chạy npm run db:seed chưa?`,
+      `Đăng nhập ${email} lỗi (${res.status()} ${body.code ?? ''}). ` +
+        'Đã dựng lại blog_test từ seed và bật backend với NODE_ENV=test chưa? (docs/phase-3-backend.md mục 6.4)',
     );
   }
   if (body.data.user.role !== role) {
     throw new Error(
       `${email} đang có role "${body.data.user.role}", test cần "${role}". ` +
-        'Seed lại CSDL dev, đổi role trong /admin/users, hoặc đặt biến E2E_OWNER_EMAIL / E2E_ADMIN_EMAIL.',
+        'Dựng lại blog_test từ seed (docs/phase-3-backend.md mục 6.4), hoặc đặt biến E2E_OWNER_EMAIL / E2E_ADMIN_EMAIL.',
     );
   }
   return body.data;

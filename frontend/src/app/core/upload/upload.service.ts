@@ -2,7 +2,7 @@ import { formatNumber } from '@angular/common';
 import { HttpClient, HttpEventType } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, filter, map } from 'rxjs';
-import { ApiResponse, isApiError, skipErrorToast } from '../api';
+import { ApiResponse, isApiError, skipErrorToast, staticFile } from '../api';
 import { errorKey } from '../i18n/error-key';
 
 /** `POST /uploads/images` trả về (phase 3 mục 3.6) */
@@ -109,5 +109,17 @@ export class UploadService {
         }),
         filter((event): event is UploadEvent => event !== null),
       );
+  }
+
+  /**
+   * Tải ảnh đã lưu (`uploads/images/<uuid>.webp`) về thành `File`, để cắt lại ảnh đang dùng.
+   * Là file tĩnh (`staticFile()`), không qua API: không thêm `/api/v1`, không có toast lỗi, nơi gọi tự báo lỗi.
+   */
+  loadImage(path: string): Observable<File> {
+    const url = path.startsWith('/') ? path : `/${path}`;
+    const name = url.slice(url.lastIndexOf('/') + 1);
+    return this.http
+      .get(url, { responseType: 'blob', context: staticFile() })
+      .pipe(map((blob) => new File([blob], name, { type: blob.type })));
   }
 }

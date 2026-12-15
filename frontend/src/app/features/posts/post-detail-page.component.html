@@ -94,7 +94,7 @@
                 <!-- href="#comments" sẽ thành "/#comments" vì <base href="/">: dùng routerLink + fragment -->
                 <a [routerLink]="[]" fragment="comments">
                   <i class="bi bi-chat" aria-hidden="true"></i
-                  ><span>{{ post.commentCount }}</span>
+                  ><span>{{ commentCount() }}</span>
                   <span class="visually-hidden">{{
                     'comment.count' | translate
                   }}</span>
@@ -164,8 +164,7 @@
             <!-- Khối bình luận (UC08, việc B5): link số bình luận trên đầu bài trỏ tới h2#comments trong khối -->
             <app-comment-section
               [translationId]="post.translationId"
-              [commentCount]="post.commentCount"
-              [canDeleteComments]="post.canDeleteComments"
+              [(commentCount)]="commentCount"
             />
 
             @if (related().length > 0) {

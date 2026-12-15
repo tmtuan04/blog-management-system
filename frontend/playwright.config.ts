@@ -3,7 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * Test trình duyệt (e2e) và chụp màn hình cho PR. Hướng dẫn: e2e/README.md.
  *
- * Cần backend đang chạy với dữ liệu seed (`cd backend && npm run start:dev`). Frontend thì Playwright tự
+ * Cần backend chạy ở chế độ test trên `blog_test` vừa seed (`NODE_ENV=test`, docs/phase-3-backend.md mục 6.4),
+ * không chạy với backend dev: test tạo tài khoản, bài thử sẽ nằm lại trong `blog_dev`. Frontend thì Playwright tự
  * bật `npm start` nếu cổng 4200 chưa có ai chạy.
  * Trình duyệt dùng Chrome, Edge cài sẵn trên máy (`channel`), không tải bộ trình duyệt của Playwright.
  */

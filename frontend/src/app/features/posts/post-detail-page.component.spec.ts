@@ -87,6 +87,13 @@ describe('PostDetailPageComponent', () => {
       .match((req) => req.url.endsWith('/related'))
       .filter((req) => !req.cancelled)
       .forEach((req) => req.flush(apiOk([])));
+    // Khối bình luận (B5) tự tải bình luận của bản dịch: trả rỗng như trên
+    backend
+      .match((req) => req.url.endsWith('/comments'))
+      .filter((req) => !req.cancelled)
+      .forEach((req) =>
+        req.flush(apiOk([], { page: 1, limit: 50, total: 0, totalPages: 0 })),
+      );
     backend.verify();
     localStorage.removeItem('lang'); // language.use() ghi lại
   });
@@ -359,7 +366,6 @@ describe('PostDetailPageComponent', () => {
           ...post('huong-dan-angular'),
           translationId: 42,
           commentCount: 5,
-          canDeleteComments: true,
         }),
       );
 
@@ -369,7 +375,11 @@ describe('PostDetailPageComponent', () => {
       const comments = section.componentInstance as CommentSectionComponent;
       expect(comments.translationId()).toBe(42);
       expect(comments.commentCount()).toBe(5);
-      expect(comments.canDeleteComments()).toBe(true);
+
+      // Gửi, xóa bình luận: số trên đầu bài đổi theo, không tải lại bài hay bài liên quan
+      comments.commentCount.set(6);
+      harness.detectChanges();
+      expect(el('.post-detail__actions a')?.textContent).toContain('6');
 
       await harness.fixture.whenStable();
       backend

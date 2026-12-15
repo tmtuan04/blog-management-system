@@ -1,0 +1,52 @@
+// Cắt ảnh thumbnail trước khi tải lên (UC13), mẫu ở admin/post-create.html (trạng thái demo "crop").
+// Khung cắt giữ tỉ lệ 3:2, như ảnh trên thẻ bài viết (.post-card) và ảnh bìa (.post-detail__cover).
+//   .image-crop          Vùng ảnh trong hộp cắt. Phase 4: chứa <image-cropper> của ngx-image-cropper,
+//                        màu của thư viện đặt qua biến --cropper-* ở đây để theo theme sáng / tối.
+//   .image-crop__stage   Chỉ có ở phase 2: ảnh tĩnh + khung cắt tĩnh (.image-crop__frame) để xem bố cục
+
+$image-crop-max-height: 60vh;
+
+.image-crop {
+  // Nền quanh ảnh, phần bị che ngoài khung cắt, viền khung và ô kéo đổi cỡ
+  --cropper-overlay-color: var(--bl-bg-subtle);
+  --cropper-outline-color: rgba(var(--bl-bg-rgb), .7);
+  --cropper-border: 1px solid var(--bl-bg);
+  --cropper-focus-border: 2px solid var(--bl-accent);
+  --cropper-resize-square-bg: var(--bl-bg);
+  --cropper-resize-square-border: 1px solid var(--bl-text);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-height: $image-crop-max-height;
+  overflow: hidden;
+  background-color: var(--bl-bg-subtle);
+  border-radius: $border-radius;
+
+  image-cropper {
+    max-height: $image-crop-max-height;
+  }
+}
+
+.image-crop__stage {
+  position: relative;
+  overflow: hidden;
+
+  img {
+    display: block;
+    max-width: 100%;
+    max-height: $image-crop-max-height;
+  }
+}
+
+// Khung 3:2 rộng 80% ảnh, ở giữa; phần ngoài khung bị che bằng bóng đổ trùm cả ảnh
+.image-crop__frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 80%;
+  aspect-ratio: 3 / 2;
+  border: 1px solid var(--bl-bg);
+  box-shadow: 0 0 0 100vmax rgba(var(--bl-bg-rgb), .7);
+  transform: translate(-50%, -50%);
+}

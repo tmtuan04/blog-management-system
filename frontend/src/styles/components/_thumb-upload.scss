@@ -53,7 +53,8 @@
 
 .thumb-upload__preview {
   position: relative;
-  aspect-ratio: 16 / 9;
+  // 3:2 như ảnh trên thẻ bài viết và ảnh bìa: khung cắt ảnh cũng theo tỉ lệ này
+  aspect-ratio: 3 / 2;
   overflow: hidden;
   background-color: var(--bl-bg-subtle);
   border-radius: $border-radius;

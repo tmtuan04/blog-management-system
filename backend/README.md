@@ -25,7 +25,7 @@ npm run start:dev
 - Swagger: <http://localhost:3000/api-docs> (bấm Authorize, dán access token)
 - Ảnh upload: <http://localhost:3000/uploads/...>
 
-Máy đã cài sẵn MySQL hoặc Redis chiếm cổng 3306/6379: tạo file `.env` ở **gốc repo** với `MYSQL_HOST_PORT=3307` và `REDIS_HOST_PORT=6380` rồi chạy lại `docker compose up -d`, sau đó đổi `DB_PORT`, `REDIS_PORT` trong `backend/.env` cho khớp.
+Máy đã cài sẵn MySQL hoặc Redis chiếm cổng 3306/6379: tạo file `.env` ở **gốc repo** với `MYSQL_HOST_PORT=13306` và `REDIS_HOST_PORT=6380` rồi chạy lại `docker compose up -d`, sau đó đổi `DB_PORT`, `REDIS_PORT` trong `backend/.env` cho khớp.
 
 Tài khoản mẫu (sau khi seed), mật khẩu chung `Password123`:
 
@@ -54,7 +54,7 @@ Seeder copy ảnh mẫu từ `database/seed-data/images/` vào `UPLOAD_DIR`. Khi
 
 Các lệnh `test*` chạy Jest với `node --experimental-vm-modules` vì `sanitize-html` 2.18 dùng `htmlparser2` dạng ESM. Gọi Jest trực tiếp (`npx jest`) sẽ báo lỗi "Must use import to load ES Module".
 
-Postman (cần dữ liệu vừa seed và app đang chạy):
+Postman và Playwright (`frontend/e2e/`) chỉ chạy trên `blog_test`: dựng lại `blog_test` từ seed rồi bật backend bằng `NODE_ENV=test UPLOAD_DIR=uploads/test npm run start:dev`, các bước đủ ở `docs/phase-3-backend.md` mục 6.4. Không chạy với backend dev, vì test sẽ để lại tài khoản `e2e-*`, `postman-*` và bài "E2E ..." trong `blog_dev`.
 
 ```bash
 postman collection run docs/postman/blog-api.postman_collection.json -e docs/postman/local.postman_environment.json

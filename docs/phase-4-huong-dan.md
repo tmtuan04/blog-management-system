@@ -77,7 +77,7 @@ Mở <http://localhost:4200>. Trang chủ có bài viết là backend và proxy 
 | `npm run test` | Unit test |
 | `npm run build` | Build production, báo lỗi template và vượt budget |
 | `npm run i18n:check` | Báo key dịch thiếu (mục 5, bước 5) |
-| `npm run e2e` | Test trình duyệt (Playwright) trên Chrome desktop, Chrome 360px, Edge; cần backend đang chạy. Xem `frontend/e2e/README.md` |
+| `npm run e2e` | Test trình duyệt (Playwright) trên Chrome desktop, Chrome 360px, Edge. Cần backend chạy ở chế độ test trên `blog_test` (`docs/phase-3-backend.md` mục 6.4), không chạy với backend dev. Xem `frontend/e2e/README.md` |
 | `npm run e2e:screens` | Chụp ảnh 360px / desktop, sáng / tối cho mô tả PR vào `frontend/e2e/screens/` |
 
 **Tài khoản thử** (sau khi seed, mật khẩu chung `Password123`, danh sách ở `backend/README.md`): 1 Super Admin, 2 Blog Owner, 1 User đăng nhập bằng Github. Thử quyền User thì tự đăng ký một tài khoản mới.

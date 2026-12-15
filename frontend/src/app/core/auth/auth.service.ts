@@ -16,7 +16,13 @@ import { ApiError, ApiErrorCode, ApiResponse } from '../api/api.models';
 import { unwrap } from '../api/unwrap';
 import { AuthUser } from '../models/auth-user.model';
 import { noSessionRedirect, skipAuth } from './auth-context';
-import { LoginRequest, LoginResponse, TokenPair } from './auth.models';
+import {
+  LoginRequest,
+  LoginResponse,
+  RegisterRequest,
+  ResetPasswordRequest,
+  TokenPair,
+} from './auth.models';
 import { isTokenExpired } from './jwt';
 import { hasRole } from './roles';
 import { REFRESH_TOKEN_KEY, TokenStorage } from './token-storage';
@@ -82,6 +88,62 @@ export class AuthService {
       .post<ApiResponse<LoginResponse>>('/auth/login', body, {
         context: skipAuth(),
       })
+      .pipe(
+        unwrap(),
+        tap((res) => this.setSession(res)),
+        map((res) => res.user),
+      );
+  }
+
+  /**
+   * UC01: tạo tài khoản role `user`. Backend chỉ trả người dùng, không trả token: không đăng nhập luôn.
+   * Email trùng → 409 `CONFLICT` kèm `errors[{ field: 'email' }]`.
+   */
+  register(body: RegisterRequest): Observable<AuthUser> {
+    return this.http
+      .post<ApiResponse<AuthUser>>('/auth/register', body, {
+        context: skipAuth(),
+      })
+      .pipe(unwrap());
+  }
+
+  /**
+   * UC03 bước 1: gửi link đặt lại mật khẩu. Backend luôn trả 200 với cùng một message, có email hay không.
+   * Quá 3 lần / 15 phút / IP → 429.
+   */
+  forgotPassword(email: string): Observable<void> {
+    return this.http
+      .post<ApiResponse<null>>(
+        '/auth/forgot-password',
+        { email },
+        { context: skipAuth() },
+      )
+      .pipe(map(() => undefined));
+  }
+
+  /**
+   * UC03 bước 4: đặt mật khẩu mới. Token sai hoặc hết hạn → 400 `RESET_TOKEN_INVALID`.
+   * Thành công thì backend thu hồi mọi refresh token: phiên đang mở ở tab khác hết hạn ở lần refresh tới.
+   */
+  resetPassword(body: ResetPasswordRequest): Observable<void> {
+    return this.http
+      .post<ApiResponse<null>>('/auth/reset-password', body, {
+        context: skipAuth(),
+      })
+      .pipe(map(() => undefined));
+  }
+
+  /**
+   * UC20: đổi mã dùng một lần ở `/oauth/callback?code=` lấy phiên, lưu như đăng nhập.
+   * Mã sai, hết hạn (60 giây) hoặc đã dùng → 400 `OAUTH_CODE_INVALID`; bị khóa → 403 `ACCOUNT_LOCKED`.
+   */
+  exchangeOauthCode(code: string): Observable<AuthUser> {
+    return this.http
+      .post<ApiResponse<LoginResponse>>(
+        '/auth/oauth/exchange',
+        { code },
+        { context: skipAuth() },
+      )
       .pipe(
         unwrap(),
         tap((res) => this.setSession(res)),

@@ -44,3 +44,11 @@ export function isApiError(value: unknown): value is ApiError {
     Array.isArray(errors)
   );
 }
+
+/**
+ * Lỗi 4xx của API (400, 404, 429...): component tự hiện thông báo.
+ * Lỗi mạng (`status: 0`) và 5xx thì không: errorInterceptor đã hiện toast.
+ */
+export function isClientError(value: unknown): value is ApiError {
+  return isApiError(value) && value.status >= 400 && value.status < 500;
+}

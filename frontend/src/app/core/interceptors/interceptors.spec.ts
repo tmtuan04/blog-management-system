@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ApiError } from '../api/api.models';
-import { skipErrorToast } from '../api/http-context';
+import { skipErrorToast, staticFile } from '../api/http-context';
 import { ToastService } from '../../shared/components/toast/toast.service';
 
 describe('API_INTERCEPTORS', () => {
@@ -58,6 +58,15 @@ describe('API_INTERCEPTORS', () => {
       backend.expectOne('/api/v1/languages').flush({});
       backend.expectOne('/i18n/vi.json').flush({});
       backend.expectOne('https://example.com/a').flush({});
+    });
+
+    it('staticFile(): giữ nguyên đường dẫn ảnh /uploads, POST /uploads/images vẫn là API', () => {
+      http.get('/uploads/images/a.webp', { context: staticFile() }).subscribe();
+      http.post('/uploads/images', null).subscribe();
+      const file = backend.expectOne('/uploads/images/a.webp');
+      expect(file.request.headers.has('Accept-Language')).toBe(false);
+      file.flush({});
+      backend.expectOne('/api/v1/uploads/images').flush({});
     });
   });
 
