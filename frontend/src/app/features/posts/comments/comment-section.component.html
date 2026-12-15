@@ -2,7 +2,7 @@
 <section class="post-detail__section" aria-labelledby="comments">
   <h2 class="post-detail__section-title" id="comments">
     <span>{{ 'comment.title' | translate }}</span>
-    (<span>{{ total() }}</span
+    (<span>{{ commentCount() }}</span
     >)
   </h2>
 
@@ -45,6 +45,7 @@
             class="btn btn-primary btn-sm px-3"
             appSubmitButton
             [loading]="sending()"
+            [disabled]="!ready()"
             loadingText="comment.sending"
           >
             <span>{{ 'comment.submit' | translate }}</span>
@@ -67,7 +68,18 @@
     </div>
   }
 
-  @if (!loading() && !failed()) {
+  @if (failed()) {
+    <div class="text-center">
+      <p class="text-body-secondary">{{ 'comment.load_failed' | translate }}</p>
+      <button
+        type="button"
+        class="btn btn-outline-secondary btn-sm px-3"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | translate }}
+      </button>
+    </div>
+  } @else if (ready()) {
     @if (threads().length) {
       <!-- component: comment-list -->
       <ol class="comment-list">
@@ -85,6 +97,7 @@
                   type="button"
                   class="comment__action"
                   [attr.aria-expanded]="replyingTo() === thread.id"
+                  [disabled]="replying()"
                   (click)="startReply(thread)"
                 >
                   <i class="bi bi-reply" aria-hidden="true"></i>
@@ -145,6 +158,7 @@
                           <button
                             type="button"
                             class="btn btn-outline-secondary btn-sm px-3"
+                            [disabled]="replying()"
                             (click)="cancelReply()"
                           >
                             {{ 'common.cancel' | translate }}
@@ -168,12 +182,26 @@
           </li>
         }
       </ol>
-    } @else {
+    } @else if (!hasMore()) {
       <app-empty-state
         icon="bi-chat-square-text"
         title="comment.empty_title"
         text="comment.empty_text"
       />
+    }
+    @if (hasMore()) {
+      <div class="text-center mt-4">
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm px-3"
+          appSubmitButton
+          [loading]="loadingMore()"
+          loadingText="common.loading"
+          (click)="loadMore()"
+        >
+          {{ 'comment.load_more' | translate }}
+        </button>
+      </div>
     }
   }
 </section>

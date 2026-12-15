@@ -10,10 +10,13 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
   - `CommentsService` + `comments.models.ts` (`features/posts/comments/`): `GET /post-translations/:id/comments` (50 bình luận/trang), `POST` bình luận hoặc trả lời (`parentId`), `DELETE /comments/:id`.
   - `CommentSectionComponent` thay khung của A3: tải lại theo `translationId()`; người đã đăng nhập có form bình luận (1–1000 ký tự, đếm ký tự, lỗi dưới ô); khách thấy lời mời đăng nhập kèm `returnUrl`. Trả lời một cấp (chỉ bình luận gốc có nút "Trả lời"), nhãn "Tác giả" cho chủ bài.
   - Xóa bình luận qua menu `⋯` + hộp xác nhận; xóa bình luận gốc thì mất luôn các trả lời, số bình luận trên tiêu đề giảm đúng; toast `comment.deleted` (khóa mới trong `vi.json`, `en.json`). Nội dung hiện dạng văn bản thuần (không render HTML).
+  - Tải 50 bình luận gốc mỗi lần, còn nữa thì có nút "Xem thêm bình luận" (`comment.load_more`). Tải lỗi thì hiện `comment.load_failed` và nút "Thử lại" (`common.retry`); chưa có danh sách thì khóa nút gửi. Đăng nhập ở tab khác thì tải lại danh sách để có đúng quyền xóa.
+  - Số bình luận trên đầu bài đổi theo khi gửi, xóa (`[(commentCount)]`); bỏ input `canDeleteComments` của khung A3 vì quyền xóa theo `canDelete` của từng bình luận.
+  - Bình luận có thẻ HTML: lỗi dưới ô theo ngôn ngữ đang chọn (`validation.comment_html`). Xóa bình luận đã bị xóa ở nơi khác (404) thì bỏ khỏi danh sách. Đang gửi trả lời thì khóa nút "Trả lời" và "Hủy"; bấm lại "Trả lời" ở form đang mở không làm mất nội dung đang gõ.
   - Test `comment-section.component.spec.ts`; `post-detail-page.component.spec.ts` trả rỗng cho request bình luận ở `afterEach`.
 
 - Bộ chọn ngôn ngữ đổi được ngôn ngữ (UC09, việc C4 phase 4, nhánh `feature/fe-language-switcher`):
-  - `LanguageSwitcherComponent` (phần nền `shared/components/language-switcher`): bấm một ngôn ngữ trong menu `[VI ▾]` trên header (public, auth, admin, thanh trên màn soạn bài) t### Addedhì gọi `language.use(code)`; bấm lại ngôn ngữ đang chọn thì không làm gì. Menu tự đóng sau khi chọn.
+  - `LanguageSwitcherComponent` (phần nền `shared/components/language-switcher`): bấm một ngôn ngữ trong menu `[VI ▾]` trên header (public, auth, admin, thanh trên màn soạn bài) thì gọi `language.use(code)`; bấm lại ngôn ngữ đang chọn thì không làm gì. Menu tự đóng sau khi chọn.
   - Input mới `variant="buttons"`: nhãn `.public-offcanvas__label` "Ngôn ngữ" (`common.language`) + `.btn-group w-100` có `role="group"`, `aria-labelledby` trỏ tới nhãn; nút đang chọn `btn-primary` + `aria-pressed="true"`, nút khác `btn-outline-secondary`. Markup theo `html/public/index.html`.
   - Offcanvas mobile của layout public (phần nền `layouts/public-layout`): thêm khối `.public-offcanvas__group` chọn ngôn ngữ trước công tắc sáng/tối; không tải được danh sách ngôn ngữ thì ẩn cả khối. Bấm chọn thì menu vẫn mở.
   - Đổi slug khi đổi ngôn ngữ vẫn do màn chi tiết bài (A3) và trang danh mục (C3) làm, không đổi.

@@ -1,9 +1,13 @@
-import { HttpTestingController } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  TestRequest,
+} from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AuthService } from '../../../core/auth/auth.service';
 import { registerAppLocales } from '../../../core/i18n/locale';
 import { fakeJwt } from '../../../core/testing/jwt.testing';
 import {
+  apiFail,
   apiOk,
   provideApiTesting,
 } from '../../../core/testing/provide-api-testing';
@@ -82,6 +86,31 @@ describe('CommentSectionComponent (UC08)', () => {
       )
       .flush(apiOk(threads, meta(threads.length)));
     fixture.detectChanges();
+  }
+
+  /** Request danh sách đang chờ, kiểm số trang */
+  function expectList(page: number): TestRequest {
+    const req = backend.expectOne((r) => r.method === 'GET');
+    expect(req.request.params.get('page')).toBe(String(page));
+    return req;
+  }
+
+  function create(count: number): void {
+    fixture = TestBed.createComponent(CommentSectionComponent);
+    fixture.componentRef.setInput('translationId', 7);
+    fixture.componentRef.setInput('commentCount', count);
+    fixture.detectChanges();
+  }
+
+  function button(text: string): HTMLButtonElement | undefined {
+    return all('button').find((b) => b.textContent?.includes(text)) as
+      HTMLButtonElement | undefined;
+  }
+
+  function contents(): (string | null)[] {
+    return all('.comment-list > .comment > .comment__content').map(
+      (node) => node.textContent,
+    );
   }
 
   function el(selector: string): HTMLElement | null {
@@ -263,5 +292,160 @@ describe('CommentSectionComponent (UC08)', () => {
 
     expect(el('.empty-state')).not.toBeNull();
     expect(title()).toContain('(0)');
+  });
+
+  it('còn trang sau: "Xem thêm" nối vào cuối, bỏ bình luận trùng, hết thì ẩn nút', () => {
+    create(3);
+    expectList(1).flush(
+      apiOk([thread(3), thread(2)], { ...meta(3), totalPages: 2 }),
+    );
+    fixture.detectChanges();
+
+    button('comment.load_more')?.click();
+    expectList(2).flush(
+      apiOk([thread(2), thread(1)], { ...meta(3), page: 2, totalPages: 2 }),
+    );
+    fixture.detectChanges();
+
+    expect(contents()).toEqual(['Bình luận 3', 'Bình luận 2', 'Bình luận 1']);
+    expect(button('comment.load_more')).toBeUndefined();
+  });
+
+  it('xóa bình luận gốc rồi "Xem thêm": tải lại trang cuối đã có để không sót', async () => {
+    loginAsOwner();
+    vi.spyOn(TestBed.inject(ConfirmService), 'open').mockResolvedValue(true);
+    create(3);
+    expectList(1).flush(
+      apiOk([thread(3, [], { canDelete: true }), thread(2)], {
+        ...meta(3),
+        totalPages: 2,
+      }),
+    );
+    fixture.detectChanges();
+
+    el('.dropdown-item')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    button('comment.load_more')?.click();
+    expectList(1).flush(apiOk([thread(2), thread(1)], meta(2)));
+    fixture.detectChanges();
+
+    expect(contents()).toEqual(['Bình luận 2', 'Bình luận 1']);
+  });
+
+  it('tải lỗi: khóa nút gửi, có nút Thử lại', () => {
+    loginAsOwner();
+    create(1);
+    const send = el('form.comment-form button') as HTMLButtonElement;
+    expect(send.disabled).toBe(true); // đang tải
+    expectList(1).flush(apiFail('INTERNAL_ERROR'), {
+      status: 500,
+      statusText: 'Error',
+    });
+    fixture.detectChanges();
+
+    expect(send.disabled).toBe(true);
+    expect(el('.empty-state')).toBeNull();
+    type('#commentContent', 'Xin chào');
+    submit('form.comment-form');
+    backend.expectNone((req) => req.method === 'POST');
+
+    button('common.retry')?.click();
+    fixture.detectChanges();
+    respondList(7, [thread(1)]);
+    expect(contents()).toEqual(['Bình luận 1']);
+    expect(send.disabled).toBe(false);
+  });
+
+  it('bấm lại "Trả lời" khi form đang mở: giữ nội dung đang gõ', () => {
+    loginAsOwner();
+    open([thread(1)], 1);
+
+    el('.comment__action')?.click();
+    fixture.detectChanges();
+    type('#replyContent', 'Đang gõ dở');
+    el('.comment__action')?.click();
+    fixture.detectChanges();
+
+    expect((el('#replyContent') as HTMLTextAreaElement).value).toBe(
+      'Đang gõ dở',
+    );
+  });
+
+  it('đang gửi trả lời: không mở được form khác, lỗi thì giữ nội dung', () => {
+    loginAsOwner();
+    open([thread(2), thread(1)], 2);
+
+    el('.comment__action')?.click();
+    fixture.detectChanges();
+    type('#replyContent', 'Cảm ơn bạn');
+    submit('form.comment-form--reply');
+    expect(
+      all('.comment__action').every((b) => (b as HTMLButtonElement).disabled),
+    ).toBe(true);
+
+    backend
+      .expectOne((req) => req.method === 'POST')
+      .flush(apiFail('TOO_MANY_REQUESTS'), {
+        status: 429,
+        statusText: 'Too Many Requests',
+      });
+    fixture.detectChanges();
+
+    expect((el('#replyContent') as HTMLTextAreaElement).value).toBe(
+      'Cảm ơn bạn',
+    );
+    expect(TestBed.inject(ToastService).toasts()[0].key).toBe(
+      'error.too_many_requests',
+    );
+  });
+
+  it('có thẻ HTML (400): lỗi dưới ô bằng key dịch, không hiện câu của backend', () => {
+    loginAsOwner();
+    open([], 0);
+    type('#commentContent', '<b>x</b>');
+    submit('form.comment-form');
+    backend
+      .expectOne((req) => req.method === 'POST')
+      .flush(
+        apiFail('VALIDATION_ERROR', undefined, [
+          { field: 'content', message: 'câu của backend' },
+        ]),
+        { status: 400, statusText: 'Bad Request' },
+      );
+    fixture.detectChanges();
+
+    expect(el('#commentContentError')?.textContent).toContain(
+      'validation.comment_html',
+    );
+  });
+
+  it('xóa một trả lời đã bị xóa ở nơi khác (404): bỏ khỏi danh sách, số giảm 1', async () => {
+    loginAsOwner();
+    open([thread(1, [comment(2, { parentId: 1, canDelete: true })])], 2);
+
+    el('.comment__replies .dropdown-item')?.click();
+    await fixture.whenStable();
+    document.querySelector<HTMLButtonElement>('.modal .btn-danger')?.click();
+    backend
+      .expectOne('/api/v1/comments/2')
+      .flush(apiFail('NOT_FOUND'), { status: 404, statusText: 'Not Found' });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(all('.comment').length).toBe(1);
+    });
+
+    expect(title()).toContain('(1)');
+  });
+
+  it('đăng nhập khi đang mở bài (tab khác): tải lại để có canDelete', () => {
+    open([thread(1)], 1);
+    expect(el('.dropdown-item')).toBeNull();
+
+    loginAsOwner();
+    fixture.detectChanges();
+    respondList(7, [thread(1, [], { canDelete: true })]);
+
+    expect(el('.dropdown-item')).not.toBeNull();
   });
 });
