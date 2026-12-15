@@ -62,6 +62,14 @@ export const routes: Routes = [
             (m) => m.PostDetailPageComponent,
           ),
       },
+      // Không khai báo `title`: màn tự đặt tiêu đề trang bằng PageTitle
+      {
+        path: 'pages/:key',
+        loadComponent: () =>
+          import('./features/pages/static-page.component').then(
+            (m) => m.StaticPageComponent,
+          ),
+      },
       {
         path: 'search',
         title: 'common.search',
@@ -152,7 +160,12 @@ export const routes: Routes = [
             data: { roles: ['super_admin'] },
             loadChildren: () => import('./features/admin/users/users.routes'),
           },
-          // 'pages', 'pages/:key/edit' (B6)
+          {
+            path: 'pages',
+            canActivate: [roleGuard],
+            data: { roles: ['super_admin'] },
+            loadChildren: () => import('./features/admin/pages/pages.routes'),
+          },
         ],
       },
     ],

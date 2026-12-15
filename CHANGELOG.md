@@ -6,6 +6,14 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Added
 
+- Trang tĩnh (UC11, UC18, việc B6 phase 4, nhánh `feature/fe-pages`), markup theo `html/public/page.html`, `html/admin/pages.html`, `html/admin/page-edit.html`:
+  - Route `/pages/:key` (`StaticPageComponent`, `features/pages/`): tiêu đề và nội dung từ `GET /pages/:key`, tải lại khi đổi ngôn ngữ, `<title>` theo tiêu đề trang. Trang đang ẩn hoặc key sai thì màn 404 tại chỗ, giữ URL. Không có dòng "Cập nhật <ngày>" như phase 2 vì API không trả ngày cập nhật.
+  - Link header, menu mobile, footer (phần nền `layouts/public-layout`, `layouts/auth-layout`) theo `GET /pages` qua `StaticPagesService` (phần nền `core/public`): trang bị ẩn thì không có link. Tên link vẫn lấy từ file dịch (`menu.about`, `footer.*`), không theo tiêu đề trong CSDL (requirements UC18).
+  - Route `/admin/pages` (`roleGuard` `super_admin`): bảng tên trang, key, ngôn ngữ đã có nội dung, trạng thái hiển thị, ngày cập nhật, nút "Sửa".
+  - Route `/admin/pages/:key/edit`: mỗi ngôn ngữ đang hoạt động một tab (tiêu đề + `rich-text-editor`), công tắc "Hiển thị", lưu mọi tab bằng một `PUT`. Ngôn ngữ mặc định bắt buộc cả hai ô, ngôn ngữ khác điền đủ hoặc để trống cả hai. Tab lỗi có chấm đỏ, tự mở tab lỗi đầu tiên. Đang tải ảnh thì khóa nút Lưu. Rời màn khi chưa lưu thì hỏi lại, như màn sửa bài.
+  - Key dịch mới: `admin.page_edit.document_title`, `admin.page_edit.leave_warning`, `validation.page_translation_title_length`.
+  - Test: `static-pages.service.spec.ts`, `static-page.component.spec.ts`, `pages-page.component.spec.ts`, `page-edit-page.component.spec.ts`, `layouts.spec.ts` (link theo trang đang hiển thị); e2e `e2e/pages.e2e.ts`; `screens.e2e.ts` thêm `page`, `page-en`, `page-404`, `admin-pages`, `admin-page-edit`, `admin-page-edit-error`.
+  - `docs/phase-4-frontend.md` mục 8 ghi B6 `(**đã xong**)`.
 - Màn kết quả tìm kiếm `/search?q=` (UC19, việc A7 phase 4, nhánh `feature/fe-search`), markup theo `html/public/search.html`, danh sách làm theo trang chủ:
   - Route `/search` trong nhóm `public-layout`, không cần đăng nhập, nạp lười, `title` `common.search`. `SearchService` gọi `GET /search?q=&page=`.
   - `SearchPageComponent`: từ khóa và trang đọc từ URL, nên ô tìm trên header, ô tìm của màn và nút Back cho cùng kết quả. Từ khóa được trim và chuẩn hóa NFC như backend; ngoài 2-100 ký tự thì hiện `validation.search_length` dưới ô, không gọi API. `/search` không có `?q=` thì chỉ hiện ô nhập. Tìm từ khóa mới thì về trang 1; `?page=` vượt trang cuối thì về trang cuối.

@@ -5,7 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import {
   NavigationStart,
   Router,
@@ -15,9 +15,10 @@ import {
 } from '@angular/router';
 import { NgbCollapse, NgbOffcanvas } from '@ng-bootstrap/ng-bootstrap';
 import { TranslatePipe } from '@ngx-translate/core';
-import { filter } from 'rxjs';
+import { filter, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
+import { StaticPagesService } from '../../core/public/static-pages.service';
 import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
 import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
 import { UserMenuComponent } from '../user-menu/user-menu.component';
@@ -48,6 +49,7 @@ import { UserMenuComponent } from '../user-menu/user-menu.component';
 export class PublicLayoutComponent {
   protected readonly auth = inject(AuthService);
   protected readonly language = inject(LanguageService);
+  protected readonly staticPages = inject(StaticPagesService);
   private readonly router = inject(Router);
   private readonly offcanvas = inject(NgbOffcanvas);
 
@@ -56,6 +58,13 @@ export class PublicLayoutComponent {
   protected readonly year = new Date().getFullYear();
 
   constructor() {
+    toObservable(this.language.current)
+      .pipe(
+        switchMap(() => this.staticPages.refresh()),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
+
     // Chuyển trang khi menu mobile đang mở (nút Back của trình duyệt) thì đóng menu
     this.router.events
       .pipe(

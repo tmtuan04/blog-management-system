@@ -65,7 +65,13 @@ describe('layouts', () => {
   });
 
   afterEach(() => {
-    TestBed.inject(HttpTestingController).verify();
+    // Link trang tĩnh của public-layout: test không kiểm tra thì trả rỗng ở đây
+    const backend = TestBed.inject(HttpTestingController);
+    backend
+      .match('/api/v1/pages')
+      .filter((req) => !req.cancelled)
+      .forEach((req) => req.flush(apiOk([])));
+    backend.verify();
     localStorage.clear();
   });
 
@@ -139,6 +145,37 @@ describe('layouts', () => {
       harness.detectChanges();
       expect(root().querySelector('app-user-menu')).toBeNull();
       expect(hrefs('.site-header__actions a')).toEqual(['/login', '/register']);
+    });
+
+    it('link trang tĩnh: chỉ trang đang hiển thị, tên theo file dịch (UC11)', async () => {
+      await open('/', null);
+      const backend = TestBed.inject(HttpTestingController);
+      expect(hrefs('.site-footer a')).toEqual([]);
+      backend.expectOne('/api/v1/pages').flush(
+        apiOk([
+          { key: 'about', title: 'Tiêu đề trong CSDL' },
+          { key: 'privacy', title: 'Chính sách' },
+        ]),
+      );
+      harness.detectChanges();
+
+      expect(hrefs('.site-footer a')).toEqual([
+        '/pages/about',
+        '/pages/privacy',
+      ]);
+      expect(root().querySelector('.site-footer a')?.textContent).toBe(
+        'footer.about',
+      );
+      expect(hrefs('.site-header__nav a')).toEqual(['/', '/pages/about']);
+    });
+
+    it('trang Giới thiệu bị ẩn: menu header không có link', async () => {
+      await open('/', null);
+      TestBed.inject(HttpTestingController)
+        .expectOne('/api/v1/pages')
+        .flush(apiOk([{ key: 'contact', title: 'Liên hệ' }]));
+      harness.detectChanges();
+      expect(hrefs('.site-header__nav a')).toEqual(['/']);
     });
 
     it('ô tìm kiếm chuyển tới /search?q= (đã trim)', async () => {
