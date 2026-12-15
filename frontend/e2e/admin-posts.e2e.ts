@@ -130,9 +130,13 @@ test.describe('danh sách bài viết admin', () => {
     await createPost(request, owner, 'E2E bài sẽ xóa', 'draft');
     await page.goto('/admin/posts');
 
+    // Menu thao tác gắn vào body (container="body"), không nằm trong dòng. Bảng chỉ có 2 dòng:
+    // menu phải hiện đủ, không bị .table-responsive cắt (toBeInViewport tính cả phần bị overflow che)
+    const menu = page.locator('.dropdown-menu.show');
     const target = row(page, 'E2E bài sẽ xóa');
     await target.getByRole('button', { name: 'Thao tác' }).click();
-    await target.getByRole('button', { name: 'Xóa' }).click();
+    await expect(menu.getByRole('button', { name: 'Xóa' })).toBeInViewport();
+    await menu.getByRole('button', { name: 'Xóa' }).click();
 
     const dialog = page.getByRole('dialog');
     await expect(
@@ -146,7 +150,7 @@ test.describe('danh sách bài viết admin', () => {
     await expect(target).toBeVisible();
 
     await target.getByRole('button', { name: 'Thao tác' }).click();
-    await target.getByRole('button', { name: 'Xóa' }).click();
+    await menu.getByRole('button', { name: 'Xóa' }).click();
     await dialog.getByRole('button', { name: 'Xóa' }).click();
 
     await expect(dialog).toBeHidden();
@@ -167,17 +171,22 @@ test.describe('danh sách bài viết admin', () => {
     await createPost(request, owner, 'E2E bài nháp không xem được', 'draft');
     await page.goto('/admin/posts');
 
+    // Menu thao tác gắn vào body (container="body"), không nằm trong dòng
+    const menu = page.locator('.dropdown-menu.show');
+
     const published = row(page, 'E2E bài để xem trên blog');
     await published.getByRole('button', { name: 'Thao tác' }).click();
     await expect(
-      published.getByRole('link', { name: 'Xem trên blog', exact: true }),
+      menu.getByRole('link', { name: 'Xem trên blog', exact: true }),
     ).toHaveAttribute('href', /^\/posts\/e2e-bai-de-xem-tren-blog/);
     await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
 
     const draft = row(page, 'E2E bài nháp không xem được');
     await draft.getByRole('button', { name: 'Thao tác' }).click();
+    await expect(menu.getByRole('button', { name: 'Xóa' })).toBeVisible();
     await expect(
-      draft.getByRole('link', { name: 'Xem trên blog', exact: true }),
+      menu.getByRole('link', { name: 'Xem trên blog', exact: true }),
     ).toHaveCount(0);
   });
 });

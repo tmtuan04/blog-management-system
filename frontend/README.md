@@ -73,7 +73,7 @@ npm start          # http://localhost:4200, /api và /uploads chuyển sang loca
 | `<aside appPublicAside [categories]="categories()"></aside>`                        | Sidebar trang đọc trong `.site-body`: "Đọc nhiều nhất" (tự tải theo ngôn ngữ), "Danh mục" có số bài (màn truyền vào), link trang tĩnh. Chỉ hiện từ lg |
 | `ConfirmService.open({ title, message, subject, action })`                          | Hộp xác nhận, trả `Promise<boolean>`. Có `action` thì nút có spinner đến khi xong, lỗi 4xx hiện trong hộp                                             |
 | `<app-avatar [name]="..." [src]="..." size="sm\|md\|lg\|xl" decorative />`          | Ảnh đại diện, chưa có ảnh thì chữ cái đầu                                                                                                             |
-| `<app-language-switcher />`                                                         | Bộ chọn ngôn ngữ trên header (khung; C4 làm hành vi)                                                                                                  |
+| `<app-language-switcher />`, `<app-language-switcher variant="buttons" />`          | Bộ chọn ngôn ngữ (UC09): menu `[VI ▾]` trên header; `buttons` là nhóm nút trong offcanvas mobile. Bấm thì `language.use(code)`                        |
 | `uploadUrl`                                                                         | `uploads/images/a.webp` → `/uploads/images/a.webp`; giữ nguyên URL đầy đủ                                                                             |
 | `localDate`                                                                         | Ngày theo ngôn ngữ đang chọn: `{{ post.publishedAt \| localDate }}`, `\| localDate: 'datetime'`                                                       |
 

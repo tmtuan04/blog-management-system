@@ -51,7 +51,7 @@ Test làm thay đổi phiên (đăng xuất, đổi mật khẩu) phải tự đ
 - Phần chỉ có ở mobile hoặc desktop: `isMobile(page)`, `test.skip(...)`.
 - Không dùng `page.waitForTimeout`: `expect(...)` tự chờ tới 15 giây.
 - Test tạo dữ liệu (tài khoản, bài, danh mục) thì tạo dữ liệu riêng qua API và đặt tên có hậu tố ngẫu nhiên (`randomUUID().slice(0, 8)`), không sửa dữ liệu seed. Ba project chạy song song: tên dựng từ `Date.now()` + bộ đếm vẫn trùng giữa các worker, và tạo bài cùng tiêu đề cùng lúc thì backend trả 409 vì trùng slug. Cần Blog Owner riêng thì dùng `newOwner(page, request, '<tiền tố email>')` và `unique()` trong `support/owners.ts` (Super Admin tạo tài khoản bằng `POST /admin/users`, đặt token vào trang). Mẫu: `admin-posts.e2e.ts`, `post-create.e2e.ts`.
-- Mục trong menu `ngbDropdown` là `link` hoặc `button`, không có role `menuitem`: `row.getByRole('button', { name: 'Xóa' })`. Tên link trùng một phần với chữ khác trong dòng thì thêm `exact: true`.
+- Mục trong menu `ngbDropdown` là `link` hoặc `button`, không có role `menuitem`. Menu ⋯ của bảng admin dùng `container="body"` nên khi mở nằm ngoài dòng: bấm nút trong dòng rồi tìm trong menu đang mở, `row.getByRole('button', { name: 'Thao tác' }).click()` rồi `page.locator('.dropdown-menu.show').getByRole('button', { name: 'Xóa' })`. Tên link trùng một phần với chữ khác trong dòng thì thêm `exact: true`.
 
 ## Chụp ảnh cho PR
 

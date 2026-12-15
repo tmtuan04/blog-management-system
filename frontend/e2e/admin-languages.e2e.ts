@@ -96,9 +96,13 @@ test.describe('UC16 - Super Admin', () => {
     await expect(dialog.locator('.invalid-feedback')).toContainText(code);
     await dialog.getByRole('button', { name: 'Hủy' }).click();
 
-    // Xóa (chưa có bản dịch bài nên xóa được)
+    // Xóa (chưa có bản dịch bài nên xóa được). Menu thao tác gắn vào body (container="body"),
+    // không nằm trong dòng; ngôn ngữ mới là dòng cuối của bảng nên menu phải hiện đủ, không bị
+    // .table-responsive cắt (toBeInViewport tính cả phần bị overflow che)
+    const menu = page.locator('.dropdown-menu.show');
     await row.getByRole('button', { name: 'Thao tác' }).click();
-    await row.getByRole('button', { name: 'Xóa' }).click();
+    await expect(menu.getByRole('button', { name: 'Xóa' })).toBeInViewport();
+    await menu.getByRole('button', { name: 'Xóa' }).click();
     await dialog.getByRole('button', { name: 'Xóa', exact: true }).click();
     await expect(row).toHaveCount(0);
   });
