@@ -55,6 +55,24 @@ const SCREENS: {
     path: '/categories/khong-co-danh-muc-nay',
     ready: '.not-found',
   },
+  // Tìm kiếm (UC19): có kết quả, bản en, không có kết quả, từ khóa quá ngắn
+  {
+    name: 'search',
+    path: '/search?q=angular',
+    ready: '.post-list app-post-card:first-child',
+  },
+  {
+    name: 'search-en',
+    path: '/search?q=angular',
+    lang: 'en',
+    ready: '.post-list app-post-card:first-child',
+  },
+  {
+    name: 'search-empty',
+    path: '/search?q=zzkhongcobainao',
+    ready: '.empty-state',
+  },
+  { name: 'search-invalid', path: '/search?q=a', ready: '.invalid-feedback' },
   { name: 'login', path: '/login', ready: '.auth-card' },
   {
     name: 'login-registered',

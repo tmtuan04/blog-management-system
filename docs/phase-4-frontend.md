@@ -489,13 +489,13 @@ Theo requirements 1.4. Hồ sơ cá nhân UC12 trả về B (phase 3 chuyển ph
 | 2 | A2 (**đã xong**), A3 (**đã xong**), C1 (**đã xong**), C2 (**đã xong**), B1 (**đã xong**) | A1 đã merge | A2 → B2, B3, B4. A3 → B5, C4. C1 → mọi màn cần toast |
 | 3 | A4 (**đã xong**), B2 (**đã xong**), B3 (**đã xong**), C3 (**đã xong**) | A4 chờ A1. B2, B3 chờ A2. C3 chờ C2 | A4 → A5, B6 |
 | 4 | A5 (**đã xong**), A6 (**đã xong**), B4 (**đã xong**), B5 (**đã xong**), C4 (**đã xong**) | A5 chờ A4. A6 chờ A1. B4 chờ A2. B5 chờ A3. C4 chờ A3, C3 | |
-| 5 | B6, A7 | B6 chờ A4 và B0 (B6 backend của phase 3). A7 chờ A1 | |
+| 5 | B6, A7 (**đã xong**) | B6 chờ A4 và B0 (B6 backend của phase 3). A7 chờ A1 | |
 | 6 | C5 (kiểm tra tổng) | Mọi việc Must đã merge | A8, các PR sửa lỗi |
 | 7 | A8 | C5 đã merge | Kết thúc phase: merge `dev` → `master` |
 
 Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** (chặn 3 việc của B) và **A4** (chặn A5, B6). Ưu tiên review và merge ba việc này sớm.
 
-Cập nhật 15/12: đợt 1-4 xong hết (B5 PR #100, B4 PR #101 merge 15/12). Việc chưa xong: B6, A7, C5, A8. B6 và A7 bắt đầu được ngay (A1, A4, B0 đã merge). Việc đang chặn nhiều người nhất là **B6**, việc Must cuối cùng (chặn C5, qua đó chặn A8); A7 là Should nên không chặn C5.
+Cập nhật 15/12: đợt 1-4 xong hết (B5 PR #100, B4 PR #101 merge 15/12). A7 đã xong. Việc chưa xong: B6, C5, A8. B6 bắt đầu được ngay (A4, B0 đã merge). Việc đang chặn nhiều người nhất là **B6**, việc Must cuối cùng (chặn C5, qua đó chặn A8).
 
 ### 8.3. Việc của từng người
 
@@ -509,7 +509,7 @@ Cập nhật 15/12: đợt 1-4 xong hết (B5 PR #100, B4 PR #101 merge 15/12). 
 | A4 (**đã xong**: PR #87 merge 08/12) | Component `rich-text-editor` (mục 3.8) + upload ảnh | A1 | **Merge sớm** vì A5, B6 cần. Đặt một màn thử tạm trong PR để review, xóa trước khi merge. Màn thử `/admin/editor-demo` sót lại khi merge, đã xóa ở A5 (nhánh `feature/fe-post-form`) |
 | A5 (**đã xong**: PR #90, #94 merge 11/12) | `/admin/posts/new`, `/admin/posts/:id/edit` (UC13): `thumb-upload`, ô chọn nhiều bản dịch, tab ngôn ngữ, xem trước, luồng lưu nhiều bước | A4 | Phần lớn nhất của phase. Có thể tách 2 PR: tạo bài, rồi sửa bài và bản dịch |
 | A6 (**đã xong**: PR #97 merge 12/12) | `/register` (UC01), `/forgot-password`, `/reset-password` (UC03), nút OAuth + `/oauth/callback` (UC20) | A1 | Nút OAuth trên `/login` đã có (A1); `/register` chép theo. `/login?oauthError=<code>` hiện `error.<code>` (câu chung cho Google và GitHub), nên `auth.error.oauth_no_email` (chỉ nhắc Github) không còn dùng ở Angular, chỉ cần sửa ở `html/` nếu giữ |
-| A7 | Tìm kiếm `/search` (UC19, Should) | A1 | Dùng lại `post-card`, `pagination` |
+| A7 (**đã xong**) | Tìm kiếm `/search` (UC19, Should) | A1 | Dùng lại `post-card`, `pagination` |
 | A8 | Duyệt lỗi C báo ở C5 thuộc phần nền, kiểm tra `ng build` production, merge `dev` → `master` | C5 | |
 
 #### B

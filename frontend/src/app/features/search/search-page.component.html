@@ -1,0 +1,88 @@
+<div class="site-body">
+  <main class="site-body__main">
+    <header class="search-head">
+      <form
+        class="search-head__form"
+        role="search"
+        novalidate
+        (submit)="onSubmit($event, searchQuery.value)"
+      >
+        <div class="search-input">
+          <label class="visually-hidden" for="searchQuery">{{
+            'common.search' | translate
+          }}</label>
+          <i class="bi bi-search search-input__icon" aria-hidden="true"></i>
+          <!-- Không đặt maxlength: dán từ khóa quá dài thì báo lỗi thay vì lặng lẽ cắt bớt -->
+          <input
+            #searchQuery
+            type="search"
+            class="form-control search-input__control"
+            id="searchQuery"
+            name="q"
+            [value]="keyword()"
+            [placeholder]="'common.search_posts' | translate"
+            [class.is-invalid]="status() === 'invalid'"
+            [attr.aria-invalid]="status() === 'invalid' ? 'true' : null"
+            [attr.aria-describedby]="
+              status() === 'invalid' ? 'searchQueryErrorText' : null
+            "
+          />
+          @if (status() === 'invalid') {
+            <div class="invalid-feedback" id="searchQueryErrorText">
+              {{ 'validation.search_length' | translate }}
+            </div>
+          }
+        </div>
+      </form>
+
+      @if (status() === 'idle' || status() === 'invalid') {
+        <h1 class="visually-hidden">{{ 'common.search' | translate }}</h1>
+      } @else {
+        <h1 class="search-head__title text-page-title">
+          <span class="search-head__prefix">{{
+            'search.results_for' | translate
+          }}</span>
+          {{ keyword() }}
+        </h1>
+        @if (status() === 'ready' && posts().length) {
+          <p class="text-meta mb-0">
+            {{ meta()?.total }}
+            <span>{{ 'search.results_count' | translate }}</span>
+          </p>
+        }
+      }
+    </header>
+
+    @if (status() === 'loading') {
+      <app-post-card-skeleton class="post-list" [count]="5" />
+    } @else if (status() === 'ready') {
+      @if (posts().length) {
+        <div class="post-list">
+          @for (post of posts(); track post.slug) {
+            <app-post-card [post]="post" />
+          }
+        </div>
+        <app-pagination [meta]="meta()" />
+      } @else {
+        <app-empty-state
+          icon="bi-search"
+          title="search.empty_title"
+          text="search.empty_text"
+          [params]="{ language: languageName() }"
+        >
+          <ul class="search-tips">
+            <li>{{ 'search.tip_spelling' | translate }}</li>
+            <li>{{ 'search.tip_language' | translate }}</li>
+            <li>{{ 'search.tip_category' | translate }}</li>
+          </ul>
+          <a class="btn btn-outline-secondary" routerLink="/">{{
+            'common.back_home' | translate
+          }}</a>
+        </app-empty-state>
+      }
+    }
+    <!-- Lỗi: đã có toast (mạng, 5xx: errorInterceptor; 4xx: component) -->
+  </main>
+
+  <aside appPublicAside [categories]="categories()"></aside>
+</div>

@@ -6,6 +6,13 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Added
 
+- Màn kết quả tìm kiếm `/search?q=` (UC19, việc A7 phase 4, nhánh `feature/fe-search`), markup theo `html/public/search.html`, danh sách làm theo trang chủ:
+  - Route `/search` trong nhóm `public-layout`, không cần đăng nhập, nạp lười, `title` `common.search`. `SearchService` gọi `GET /search?q=&page=`.
+  - `SearchPageComponent`: từ khóa và trang đọc từ URL, nên ô tìm trên header, ô tìm của màn và nút Back cho cùng kết quả. Từ khóa được trim và chuẩn hóa NFC như backend; ngoài 2-100 ký tự thì hiện `validation.search_length` dưới ô, không gọi API. `/search` không có `?q=` thì chỉ hiện ô nhập. Tìm từ khóa mới thì về trang 1; `?page=` vượt trang cuối thì về trang cuối.
+  - Không có kết quả thì hiện trạng thái rỗng kèm 3 gợi ý và nút về trang chủ. Đổi ngôn ngữ thì tìm lại cùng từ khóa ở ngôn ngữ mới. Lỗi 4xx hiện toast `error.<code>`, lỗi mạng / 5xx do `errorInterceptor` hiện toast; gửi lại cùng từ khóa sau khi lỗi thì tìm lại.
+  - Ô nhập không có `maxlength` như bản HTML: dán từ khóa quá dài thì báo lỗi thay vì bị cắt bớt. Dùng key dịch có sẵn, không thêm key mới.
+  - Test: `search-page.component.spec.ts`; e2e `e2e/search.e2e.ts`; `screens.e2e.ts` thêm `search`, `search-en`, `search-empty`, `search-invalid`.
+  - `docs/phase-4-frontend.md` mục 8 ghi A7 `(**đã xong**)`; `frontend/README.md` cập nhật mục "Màn danh sách public".
 - Khối bình luận trong trang chi tiết bài (UC08, việc B5 phase 4, nhánh `feature/fe-comments`):
   - `CommentsService` + `comments.models.ts` (`features/posts/comments/`): `GET /post-translations/:id/comments` (50 bình luận/trang), `POST` bình luận hoặc trả lời (`parentId`), `DELETE /comments/:id`.
   - `CommentSectionComponent` thay khung của A3: tải lại theo `translationId()`; người đã đăng nhập có form bình luận (1–1000 ký tự, đếm ký tự, lỗi dưới ô); khách thấy lời mời đăng nhập kèm `returnUrl`. Trả lời một cấp (chỉ bình luận gốc có nút "Trả lời"), nhãn "Tác giả" cho chủ bài.

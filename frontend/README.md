@@ -79,7 +79,7 @@ npm start          # http://localhost:4200, /api và /uploads chuyển sang loca
 
 ### Màn danh sách public
 
-Màn mẫu: trang chủ `/` (`features/home/`). Trang danh mục `/categories/:slug` (`features/categories/`, C3) làm theo cùng cách, thêm 404 tại chỗ và đổi slug khi đổi ngôn ngữ như chi tiết bài (A3); tìm kiếm (A7) làm theo trang chủ.
+Màn mẫu: trang chủ `/` (`features/home/`). Trang danh mục `/categories/:slug` (`features/categories/`, C3) làm theo cùng cách, thêm 404 tại chỗ và đổi slug khi đổi ngôn ngữ như chi tiết bài (A3); tìm kiếm `/search?q=` (`features/search/`, A7) làm theo trang chủ, thêm từ khóa từ `?q=`: ngoài 2-100 ký tự thì báo lỗi dưới ô, không gọi API.
 
 | Thứ             | Cách làm trong màn mẫu                                                                                                                                                                                         |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
