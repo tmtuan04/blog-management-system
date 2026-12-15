@@ -633,6 +633,8 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Changed
 
+- `CLAUDE.md`: ghi dự án đang ở phase 4, thêm `frontend/` vào bảng thư mục, các lệnh của `frontend/` và tài liệu phase 4, 5. `README.md`: thêm `frontend/` vào địa chỉ local và cấu trúc, thêm tài liệu phase 4, 5 và `frontend/README.md`.
+- `docs/phase-4-frontend.md`: cập nhật trạng thái việc đến 15/12. Mục 8.2 đánh dấu `(**đã xong**)` cho các việc đợt 1-4 và ghi việc còn lại (B6, A7, C5, A8); mục 8.3 thêm số PR, ngày merge cho A5, A6, B3, B4, B5, C2, C3, C4.
 - `html/admin/users.html` (UC14): badge "Đã khóa" đổi từ `status-badge--muted` (chấm xám) sang `status-badge--danger` (chấm đỏ), như màn Angular `/admin/users`.
 - `GET /auth/github` (UC20) chuyển sang GitHub kèm `prompt=select_account`, như Google: luôn hiện màn chọn tài khoản GitHub thay vì tự đăng nhập bằng tài khoản đang mở trên trình duyệt. passport-github2 không chuyển `prompt` từ options của guard nên `GithubStrategy` override `authorizationParams()`. Unit test `github.strategy.spec.ts`, e2e `oauth.e2e-spec.ts` và Postman folder `11 - OAuth` kiểm tra tham số này; `docs/phase-3-backend.md` mục 4.1 sửa theo.
 - Ví dụ đổi cổng MySQL trong `docker-compose.yml`, `backend/README.md`, `docs/phase-3-huong-dan.md` mục 9 đổi `MYSQL_HOST_PORT=3307` thành `13306`: trên Windows, Hyper-V/WinNAT hay giữ dải 3307-3406 nên Docker không mở được cổng 3307 mà không báo lỗi, backend báo `ECONNREFUSED 127.0.0.1:3307` dù container `healthy`. `docs/phase-3-huong-dan.md` thêm dòng xử lý lỗi này (xem dải bị giữ bằng `netsh interface ipv4 show excludedportrange protocol=tcp`).
