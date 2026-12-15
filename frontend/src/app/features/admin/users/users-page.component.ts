@@ -15,6 +15,7 @@ import {
   NgbDropdownMenu,
   NgbDropdownToggle,
   NgbModal,
+  NgbModalRef,
   NgbTooltip,
 } from '@ng-bootstrap/ng-bootstrap';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -30,7 +31,7 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
-import { ApiError, PageMeta, isApiError } from '../../../core/api';
+import { PageMeta, isClientError } from '../../../core/api';
 import { errorKey } from '../../../core/i18n/error-key';
 import { RoleCode } from '../../../core/models/auth-user.model';
 import { AvatarComponent } from '../../../shared/components/avatar/avatar.component';
@@ -96,7 +97,7 @@ export class UsersPageComponent {
   readonly loading = signal(true);
   readonly items = signal<AdminUser[]>([]);
   readonly meta = signal<PageMeta | null>(null);
-  /** Lần tải gần nhất lỗi (mạng, 5xx: errorInterceptor đã hiện toast): không hiện bảng, không hiện "rỗng" */
+  /** Lần tải gần nhất lỗi (đã có toast): không hiện bảng, không hiện "rỗng" */
   readonly failed = signal(false);
   /** Id người dùng đang đổi vai trò hoặc khóa, để khóa các nút trong lúc chờ API */
   readonly pendingId = signal<number | null>(null);
@@ -122,7 +123,10 @@ export class UsersPageComponent {
         switchMap((query) =>
           this.service.list(query).pipe(
             // Bắt lỗi trong switchMap để luồng không dừng: đổi trang sau đó vẫn tải được
-            catchError(() => of(null)),
+            catchError((err: unknown) => {
+              this.toastClientError(err);
+              return of(null);
+            }),
           ),
         ),
         takeUntilDestroyed(),
@@ -139,6 +143,10 @@ export class UsersPageComponent {
         if (page) {
           this.items.set(page.items);
           this.meta.set(page.meta);
+        } else {
+          // Không giữ kết quả cũ dưới bộ lọc hoặc trang mới
+          this.items.set([]);
+          this.meta.set(null);
         }
       });
 
@@ -174,9 +182,12 @@ export class UsersPageComponent {
   }
 
   openCreate(): void {
-    const ref = this.modals.open(UserCreateModalComponent, {
+    const ref: NgbModalRef = this.modals.open(UserCreateModalComponent, {
       centered: true,
       ariaLabelledBy: 'userCreateTitle',
+      // Đang gửi thì không cho đóng (Esc, bấm ra ngoài): tài khoản có thể đã tạo mà danh sách không biết
+      beforeDismiss: () =>
+        !(ref.componentInstance as UserCreateModalComponent).saving(),
     });
     void ref.result.then(
       (created: AdminUser) => {
@@ -205,7 +216,8 @@ export class UsersPageComponent {
     const locked = await this.confirm.open({
       title: 'admin.users.lock_title',
       message: 'admin.users.lock_warning',
-      subject: user.fullName,
+      // Kèm email để không khóa nhầm người trùng tên
+      subject: `${user.fullName} (${user.email})`,
       confirmText: 'admin.users.lock',
       loadingText: 'common.saving',
       action: () => this.service.setActive(user.id, false),
@@ -237,13 +249,17 @@ export class UsersPageComponent {
       },
       error: (err: unknown) => {
         this.pendingId.set(null);
-        // Lỗi mạng, 5xx: toast của errorInterceptor
-        if (!isApiError(err) || err.status === 0 || err.status >= 500) return;
-        this.toast.error(errorKey((err as ApiError).code));
+        if (!isClientError(err)) return;
+        this.toastClientError(err);
         // Dữ liệu có thể đã cũ (vai trò đổi ở nơi khác): tải lại để bảng đúng
         this.reload$.next();
       },
     });
+  }
+
+  /** Lỗi 4xx hiện toast ở đây; lỗi mạng, 5xx đã có toast của errorInterceptor */
+  private toastClientError(err: unknown): void {
+    if (isClientError(err)) this.toast.error(errorKey(err.code));
   }
 
   /** Trim, tối đa 100 ký tự như backend; không đổi so với URL thì thôi */

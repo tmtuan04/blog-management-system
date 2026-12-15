@@ -151,7 +151,7 @@
                       'user.status.active' | translate
                     }}</span>
                   } @else {
-                    <span class="status-badge status-badge--muted">{{
+                    <span class="status-badge status-badge--danger">{{
                       'user.status.locked' | translate
                     }}</span>
                   }
@@ -259,7 +259,7 @@
       </table>
     </div>
   } @else if (failed()) {
-    <!-- Lỗi mạng, 5xx: errorInterceptor đã hiện toast -->
+    <!-- Đã có toast: errorInterceptor (lỗi mạng, 5xx) hoặc component (4xx) -->
   } @else {
     <app-empty-state
       icon="bi-people"

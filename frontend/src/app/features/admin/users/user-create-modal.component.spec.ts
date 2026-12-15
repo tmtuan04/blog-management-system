@@ -86,6 +86,39 @@ describe('UserCreateModalComponent', () => {
     backend.expectNone('/api/v1/admin/users');
   });
 
+  it('họ tên 1 ký tự: câu "từ 2 đến 150 ký tự" dưới ô họ tên, không gọi API', () => {
+    fill();
+    type('createUserName', 'A');
+    submit();
+
+    expect(root().querySelector('#createUserNameError')?.textContent).toContain(
+      'validation.full_name',
+    );
+    backend.expectNone('/api/v1/admin/users');
+  });
+
+  it('đang gửi: khóa nút X và nút Hủy; API lỗi thì mở lại', () => {
+    const closeButtons = () =>
+      Array.from(
+        root().querySelectorAll<HTMLButtonElement>(
+          '.btn-close, .btn-outline-secondary',
+        ),
+      ).map((button) => button.disabled);
+    fill();
+    expect(closeButtons()).toEqual([false, false]);
+    submit();
+
+    expect(closeButtons()).toEqual([true, true]);
+    backend
+      .expectOne('/api/v1/admin/users')
+      .flush(apiFail('TOO_MANY_REQUESTS'), {
+        status: 429,
+        statusText: 'Too Many Requests',
+      });
+    fixture.detectChanges();
+    expect(closeButtons()).toEqual([false, false]);
+  });
+
   it('mật khẩu yếu (chỉ có chữ) báo lỗi ở ô mật khẩu', () => {
     fill();
     type('createUserPassword', 'abcdefgh');

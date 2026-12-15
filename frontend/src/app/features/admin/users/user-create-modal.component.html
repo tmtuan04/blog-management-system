@@ -7,6 +7,7 @@
       type="button"
       class="btn-close"
       [attr.aria-label]="'common.close' | translate"
+      [disabled]="saving()"
       (click)="modal.dismiss()"
     ></button>
   </div>
@@ -34,6 +35,7 @@
       <app-field-error
         id="createUserNameError"
         [control]="form.controls.fullName"
+        [messages]="{ length: 'validation.full_name' }"
       />
     </div>
     <div class="mb-3">

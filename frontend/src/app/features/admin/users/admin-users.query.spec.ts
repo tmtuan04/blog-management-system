@@ -33,9 +33,12 @@ describe('queryFromParams (/admin/users)', () => {
     expect(from({ role }).role).toBeUndefined();
   });
 
-  it.each(['0', '-1', '1.5', 'abc', ''])('page=%s bị bỏ', (page) => {
-    expect(from({ page }).page).toBeUndefined();
-  });
+  it.each(['0', '-1', '1.5', 'abc', '', '99999999999999999999'])(
+    'page=%s bị bỏ',
+    (page) => {
+      expect(from({ page }).page).toBeUndefined();
+    },
+  );
 
   it('q rỗng hoặc chỉ khoảng trắng bị bỏ, quá 100 ký tự bị cắt', () => {
     expect(from({ q: '   ' }).q).toBeUndefined();

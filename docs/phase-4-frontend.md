@@ -518,7 +518,7 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | B1 (**đã xong**: PR #79 merge 04/12) | Hồ sơ cá nhân `/profile` (UC12) | A1 | Copy cách làm của màn đăng nhập (A1). Đổi avatar, tên thì header đổi theo |
 | B2 (**đã xong**: PR #86 merge 08/12) | Ngôn ngữ `/admin/languages` (UC16) | A2 | Copy màn mẫu `/admin/posts`. Modal thêm/sửa dùng `NgbModal` |
 | B3 (**đã xong**) | Danh mục `/admin/categories` (UC15) | A2 | Cột và ô tên theo danh sách ngôn ngữ đang hoạt động |
-| B4 | Người dùng `/admin/users` (UC14) | A2 | |
+| B4 (**đã xong**) | Người dùng `/admin/users` (UC14) | A2 | |
 | B5 | Khối bình luận (UC08) trong `/posts/:slug` | A3 | Component `app-comment-section` trong `features/posts/comments/` (A3 đã tạo khung: section, tiêu đề `#comments` có số bình luận), nhận `translationId`, `commentCount` (gồm cả trả lời, từ `GET /posts/:slug`), `canDeleteComments`. Tải theo `translationId()`: đổi ngôn ngữ có thể chỉ đổi input mà giữ component |
 | B6 | `/pages/:key` (UC11), link header/footer từ `GET /pages`, `/admin/pages`, `/admin/pages/:key/edit` (UC18) | A4, B0 | Dùng lại `rich-text-editor`, tab ngôn ngữ giống màn sửa bài |
 

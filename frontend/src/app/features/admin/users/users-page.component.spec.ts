@@ -2,10 +2,11 @@ import {
   HttpTestingController,
   TestRequest,
 } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { NgbModal, NgbModalOptions } from '@ng-bootstrap/ng-bootstrap';
 import { Observable, lastValueFrom } from 'rxjs';
 import { registerAppLocales } from '../../../core/i18n/locale';
 import {
@@ -130,7 +131,7 @@ describe('UsersPageComponent', () => {
     expectList().flush(apiOk([], meta(1, 0)));
   });
 
-  it('mỗi dòng: tên, email, vai trò, trạng thái; Super Admin có badge đậm, tài khoản khóa có badge xám', async () => {
+  it('mỗi dòng: tên, email, vai trò, trạng thái; Super Admin có badge đậm, tài khoản khóa có badge đỏ', async () => {
     await open('/admin/users', [admin, owner, locked]);
 
     expect(rows()).toHaveLength(3);
@@ -139,7 +140,7 @@ describe('UsersPageComponent', () => {
     expect(rows()[0].querySelector('.user-table__role--admin')).not.toBeNull();
     expect(rows()[1].querySelector('.user-table__role--admin')).toBeNull();
     expect(rows()[1].querySelector('.status-badge--success')).not.toBeNull();
-    expect(rows()[2].querySelector('.status-badge--muted')).not.toBeNull();
+    expect(rows()[2].querySelector('.status-badge--danger')).not.toBeNull();
   });
 
   it('hàng của chính mình: có "(Bạn)", nút thao tác bị khóa, không có menu đổi vai trò', async () => {
@@ -204,7 +205,8 @@ describe('UsersPageComponent', () => {
       vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS - 1);
       expect(router().url).toBe('/admin/users');
       vi.advanceTimersByTime(1);
-      await settle();
+      // Không dùng settle(): whenStable() không bao giờ xong khi timer là giả
+      await vi.runAllTimersAsync();
 
       expectList('q=an').flush(apiOk([owner], meta(1, 1)));
       expect(router().url).toBe('/admin/users?q=an');
@@ -252,6 +254,46 @@ describe('UsersPageComponent', () => {
     expect(root().querySelector('.empty-state')).toBeNull();
   });
 
+  it('đổi bộ lọc mà tải lỗi: bỏ danh sách và phân trang cũ, tải lại được thì hiện lại', async () => {
+    await open('/admin/users', [admin, owner], { total: 11 });
+    expect(root().querySelector('app-pagination nav')).not.toBeNull();
+
+    await harness.navigateByUrl('/admin/users?isActive=false');
+    expectList('isActive=false').flush(apiFail('INTERNAL_ERROR'), {
+      status: 500,
+      statusText: 'Server Error',
+    });
+    harness.detectChanges();
+
+    expect(root().querySelector('table')).toBeNull();
+    expect(root().querySelector('app-pagination nav')).toBeNull();
+
+    await open('/admin/users', [admin, owner]);
+    expect(rows()).toHaveLength(2);
+  });
+
+  it('lỗi tải 4xx (403): toast theo mã lỗi; 5xx thì component không tự toast', async () => {
+    const error = vi.spyOn(TestBed.inject(ToastService), 'error');
+    await harness.navigateByUrl('/admin/users');
+    expectList().flush(apiFail('FORBIDDEN'), {
+      status: 403,
+      statusText: 'Forbidden',
+    });
+    harness.detectChanges();
+
+    expect(error).toHaveBeenCalledExactlyOnceWith('error.forbidden');
+    expect(root().querySelector('.empty-state')).toBeNull();
+
+    error.mockClear();
+    await harness.navigateByUrl('/admin/users?page=2');
+    expectList('page=2').flush(apiFail('INTERNAL_ERROR'), {
+      status: 500,
+      statusText: 'Server Error',
+    });
+    // Một lần duy nhất, của errorInterceptor
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+
   it('đổi vai trò: PATCH /:id/role, toast rồi tải lại', async () => {
     const success = vi.spyOn(TestBed.inject(ToastService), 'success');
     await open('/admin/users', [admin, owner]);
@@ -294,7 +336,7 @@ describe('UsersPageComponent', () => {
     expectList().flush(apiOk([admin, other], meta(1, 2)));
   });
 
-  it('khóa: hộp xác nhận (tên người bị khóa), PATCH isActive=false, toast rồi tải lại', async () => {
+  it('khóa: hộp xác nhận (tên và email người bị khóa), PATCH isActive=false, toast rồi tải lại', async () => {
     const success = vi.spyOn(TestBed.inject(ToastService), 'success');
     await open('/admin/users', [admin, owner]);
 
@@ -305,7 +347,9 @@ describe('UsersPageComponent', () => {
     req.flush(apiOk({ ...owner, isActive: false }));
     await done;
 
-    expect(confirmOpen.mock.calls[0][0].subject).toBe('Nguyễn Văn An');
+    expect(confirmOpen.mock.calls[0][0].subject).toBe(
+      'Nguyễn Văn An (owner1@blog.local)',
+    );
     expect(confirmOpen.mock.calls[0][0].title).toBe('admin.users.lock_title');
     expect(success).toHaveBeenCalledWith('admin.users.lock_success', {
       name: 'Nguyễn Văn An',
@@ -366,6 +410,22 @@ describe('UsersPageComponent', () => {
       name: 'Hoàng Long',
     });
     expect(rows()).toHaveLength(2);
+  });
+
+  it('modal tạo đang gửi: không cho đóng bằng Esc hay bấm ra ngoài', async () => {
+    const saving = signal(false);
+    openModal.mockReturnValue({
+      componentInstance: { saving },
+      result: new Promise(() => undefined),
+    });
+    await open('/admin/users', [admin]);
+
+    page().openCreate();
+    const { beforeDismiss } = openModal.mock.calls[0][1] as NgbModalOptions;
+
+    expect(beforeDismiss!()).toBe(true);
+    saving.set(true);
+    expect(beforeDismiss!()).toBe(false);
   });
 
   it('đóng modal tạo mà không lưu: không toast, không tải lại', async () => {

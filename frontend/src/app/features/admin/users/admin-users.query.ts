@@ -1,11 +1,11 @@
 import { ParamMap } from '@angular/router';
 import { AdminUserQuery, USER_ROLES } from './admin-users.models';
 
-/** Số nguyên dương từ query string, giá trị khác (rỗng, chữ, 0, âm, số lẻ) thì `undefined` */
+/** Số nguyên dương từ query string, giá trị khác (rỗng, chữ, 0, âm, số lẻ, quá lớn) thì `undefined` */
 function positiveInt(value: string | null): number | undefined {
   if (value === null || !/^\d+$/.test(value)) return undefined;
   const n = Number(value);
-  return n >= 1 ? n : undefined;
+  return n >= 1 && Number.isSafeInteger(n) ? n : undefined;
 }
 
 /**

@@ -64,7 +64,8 @@ export class UserCreateModalComponent {
     password: ['', [AppValidators.required, AppValidators.password]],
     role: ['user' as RoleCode],
   });
-  protected readonly saving = signal(false);
+  /** Trang danh sách đọc để chặn đóng modal khi đang gửi */
+  readonly saving = signal(false);
   /** Lỗi chung trong modal (`.alert-inline`): 429, 403, lỗi 4xx không thuộc ô nào */
   protected readonly formError = signal<string | null>(null);
 

@@ -6,6 +6,15 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Added
 
+- Màn quản lý người dùng `/admin/users` (UC14, việc B4 phase 4, nhánh `feature/fe-admin-users`), markup theo `html/admin/users.html`, cách làm theo `/admin/posts` (danh sách) và `/admin/languages` (modal):
+  - Route `/admin/users` trong nhóm `admin-layout`, `roleGuard` với `data: { roles: ['super_admin'] }`, nạp lười `users.routes.ts`, `title` `admin.users.title`.
+  - `AdminUsersService`: danh sách (`GET /admin/users`), tạo (`POST`), đổi vai trò (`PATCH /admin/users/:id/role`), khóa / mở khóa (`PATCH /admin/users/:id/status`).
+  - `UsersPageComponent`: ô tìm (debounce), lọc vai trò và trạng thái, phân trang, tất cả nằm trên query string (`q`, `role`, `isActive`, `page`); giá trị sai, kể cả `?page=` quá lớn, bị bỏ. Hàng của chính mình khóa menu thao tác, có tooltip. Tải lỗi thì bỏ danh sách và phân trang cũ; lỗi 4xx hiện toast `error.<code>`, lỗi mạng / 5xx do `errorInterceptor` hiện toast.
+  - Khóa qua `confirm-dialog` (hiện họ tên kèm email), mở khóa và đổi vai trò làm ngay; 409 `LAST_SUPER_ADMIN` hiện trong hộp xác nhận (khóa) hoặc toast (đổi vai trò). Badge "Đã khóa" có chấm đỏ (`status-badge--danger`).
+  - `UserCreateModalComponent`: họ tên 2-150 ký tự (`validation.full_name`), email, mật khẩu tạm, vai trò; 409 `CONFLICT` hiện `validation.email_taken` dưới ô email. Đang gửi thì không đóng được modal (Esc, bấm ra ngoài, nút X, nút Hủy).
+  - Key dịch mới: `admin.users.create_success`, `role_success`, `lock_success`, `unlock_success` (`vi.json`, `en.json`).
+  - Test: `admin-users.service.spec.ts`, `admin-users.query.spec.ts`, `user-create-modal.component.spec.ts`, `users-page.component.spec.ts`; e2e `e2e/admin-users.e2e.ts`; `screens.e2e.ts` thêm `admin-users`.
+  - `docs/phase-4-frontend.md` mục 8.3 ghi B4 `(**đã xong**)`.
 - Đăng ký, quên / đặt lại mật khẩu, OAuth (UC01, UC03, UC20, việc A6 phase 4, nhánh `feature/fe-auth-pages`):
   - `AuthService` (phần nền `core/auth`) thêm 4 hàm, đều gửi `skipAuth()` (không gắn `Authorization`, 401 / 403 không làm hết phiên): `register(body)` (`POST /auth/register`, trả `AuthUser`, không lưu phiên vì backend không trả token), `forgotPassword(email)` (`POST /auth/forgot-password`), `resetPassword(body)` (`POST /auth/reset-password`), `exchangeOauthCode(code)` (`POST /auth/oauth/exchange`, lưu phiên qua `setSession` như đăng nhập). Model `RegisterRequest`, `ResetPasswordRequest` trong `auth.models.ts`.
   - Màn đăng ký `/register` (UC01): `RegisterPageComponent` (`features/auth/register/`), markup theo `html/public/register.html`, route trong `auth.routes.ts` có `guestGuard`, `title` `auth.register`. Validate giống `RegisterDto`: họ tên 2-150 ký tự (`validation.full_name`), email, mật khẩu ít nhất 8 ký tự có chữ và số (`validation.password_weak`), xác nhận khớp (`validation.password_mismatch`, kiểm tra lại khi đổi mật khẩu). Gợi ý `auth.password_hint` chỉ hiện khi ô mật khẩu không lỗi. 409 `CONFLICT` hiện `validation.email_taken` dưới ô email kèm link `auth.login_question` về `/login`; 400 có `errors[]` hiện dưới đúng ô; 429 và lỗi khác hiện `.alert-inline` theo `error.<code>` (không dùng `auth.error.too_many_attempts` vì câu đó ghi "15 phút" của đăng nhập). Thành công chuyển `/login?registered=1` (màn đăng nhập hiện `auth.register_success`), không lưu phiên. Nút Google / GitHub là link thật tới `/api/v1/auth/google|github` như màn đăng nhập. Dùng key dịch có sẵn từ phase 2, không thêm key mới.
@@ -608,6 +617,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Changed
 
+- `html/admin/users.html` (UC14): badge "Đã khóa" đổi từ `status-badge--muted` (chấm xám) sang `status-badge--danger` (chấm đỏ), như màn Angular `/admin/users`.
 - `GET /auth/github` (UC20) chuyển sang GitHub kèm `prompt=select_account`, như Google: luôn hiện màn chọn tài khoản GitHub thay vì tự đăng nhập bằng tài khoản đang mở trên trình duyệt. passport-github2 không chuyển `prompt` từ options của guard nên `GithubStrategy` override `authorizationParams()`. Unit test `github.strategy.spec.ts`, e2e `oauth.e2e-spec.ts` và Postman folder `11 - OAuth` kiểm tra tham số này; `docs/phase-3-backend.md` mục 4.1 sửa theo.
 - Ví dụ đổi cổng MySQL trong `docker-compose.yml`, `backend/README.md`, `docs/phase-3-huong-dan.md` mục 9 đổi `MYSQL_HOST_PORT=3307` thành `13306`: trên Windows, Hyper-V/WinNAT hay giữ dải 3307-3406 nên Docker không mở được cổng 3307 mà không báo lỗi, backend báo `ECONNREFUSED 127.0.0.1:3307` dù container `healthy`. `docs/phase-3-huong-dan.md` thêm dòng xử lý lỗi này (xem dải bị giữ bằng `netsh interface ipv4 show excludedportrange protocol=tcp`).
 - Khung xem trước ảnh thumbnail `.thumb-upload__preview` đổi tỉ lệ 16:9 thành 3:2, như ảnh trên thẻ bài viết và ảnh bìa trang chi tiết (`html/` và `frontend/`).
@@ -689,6 +699,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Fixed
 
+- `/admin/posts` (UC13), `/admin/categories` (UC15): đổi bộ lọc hoặc trang mà tải lỗi thì bỏ danh sách và phân trang cũ, trước đây vẫn hiện kết quả cũ dưới bộ lọc mới.
 - Câu `auth.reset_sent_suffix` ("Link có hiệu lực trong 30 phút" / "valid for 30 minutes") sửa thành 15 phút cho khớp UC03 và backend (`CacheTtl.resetToken` = 15 phút): `html/i18n/vi.json`, `en.json`, `html/public/forgot-password.html`, `frontend/public/i18n/vi.json`, `en.json` (việc A6 phase 4).
 - `.post-detail__section-title` (`html/scss` và `frontend/src/styles`, `components/_post-detail.scss`): thêm `scroll-margin-top: calc($header-height + 1rem)`, để khi cuộn tới `#comments` thì tiêu đề không bị header dính che. Build lại `html/css/main.css`.
 - Dòng "thời gian đọc · ngày đăng" ở đầu bài (`html/public/post-detail.html` và màn Angular `/posts/:slug`): thêm class `.post-detail__meta` (flex, `gap: .25rem .5rem`, cùng khoảng cách với dòng tên · danh mục). Trước đó dòng dựa vào dấu cách giữa các thẻ; Angular bỏ khoảng trắng đó nên dấu `·` dính sát hai bên ("1 phút đọc·01/09/2026").

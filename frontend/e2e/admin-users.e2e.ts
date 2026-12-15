@@ -31,7 +31,8 @@ test.describe('UC14 - Super Admin', () => {
     page,
   }) => {
     await prepare(page);
-    await page.goto('/admin/users');
+    // Tìm theo email: danh sách xếp mới nhất trước, tài khoản của các test khác đẩy admin khỏi trang 1
+    await page.goto('/admin/users?q=admin@blog.local');
 
     const self = page.locator('.user-table tbody tr', {
       has: page.locator('.user-table__self'),
@@ -95,7 +96,7 @@ test.describe('UC14 - Super Admin', () => {
     await row.getByRole('button', { name: 'Thao tác' }).click();
     await page.getByRole('button', { name: 'Khóa tài khoản' }).click();
     await dialog.getByRole('button', { name: 'Khóa tài khoản' }).click();
-    await expect(row.locator('.status-badge--muted')).toBeVisible();
+    await expect(row.locator('.status-badge--danger')).toBeVisible();
 
     // Mở khóa, không cần xác nhận
     await row.getByRole('button', { name: 'Thao tác' }).click();
@@ -106,6 +107,6 @@ test.describe('UC14 - Super Admin', () => {
     await row.getByRole('button', { name: 'Thao tác' }).click();
     await page.getByRole('button', { name: 'Khóa tài khoản' }).click();
     await dialog.getByRole('button', { name: 'Khóa tài khoản' }).click();
-    await expect(row.locator('.status-badge--muted')).toBeVisible();
+    await expect(row.locator('.status-badge--danger')).toBeVisible();
   });
 });

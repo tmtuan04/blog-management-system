@@ -1,6 +1,6 @@
 // Badge trạng thái: chấm màu + chữ, viền mảnh. Dùng cho trạng thái bản dịch, tài khoản, trang tĩnh.
 //   <span class="status-badge status-badge--success"><span class="status-badge__code">VI</span> Đã đăng</span>
-// Màu: --success (published, đang hoạt động), --warning (draft), --muted (archived, bị khóa), --danger
+// Màu: --success (published, đang hoạt động), --warning (draft), --muted (archived), --danger (bị khóa)
 .status-badge {
   --status-color: var(--bl-text-secondary);
 
