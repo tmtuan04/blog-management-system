@@ -6,6 +6,14 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Added
 
+- Chuẩn bị source để deploy lên máy ảo (việc A1 phase 5, nhánh `feature/deploy-prepare`):
+  - `docs/deployment.md`: hướng dẫn deploy từng bước. Bước 1-4 (máy ảo, hệ điều hành, MySQL, Redis) ghi theo lần chạy thật, trừ mục 2.4; bước 5-8 chưa chạy trên máy ảo, có ghi rõ trong bảng trạng thái.
+  - `deploy/nginx.conf`, `deploy/mysql-blog.cnf`, `backend/ecosystem.config.js` (PM2, app `blog-api`).
+  - `npm run admin:create` (`backend/src/cli/`): tạo Super Admin, vì production không seed tài khoản nào. Hỏi trên terminal hoặc đọc `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`; ràng buộc như UC01; email đã có thì báo lỗi, không ghi đè.
+  - Biến `SEED_DEMO=true`: cho phép nạp dữ liệu mẫu khi `NODE_ENV=production`, bắt buộc kèm `SEED_DEMO_PASSWORD` khác `Password123`. Dev và test không đổi.
+  - Biến `HOST`: địa chỉ backend nghe, để trống thì nghe mọi địa chỉ như trước. Production đặt `127.0.0.1`.
+  - Test: `admin-input.spec.ts`, `oauth-auth.guard.spec.ts` (provider chưa cấu hình), e2e `oauth-not-configured.e2e-spec.ts`.
+  - Quy ước phase 5 trong `.claude/rules/git-workflow.md`: nhánh `feature/deploy-<phần>`, scope `deploy`.
 - Trang tĩnh (UC11, UC18, việc B6 phase 4, nhánh `feature/fe-pages`), markup theo `html/public/page.html`, `html/admin/pages.html`, `html/admin/page-edit.html`:
   - Route `/pages/:key` (`StaticPageComponent`, `features/pages/`): tiêu đề và nội dung từ `GET /pages/:key`, tải lại khi đổi ngôn ngữ, `<title>` theo tiêu đề trang. Trang đang ẩn hoặc key sai thì màn 404 tại chỗ, giữ URL. Không có dòng "Cập nhật <ngày>" như phase 2 vì API không trả ngày cập nhật.
   - Link header, menu mobile, footer (phần nền `layouts/public-layout`, `layouts/auth-layout`) theo `GET /pages` qua `StaticPagesService` (phần nền `core/public`): trang bị ẩn thì không có link. Tên link vẫn lấy từ file dịch (`menu.about`, `footer.*`), không theo tiêu đề trong CSDL (requirements UC18).
@@ -648,6 +656,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Changed
 
+- `docs/requirements.md`: máy ảo dùng GitHub OAuth App riêng (mỗi app chỉ có một callback); `ecosystem.config.js` nằm trong `backend/`; Super Admin ở production tạo bằng `npm run admin:create`.
 - `CLAUDE.md`: ghi dự án đang ở phase 4, thêm `frontend/` vào bảng thư mục, các lệnh của `frontend/` và tài liệu phase 4, 5. `README.md`: thêm `frontend/` vào địa chỉ local và cấu trúc, thêm tài liệu phase 4, 5 và `frontend/README.md`.
 - `docs/phase-4-frontend.md`: cập nhật trạng thái việc đến 15/12. Mục 8.2 đánh dấu `(**đã xong**)` cho các việc đợt 1-4 và ghi việc còn lại (B6, A7, C5, A8); mục 8.3 thêm số PR, ngày merge cho A5, A6, B3, B4, B5, C2, C3, C4.
 - `html/admin/users.html` (UC14): badge "Đã khóa" đổi từ `status-badge--muted` (chấm xám) sang `status-badge--danger` (chấm đỏ), như màn Angular `/admin/users`.
@@ -732,6 +741,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Fixed
 
+- `GET /auth/google`, `GET /auth/github` khi chưa đặt client id / secret (UC20): chuyển hướng về `/oauth/callback?error=OAUTH_FAILED` để màn đăng nhập báo lỗi, thay vì đưa người dùng sang trang lỗi của Google, GitHub.
 - Skeleton thẻ bài (`.post-card--skeleton`, ở trang chủ, danh mục, tìm kiếm và "Đọc nhiều nhất"): avatar chờ bị dẹt 24×12px vì nhận chiều cao của thanh chữ; nay tròn 24×24px. Sửa `_post-card.scss` ở cả `frontend/` và `html/` (build lại `html/css/main.css`).
 - `/admin/posts` (UC13), `/admin/categories` (UC15): đổi bộ lọc hoặc trang mà tải lỗi thì bỏ danh sách và phân trang cũ, trước đây vẫn hiện kết quả cũ dưới bộ lọc mới.
 - Menu thao tác ⋯ ở màn `/admin/languages` (`languages-page.component.html`) và `/admin/posts` (`admin-posts-page.component.html`): `ngbDropdown` dùng `container="body"` và `placement="bottom-end top-end"` như màn `/admin/categories`. Menu gắn vào `body` khi mở nên không bị `overflow` của `.table-responsive` cắt (trước đây menu của dòng cuối bị che, phải cuộn trong bảng mới thấy các mục phía dưới như "Xóa"). E2e `admin-posts.e2e.ts`, `admin-languages.e2e.ts` tìm mục menu trong `.dropdown-menu.show` thay vì trong dòng, thêm kiểm tra nút "Xóa" nằm trong khung nhìn; `e2e/README.md` mục "Viết test" cập nhật cách tìm mục menu.

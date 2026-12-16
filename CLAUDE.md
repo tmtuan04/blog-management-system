@@ -48,6 +48,7 @@ Quy ước nằm trong docs, không chép lại ở đây. Đọc đúng mục c
 | Danh sách màn, quy ước frontend, trạng thái từng việc | `docs/phase-4-frontend.md` (mục 3, 4, 7, 8) |
 | Quy trình làm một màn Angular, checklist PR, lỗi hay gặp | `docs/phase-4-huong-dan.md` (mục 5, 6, 9) |
 | Service, component có sẵn của Angular | `frontend/README.md` (mục "Có sẵn để dùng") |
+| Các bước deploy lên máy ảo | `docs/deployment.md` |
 | Kế hoạch deploy (bản nháp) | `docs/phase-5-deploy.md` |
 | Quy ước HTML / SCSS, trạng thái demo | `docs/phase-2-html.md` (mục 7) |
 | Class và component có sẵn của giao diện | `html/README.md` (bảng "Có sẵn để dùng") |

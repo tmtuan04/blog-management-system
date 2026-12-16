@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt');
 const {
   skipInProduction,
+  demoPassword,
   select,
   assertIdsFree,
   seedUuid,
@@ -9,8 +10,6 @@ const {
 } = require('../seed-helpers');
 
 const SEEDER = '03-users';
-/** Mật khẩu chung của tài khoản mẫu, ghi trong README backend */
-const PASSWORD = 'Password123';
 const BCRYPT_ROUNDS = 10;
 const OWNER1_AVATAR = `uploads/avatars/${seedUuid(2, 2)}.png`;
 
@@ -104,7 +103,7 @@ module.exports = {
         );
       }
 
-      const passwordHash = await bcrypt.hash(PASSWORD, BCRYPT_ROUNDS);
+      const passwordHash = await bcrypt.hash(demoPassword(SEEDER), BCRYPT_ROUNDS);
       await queryInterface.bulkInsert(
         'users',
         USERS.map((user) => ({

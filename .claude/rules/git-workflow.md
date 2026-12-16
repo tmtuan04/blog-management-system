@@ -2,9 +2,9 @@
 
 ## Nhánh và commit
 
-- Nhánh tạo từ `dev` mới nhất: `feature/be-<phần>` cho backend, `feature/html-<phần>` cho giao diện HTML, `feature/fe-<phần>` cho frontend Angular.
+- Nhánh tạo từ `dev` mới nhất: `feature/be-<phần>` cho backend, `feature/html-<phần>` cho giao diện HTML, `feature/fe-<phần>` cho frontend Angular, `feature/deploy-<phần>` cho phase 5.
 - PR luôn vào `dev`, không vào `master`. Merge vào `master` sẽ tự deploy `html/` lên GitHub Pages.
-- Commit theo Conventional Commits, tiếng Anh: `feat(<scope>): ...`, `fix(<scope>): ...`, `test(<scope>): ...`, `refactor(<scope>): ...`. Scope: `api` (backend), `html` (giao diện HTML), `web` (frontend Angular).
+- Commit theo Conventional Commits, tiếng Anh: `feat(<scope>): ...`, `fix(<scope>): ...`, `test(<scope>): ...`, `refactor(<scope>): ...`. Scope: `api` (backend), `html` (giao diện HTML), `web` (frontend Angular), `deploy` (cấu hình, tài liệu deploy).
 - Chỉ commit, push, tạo PR khi được yêu cầu. Trước khi `git add`, xem `git status` để không lọt `.env`, `uploads/`, `coverage/`, `dist/`, `.angular/`.
 
 ## CHANGELOG.md

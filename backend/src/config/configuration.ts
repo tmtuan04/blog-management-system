@@ -3,6 +3,8 @@ import { parseDuration } from '../common/utils/duration';
 export interface AppConfig {
   env: 'development' | 'test' | 'production';
   port: number;
+  /** Địa chỉ nghe. Rỗng = mọi địa chỉ (IPv4 và IPv6) */
+  host: string;
   frontendUrl: string;
   db: {
     host: string;
@@ -61,6 +63,7 @@ export default (): AppConfig => {
   return {
     env: env.NODE_ENV as AppConfig['env'],
     port: Number(env.PORT),
+    host: env.HOST,
     frontendUrl: env.FRONTEND_URL,
     db: {
       host: env.DB_HOST,

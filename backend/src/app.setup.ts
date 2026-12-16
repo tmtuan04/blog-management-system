@@ -25,7 +25,7 @@ export function configureApp(app: NestExpressApplication): void {
   app.enableCors({
     origin: config.get('frontendUrl', { infer: true }),
   });
-  // Ảnh upload phục vụ tĩnh tại /uploads (phase 5 do Nginx làm). Dùng useStaticAssets
+  // Ảnh upload phục vụ tĩnh tại /uploads (phase 5: Nginx chuyển tiếp về đây). Dùng useStaticAssets
   // thay ServeStaticModule vì module đó không đăng ký được trong app của e2e test
   app.useStaticAssets(resolve(config.get('upload', { infer: true }).dir), {
     prefix: '/uploads/',

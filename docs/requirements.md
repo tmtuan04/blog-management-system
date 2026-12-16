@@ -170,7 +170,7 @@ Công việc:
 4. **Redis:** cài đặt, chỉ lắng nghe `127.0.0.1`, đặt mật khẩu (`requirepass`).
 5. **Backend:**
    - Cài NodeJS LTS, clone source, tạo file `.env` cho môi trường production (không commit lên Git).
-   - Chạy migrations và seeders.
+   - Chạy migrations và seeders. Seeder không tạo tài khoản nào ở production, nên tạo Super Admin đầu tiên bằng `npm run admin:create`.
    - Chạy backend bằng PM2, cấu hình `pm2 startup` để tự chạy lại khi khởi động lại máy ảo.
 6. **Frontend:** build Angular ở chế độ production, copy kết quả vào `/var/www/blog`.
 7. **Nginx:**
@@ -185,7 +185,7 @@ C làm bước 1 và 2 (tạo máy ảo, cập nhật hệ thống, user `deploy
 
 - `docs/deployment.md`: hướng dẫn deploy từng bước, ghi đủ lệnh.
 - `deploy/nginx.conf`: file cấu hình Nginx mẫu.
-- `ecosystem.config.js`: file cấu hình PM2.
+- `backend/ecosystem.config.js`: file cấu hình PM2.
 - `.env.example`: danh sách biến môi trường, không chứa giá trị thật.
 
 Điều kiện hoàn thành:
@@ -609,7 +609,7 @@ Super Admin cũng có quyền viết bài, vì Super Admin kế thừa mọi quy
 ## 9. Giả định và ràng buộc
 
 - Có một SMTP để gửi email khôi phục mật khẩu. Môi trường dev dùng Mailtrap hoặc Ethereal.
-- Đã đăng ký app OAuth trên Google Cloud Console và GitHub Developer Settings. Callback chạy trên `localhost`; riêng app Github có thêm callback theo địa chỉ IP của máy ảo.
+- Đã đăng ký app OAuth trên Google Cloud Console và GitHub Developer Settings. Callback chạy trên `localhost`; máy ảo dùng một GitHub OAuth App riêng có callback theo địa chỉ IP của máy ảo, vì mỗi GitHub OAuth App chỉ có một callback.
 - Ảnh upload lưu ở thư mục `uploads/` trên server, không dùng dịch vụ cloud storage.
 - Máy phát triển chạy Windows có Docker Desktop (WSL2 backend), NodeJS LTS và Angular CLI.
 - Máy thật đủ tài nguyên để chạy máy ảo (khuyến nghị RAM từ 8GB) và đã cài VirtualBox hoặc VMware.

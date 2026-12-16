@@ -5,16 +5,38 @@ const { QueryTypes } = require('sequelize');
 
 const SEED_IMAGE_DIR = path.join(__dirname, 'seed-data', 'images');
 
+/** Mật khẩu chung của tài khoản mẫu ở dev và test, ghi trong README backend */
+const DEV_PASSWORD = 'Password123';
+
 /**
- * Seeder dữ liệu demo (tài khoản mật khẩu chung, bài viết mẫu) không chạy ở production.
+ * Seeder dữ liệu demo (tài khoản mật khẩu chung, bài viết mẫu) không chạy ở production,
+ * trừ khi đặt SEED_DEMO=true (máy ảo phase 5, để demo).
  * Dữ liệu hệ thống (roles, languages, pages) vẫn nạp bình thường.
  */
 function skipInProduction(seeder) {
-  if (process.env.NODE_ENV !== 'production') {
+  if (process.env.NODE_ENV !== 'production' || process.env.SEED_DEMO === 'true') {
     return false;
   }
   console.warn(`${seeder}: bỏ qua dữ liệu demo khi NODE_ENV=production`);
   return true;
+}
+
+/**
+ * Mật khẩu tài khoản mẫu. Production không được dùng DEV_PASSWORD vì ai đọc README cũng
+ * biết, nên bắt buộc có SEED_DEMO_PASSWORD, cùng ràng buộc với UC01.
+ */
+function demoPassword(seeder) {
+  if (process.env.NODE_ENV !== 'production') {
+    return DEV_PASSWORD;
+  }
+  const password = process.env.SEED_DEMO_PASSWORD || '';
+  if (password === DEV_PASSWORD || !/^(?=.*[A-Za-z])(?=.*\d).{8,72}$/.test(password)) {
+    throw new Error(
+      `${seeder}: SEED_DEMO=true ở production cần SEED_DEMO_PASSWORD từ 8 đến 72 ký tự, ` +
+        `có cả chữ và số, khác ${DEV_PASSWORD}.`,
+    );
+  }
+  return password;
 }
 
 function select(queryInterface, sql, replacements, transaction) {
@@ -82,6 +104,7 @@ async function removeSeedImages(paths) {
 
 module.exports = {
   skipInProduction,
+  demoPassword,
   select,
   languageIds,
   assertIdsFree,
