@@ -1,0 +1,11 @@
+# Cấu hình MySQL cho blog (phase 5). Copy vào /etc/mysql/mysql.conf.d/ rồi restart MySQL
+# TRƯỚC khi chạy migration: index tìm kiếm được tạo theo ngram_token_size và stopword.
+[mysqld]
+bind-address = 127.0.0.1
+mysqlx-bind-address = 127.0.0.1
+
+# Giống docker-compose.yml của máy dev
+ngram_token_size = 2
+innodb_ft_enable_stopword = OFF
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
