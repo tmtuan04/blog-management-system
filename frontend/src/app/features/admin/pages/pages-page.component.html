@@ -1,0 +1,131 @@
+<main class="admin-content">
+  <div class="admin-page-header">
+    <div>
+      <h1 class="text-page-title mb-1">
+        {{ 'admin.pages.title' | translate }}
+      </h1>
+      <p class="text-meta mb-0">{{ 'admin.pages.subtitle' | translate }}</p>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="visually-hidden" role="status">
+      {{ 'common.loading' | translate }}
+    </p>
+  }
+
+  @if (loading() || items().length) {
+    <!-- component: page-table -->
+    <div class="table-responsive">
+      <table class="table table-hover align-middle page-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'admin.pages.col_page' | translate }}</th>
+            <th scope="col" class="d-none d-md-table-cell">
+              {{ 'admin.pages.col_key' | translate }}
+            </th>
+            <th scope="col">{{ 'admin.pages.col_languages' | translate }}</th>
+            <th scope="col" class="d-none d-sm-table-cell">
+              {{ 'admin.pages.col_visibility' | translate }}
+            </th>
+            <th scope="col" class="d-none d-md-table-cell">
+              {{ 'admin.pages.col_updated' | translate }}
+            </th>
+            <th scope="col" class="page-table__actions">
+              <span class="visually-hidden">{{
+                'common.actions' | translate
+              }}</span>
+            </th>
+          </tr>
+        </thead>
+        @if (loading()) {
+          <tbody class="placeholder-glow" aria-hidden="true">
+            @for (row of skeletonRows; track row) {
+              <tr>
+                <td>
+                  <span
+                    class="placeholder col-8 page-table__skeleton-name"
+                  ></span
+                  ><span class="placeholder placeholder-sm col-6"></span>
+                </td>
+                <td class="d-none d-md-table-cell">
+                  <span class="placeholder col-8"></span>
+                </td>
+                <td><span class="placeholder col-6"></span></td>
+                <td class="d-none d-sm-table-cell">
+                  <span class="placeholder col-8"></span>
+                </td>
+                <td class="d-none d-md-table-cell">
+                  <span class="placeholder col-10"></span>
+                </td>
+                <td class="page-table__actions"></td>
+              </tr>
+            }
+          </tbody>
+        } @else {
+          <tbody>
+            @for (page of items(); track page.key) {
+              @let badge =
+                page.isVisible
+                  ? 'status-badge--success'
+                  : 'status-badge--muted';
+              @let visibility =
+                page.isVisible ? 'admin.pages.visible' : 'admin.pages.hidden';
+              <tr>
+                <td>
+                  <span class="page-table__name">{{ page.title }}</span>
+                  <span class="page-table__url">/pages/{{ page.key }}</span>
+                  <span
+                    class="status-badge page-table__visibility-xs d-sm-none"
+                    [class]="badge"
+                    >{{ visibility | translate }}</span
+                  >
+                </td>
+                <td class="d-none d-md-table-cell">
+                  <span class="font-monospace">{{ page.key }}</span>
+                </td>
+                <td>
+                  <div class="page-table__badges">
+                    @for (code of page.languages; track code) {
+                      <span class="status-badge status-badge--success"
+                        ><span class="status-badge__code">{{
+                          code.toUpperCase()
+                        }}</span></span
+                      >
+                    }
+                  </div>
+                </td>
+                <td class="d-none d-sm-table-cell">
+                  <span class="status-badge" [class]="badge">{{
+                    visibility | translate
+                  }}</span>
+                </td>
+                <td class="text-meta text-nowrap d-none d-md-table-cell">
+                  {{ page.updatedAt | localDate }}
+                </td>
+                <td class="page-table__actions">
+                  <a
+                    class="btn btn-outline-secondary btn-sm"
+                    [routerLink]="['/admin/pages', page.key, 'edit']"
+                    [attr.aria-label]="'common.edit' | translate"
+                  >
+                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                    <span class="d-none d-sm-inline ms-1">{{
+                      'common.edit' | translate
+                    }}</span>
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    </div>
+    <!-- /component: page-table -->
+
+    <p class="text-meta mt-3 mb-0">
+      {{ 'admin.pages.fallback_note' | translate }}
+    </p>
+  }
+  <!-- Lỗi tải: đã có toast, không hiện bảng -->
+</main>

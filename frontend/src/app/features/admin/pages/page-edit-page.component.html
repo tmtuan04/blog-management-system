@@ -1,0 +1,216 @@
+@let current = state();
+@if (current.status === 'not-found') {
+  <app-error-page [code]="404" />
+} @else {
+  <main class="admin-content">
+    @if (current.status === 'loading') {
+      <!-- Phase 2 không có skeleton cho màn này: placeholder của Bootstrap theo bố cục form -->
+      <div class="page-edit placeholder-glow" aria-busy="true">
+        <h1 class="visually-hidden">
+          {{ 'admin.page_edit.document_title' | translate }}
+        </h1>
+        <span class="visually-hidden">{{ 'common.loading' | translate }}</span>
+        <div aria-hidden="true">
+          <p class="text-page-title"><span class="placeholder col-6"></span></p>
+          <p><span class="placeholder placeholder-lg col-12"></span></p>
+          <p>
+            <span class="placeholder col-12"></span>
+            <span class="placeholder col-12"></span>
+            <span class="placeholder col-8"></span>
+          </p>
+        </div>
+      </div>
+    } @else if (current.status === 'ready') {
+      @let page = current.page;
+      @let form = current.form;
+      <form
+        class="page-edit"
+        #formEl
+        [formGroup]="form"
+        novalidate
+        (ngSubmit)="submit(formEl)"
+      >
+        <a class="page-edit__back text-meta" routerLink="/admin/pages">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+          <span>{{ 'admin.nav.pages' | translate }}</span>
+        </a>
+
+        <div class="admin-page-header">
+          <div>
+            <h1 class="text-page-title mb-1">
+              <span>{{ 'admin.page_edit.title' | translate }}</span>
+              {{ defaultTab()?.title || page.key }}
+            </h1>
+            <p class="text-meta mb-0">
+              {{ 'admin.page_edit.subtitle' | translate }}
+            </p>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <a
+              class="btn btn-outline-secondary"
+              [routerLink]="['/pages', page.key]"
+              target="_blank"
+              rel="noopener"
+            >
+              <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>
+              <span>{{ 'admin.page_edit.view_public' | translate }}</span>
+            </a>
+            <!-- Lưu tất cả các tab cùng lúc (UC18) -->
+            <button
+              type="submit"
+              class="btn btn-primary"
+              appSubmitButton
+              [loading]="saving()"
+              [disabled]="uploading()"
+              [attr.title]="
+                uploading() ? ('admin.editor.uploading' | translate) : null
+              "
+            >
+              {{ 'common.save' | translate }}
+            </button>
+          </div>
+        </div>
+
+        <!-- component: page-edit-info. Key và URL do seeder tạo, không đổi được -->
+        <div class="page-edit__info">
+          <div>
+            <span class="page-edit__info-label">{{
+              'admin.pages.col_key' | translate
+            }}</span>
+            <span class="page-edit__code">{{ page.key }}</span>
+          </div>
+          <div>
+            <span class="page-edit__info-label">{{
+              'admin.page_edit.public_url' | translate
+            }}</span>
+            <span class="page-edit__code">/pages/{{ page.key }}</span>
+          </div>
+          <div class="form-check form-switch mb-0 ms-md-auto">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              role="switch"
+              id="pageVisible"
+              formControlName="isVisible"
+            />
+            <label class="form-check-label fw-medium" for="pageVisible">
+              <span>{{ 'admin.pages.col_visibility' | translate }}</span>
+              <span class="text-meta fw-normal">
+                {{ 'admin.page_edit.visibility_hint' | translate }}</span
+              >
+            </label>
+          </div>
+        </div>
+        <!-- /component: page-edit-info -->
+
+        @if (formError(); as error) {
+          <div class="alert-inline mb-3" role="alert">
+            <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+            <div>{{ error | translate }}</div>
+          </div>
+        }
+
+        <!-- component: translation-tabs. Mọi tab giữ trong DOM (destroyOnHide false) như màn sửa bài -->
+        <ul
+          ngbNav
+          #nav="ngbNav"
+          class="nav-tabs translation-tabs"
+          [(activeId)]="activeTab"
+          [destroyOnHide]="false"
+          [animation]="false"
+          [attr.aria-label]="'admin.page_edit.tabs_label' | translate"
+        >
+          @for (tab of page.translations; track tab.code) {
+            @let group = form.controls.translations.controls[tab.code];
+            <li [ngbNavItem]="tab.code">
+              <button type="button" ngbNavLink>
+                @if (errorTabs().has(tab.code)) {
+                  <span
+                    class="translation-tabs__dot translation-tabs__dot--error"
+                    ><span class="visually-hidden">{{
+                      'admin.page_edit.tab_has_error' | translate
+                    }}</span></span
+                  >
+                }
+                {{ tab.name }}
+                @if (tab.isDefault) {
+                  <span class="translation-tabs__origin">{{
+                    'admin.page_edit.default_language' | translate
+                  }}</span>
+                }
+              </button>
+              <ng-template ngbNavContent>
+                <!-- component: page-translation-form -->
+                <div [formGroup]="group">
+                  @if (!tab.isDefault) {
+                    <p class="form-text mt-0 mb-3">
+                      {{
+                        'admin.page_edit.optional_hint'
+                          | translate
+                            : {
+                                language: tab.name,
+                                default_language: defaultTab()?.name,
+                              }
+                      }}
+                    </p>
+                  }
+                  <div class="mb-3">
+                    <label
+                      class="form-label fw-medium"
+                      [for]="'pageTitle-' + tab.code"
+                      ><span>{{
+                        'admin.page_edit.page_title' | translate
+                      }}</span>
+                      @if (tab.isDefault) {
+                        <span class="text-meta">
+                          {{ 'common.required_suffix' | translate }}</span
+                        >
+                      }
+                    </label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      [id]="'pageTitle-' + tab.code"
+                      formControlName="title"
+                      [maxLength]="titleMax"
+                      [attr.aria-describedby]="'pageTitleError-' + tab.code"
+                      appInvalid
+                    />
+                    <app-field-error
+                      [id]="'pageTitleError-' + tab.code"
+                      [control]="group.controls.title"
+                      [messages]="messagesOf(tab.isDefault).title"
+                    />
+                  </div>
+
+                  <span class="form-label fw-medium d-block"
+                    ><span>{{ 'admin.editor.content' | translate }}</span>
+                    @if (tab.isDefault) {
+                      <span class="text-meta">
+                        {{ 'common.required_suffix' | translate }}</span
+                      >
+                    }
+                  </span>
+                  <app-rich-text-editor
+                    formControlName="content"
+                    placeholder="admin.page_edit.content_placeholder"
+                    [describedBy]="'pageContentError-' + tab.code"
+                  />
+                  <app-field-error
+                    [id]="'pageContentError-' + tab.code"
+                    [control]="group.controls.content"
+                    [messages]="messagesOf(tab.isDefault).content"
+                  />
+                </div>
+                <!-- /component: page-translation-form -->
+              </ng-template>
+            </li>
+          }
+        </ul>
+        <div [ngbNavOutlet]="nav"></div>
+        <!-- /component: translation-tabs -->
+      </form>
+    }
+    <!-- Lỗi tải: đã có toast, phần thân để trống -->
+  </main>
+}

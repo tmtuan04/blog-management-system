@@ -6,6 +6,29 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Added
 
+- Chuẩn bị source để deploy lên máy ảo (việc A1 phase 5, nhánh `feature/deploy-prepare`):
+  - `docs/deployment.md`: hướng dẫn deploy từng bước. Bước 1-4 (máy ảo, hệ điều hành, MySQL, Redis) ghi theo lần chạy thật, trừ mục 2.4; bước 5-8 chưa chạy trên máy ảo, có ghi rõ trong bảng trạng thái.
+  - `deploy/nginx.conf`, `deploy/mysql-blog.cnf`, `backend/ecosystem.config.js` (PM2, app `blog-api`).
+  - `npm run admin:create` (`backend/src/cli/`): tạo Super Admin, vì production không seed tài khoản nào. Hỏi trên terminal hoặc đọc `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`; ràng buộc như UC01; email đã có thì báo lỗi, không ghi đè.
+  - Biến `SEED_DEMO=true`: cho phép nạp dữ liệu mẫu khi `NODE_ENV=production`, bắt buộc kèm `SEED_DEMO_PASSWORD` khác `Password123`. Dev và test không đổi.
+  - Biến `HOST`: địa chỉ backend nghe, để trống thì nghe mọi địa chỉ như trước. Production đặt `127.0.0.1`.
+  - Test: `admin-input.spec.ts`, `oauth-auth.guard.spec.ts` (provider chưa cấu hình), e2e `oauth-not-configured.e2e-spec.ts`.
+  - Quy ước phase 5 trong `.claude/rules/git-workflow.md`: nhánh `feature/deploy-<phần>`, scope `deploy`.
+- Trang tĩnh (UC11, UC18, việc B6 phase 4, nhánh `feature/fe-pages`), markup theo `html/public/page.html`, `html/admin/pages.html`, `html/admin/page-edit.html`:
+  - Route `/pages/:key` (`StaticPageComponent`, `features/pages/`): tiêu đề và nội dung từ `GET /pages/:key`, tải lại khi đổi ngôn ngữ, `<title>` theo tiêu đề trang. Trang đang ẩn hoặc key sai thì màn 404 tại chỗ, giữ URL. Không có dòng "Cập nhật <ngày>" như phase 2 vì API không trả ngày cập nhật.
+  - Link header, menu mobile, footer (phần nền `layouts/public-layout`, `layouts/auth-layout`) theo `GET /pages` qua `StaticPagesService` (phần nền `core/public`): trang bị ẩn thì không có link. Tên link vẫn lấy từ file dịch (`menu.about`, `footer.*`), không theo tiêu đề trong CSDL (requirements UC18).
+  - Route `/admin/pages` (`roleGuard` `super_admin`): bảng tên trang, key, ngôn ngữ đã có nội dung, trạng thái hiển thị, ngày cập nhật, nút "Sửa".
+  - Route `/admin/pages/:key/edit`: mỗi ngôn ngữ đang hoạt động một tab (tiêu đề + `rich-text-editor`), công tắc "Hiển thị", lưu mọi tab bằng một `PUT`. Ngôn ngữ mặc định bắt buộc cả hai ô, ngôn ngữ khác điền đủ hoặc để trống cả hai. Tab lỗi có chấm đỏ, tự mở tab lỗi đầu tiên. Đang tải ảnh thì khóa nút Lưu. Rời màn khi chưa lưu thì hỏi lại, như màn sửa bài.
+  - Key dịch mới: `admin.page_edit.document_title`, `admin.page_edit.leave_warning`, `validation.page_translation_title_length`.
+  - Test: `static-pages.service.spec.ts`, `static-page.component.spec.ts`, `pages-page.component.spec.ts`, `page-edit-page.component.spec.ts`, `layouts.spec.ts` (link theo trang đang hiển thị); e2e `e2e/pages.e2e.ts`; `screens.e2e.ts` thêm `page`, `page-en`, `page-404`, `admin-pages`, `admin-page-edit`, `admin-page-edit-error`.
+  - `docs/phase-4-frontend.md` mục 8 ghi B6 `(**đã xong**)`.
+- Màn kết quả tìm kiếm `/search?q=` (UC19, việc A7 phase 4, nhánh `feature/fe-search`), markup theo `html/public/search.html`, danh sách làm theo trang chủ:
+  - Route `/search` trong nhóm `public-layout`, không cần đăng nhập, nạp lười, `title` `common.search`. `SearchService` gọi `GET /search?q=&page=`.
+  - `SearchPageComponent`: từ khóa và trang đọc từ URL, nên ô tìm trên header, ô tìm của màn và nút Back cho cùng kết quả. Từ khóa được trim và chuẩn hóa NFC như backend; ngoài 2-100 ký tự thì hiện `validation.search_length` dưới ô, không gọi API. `/search` không có `?q=` thì chỉ hiện ô nhập. Tìm từ khóa mới thì về trang 1; `?page=` vượt trang cuối thì về trang cuối.
+  - Không có kết quả thì hiện trạng thái rỗng kèm 3 gợi ý và nút về trang chủ. Đổi ngôn ngữ thì tìm lại cùng từ khóa ở ngôn ngữ mới. Lỗi 4xx hiện toast `error.<code>`, lỗi mạng / 5xx do `errorInterceptor` hiện toast; gửi lại cùng từ khóa sau khi lỗi thì tìm lại.
+  - Ô nhập không có `maxlength` như bản HTML: dán từ khóa quá dài thì báo lỗi thay vì bị cắt bớt. Dùng key dịch có sẵn, không thêm key mới.
+  - Test: `search-page.component.spec.ts`; e2e `e2e/search.e2e.ts`; `screens.e2e.ts` thêm `search`, `search-en`, `search-empty`, `search-invalid`.
+  - `docs/phase-4-frontend.md` mục 8 ghi A7 `(**đã xong**)`; `frontend/README.md` cập nhật mục "Màn danh sách public".
 - Khối bình luận trong trang chi tiết bài (UC08, việc B5 phase 4, nhánh `feature/fe-comments`):
   - `CommentsService` + `comments.models.ts` (`features/posts/comments/`): `GET /post-translations/:id/comments` (50 bình luận/trang), `POST` bình luận hoặc trả lời (`parentId`), `DELETE /comments/:id`.
   - `CommentSectionComponent` thay khung của A3: tải lại theo `translationId()`; người đã đăng nhập có form bình luận (1–1000 ký tự, đếm ký tự, lỗi dưới ô); khách thấy lời mời đăng nhập kèm `returnUrl`. Trả lời một cấp (chỉ bình luận gốc có nút "Trả lời"), nhãn "Tác giả" cho chủ bài.
@@ -633,6 +656,9 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Changed
 
+- `docs/requirements.md`: máy ảo dùng GitHub OAuth App riêng (mỗi app chỉ có một callback); `ecosystem.config.js` nằm trong `backend/`; Super Admin ở production tạo bằng `npm run admin:create`.
+- `CLAUDE.md`: ghi dự án đang ở phase 4, thêm `frontend/` vào bảng thư mục, các lệnh của `frontend/` và tài liệu phase 4, 5. `README.md`: thêm `frontend/` vào địa chỉ local và cấu trúc, thêm tài liệu phase 4, 5 và `frontend/README.md`.
+- `docs/phase-4-frontend.md`: cập nhật trạng thái việc đến 15/12. Mục 8.2 đánh dấu `(**đã xong**)` cho các việc đợt 1-4 và ghi việc còn lại (B6, A7, C5, A8); mục 8.3 thêm số PR, ngày merge cho A5, A6, B3, B4, B5, C2, C3, C4.
 - `html/admin/users.html` (UC14): badge "Đã khóa" đổi từ `status-badge--muted` (chấm xám) sang `status-badge--danger` (chấm đỏ), như màn Angular `/admin/users`.
 - `GET /auth/github` (UC20) chuyển sang GitHub kèm `prompt=select_account`, như Google: luôn hiện màn chọn tài khoản GitHub thay vì tự đăng nhập bằng tài khoản đang mở trên trình duyệt. passport-github2 không chuyển `prompt` từ options của guard nên `GithubStrategy` override `authorizationParams()`. Unit test `github.strategy.spec.ts`, e2e `oauth.e2e-spec.ts` và Postman folder `11 - OAuth` kiểm tra tham số này; `docs/phase-3-backend.md` mục 4.1 sửa theo.
 - Ví dụ đổi cổng MySQL trong `docker-compose.yml`, `backend/README.md`, `docs/phase-3-huong-dan.md` mục 9 đổi `MYSQL_HOST_PORT=3307` thành `13306`: trên Windows, Hyper-V/WinNAT hay giữ dải 3307-3406 nên Docker không mở được cổng 3307 mà không báo lỗi, backend báo `ECONNREFUSED 127.0.0.1:3307` dù container `healthy`. `docs/phase-3-huong-dan.md` thêm dòng xử lý lỗi này (xem dải bị giữ bằng `netsh interface ipv4 show excludedportrange protocol=tcp`).
@@ -715,6 +741,8 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Fixed
 
+- `GET /auth/google`, `GET /auth/github` khi chưa đặt client id / secret (UC20): chuyển hướng về `/oauth/callback?error=OAUTH_FAILED` để màn đăng nhập báo lỗi, thay vì đưa người dùng sang trang lỗi của Google, GitHub.
+- Skeleton thẻ bài (`.post-card--skeleton`, ở trang chủ, danh mục, tìm kiếm và "Đọc nhiều nhất"): avatar chờ bị dẹt 24×12px vì nhận chiều cao của thanh chữ; nay tròn 24×24px. Sửa `_post-card.scss` ở cả `frontend/` và `html/` (build lại `html/css/main.css`).
 - `/admin/posts` (UC13), `/admin/categories` (UC15): đổi bộ lọc hoặc trang mà tải lỗi thì bỏ danh sách và phân trang cũ, trước đây vẫn hiện kết quả cũ dưới bộ lọc mới.
 - Menu thao tác ⋯ ở màn `/admin/languages` (`languages-page.component.html`) và `/admin/posts` (`admin-posts-page.component.html`): `ngbDropdown` dùng `container="body"` và `placement="bottom-end top-end"` như màn `/admin/categories`. Menu gắn vào `body` khi mở nên không bị `overflow` của `.table-responsive` cắt (trước đây menu của dòng cuối bị che, phải cuộn trong bảng mới thấy các mục phía dưới như "Xóa"). E2e `admin-posts.e2e.ts`, `admin-languages.e2e.ts` tìm mục menu trong `.dropdown-menu.show` thay vì trong dòng, thêm kiểm tra nút "Xóa" nằm trong khung nhìn; `e2e/README.md` mục "Viết test" cập nhật cách tìm mục menu.
 - Câu `auth.reset_sent_suffix` ("Link có hiệu lực trong 30 phút" / "valid for 30 minutes") sửa thành 15 phút cho khớp UC03 và backend (`CacheTtl.resetToken` = 15 phút): `html/i18n/vi.json`, `en.json`, `html/public/forgot-password.html`, `frontend/public/i18n/vi.json`, `en.json` (việc A6 phase 4).

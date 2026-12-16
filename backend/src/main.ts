@@ -11,10 +11,10 @@ async function bootstrap() {
   configureApp(app);
   setupSwagger(app);
 
-  const port = app
-    .get<ConfigService<AppConfig, true>>(ConfigService)
-    .get('port', { infer: true });
-  await app.listen(port);
+  const config = app.get<ConfigService<AppConfig, true>>(ConfigService);
+  const port = config.get('port', { infer: true });
+  const host = config.get('host', { infer: true });
+  await (host ? app.listen(port, host) : app.listen(port));
   Logger.log(`API: http://localhost:${port}/api/v1`, 'Bootstrap');
   Logger.log(`Swagger: http://localhost:${port}/api-docs`, 'Bootstrap');
 }

@@ -485,15 +485,17 @@ Theo requirements 1.4. Hồ sơ cá nhân UC12 trả về B (phase 3 chuyển ph
 
 | Đợt | Việc | Bắt đầu được khi | Mở đường cho |
 | --- | --- | --- | --- |
-| 1 | A1 | Ngay từ đầu | Mọi việc còn lại |
-| 2 | A2, A3, C1, C2, B1 | A1 đã merge | A2 → B2, B3, B4. A3 → B5, C4. C1 → mọi màn cần toast |
-| 3 | A4, B2, B3, C3 | A4 chờ A1. B2, B3 chờ A2. C3 chờ C2 | A4 → A5, B6 |
-| 4 | A5, A6, B4, B5, C4 | A5 chờ A4. A6 chờ A1. B4 chờ A2. B5 chờ A3. C4 chờ A3, C3 | |
-| 5 | B6, A7 | B6 chờ A4 và B0 (B6 backend của phase 3). A7 chờ A1 | |
+| 1 | A1 (**đã xong**) | Ngay từ đầu | Mọi việc còn lại |
+| 2 | A2 (**đã xong**), A3 (**đã xong**), C1 (**đã xong**), C2 (**đã xong**), B1 (**đã xong**) | A1 đã merge | A2 → B2, B3, B4. A3 → B5, C4. C1 → mọi màn cần toast |
+| 3 | A4 (**đã xong**), B2 (**đã xong**), B3 (**đã xong**), C3 (**đã xong**) | A4 chờ A1. B2, B3 chờ A2. C3 chờ C2 | A4 → A5, B6 |
+| 4 | A5 (**đã xong**), A6 (**đã xong**), B4 (**đã xong**), B5 (**đã xong**), C4 (**đã xong**) | A5 chờ A4. A6 chờ A1. B4 chờ A2. B5 chờ A3. C4 chờ A3, C3 | |
+| 5 | B6 (**đã xong**), A7 (**đã xong**) | B6 chờ A4 và B0 (B6 backend của phase 3). A7 chờ A1 | |
 | 6 | C5 (kiểm tra tổng) | Mọi việc Must đã merge | A8, các PR sửa lỗi |
 | 7 | A8 | C5 đã merge | Kết thúc phase: merge `dev` → `master` |
 
 Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** (chặn 3 việc của B) và **A4** (chặn A5, B6). Ưu tiên review và merge ba việc này sớm.
+
+Cập nhật 15/12: đợt 1-4 xong hết (B5 PR #100, B4 PR #101 merge 15/12). A7 đã xong. Việc chưa xong: B6, C5, A8. B6 bắt đầu được ngay (A4, B0 đã merge). Việc đang chặn nhiều người nhất là **B6**, việc Must cuối cùng (chặn C5, qua đó chặn A8).
 
 ### 8.3. Việc của từng người
 
@@ -505,9 +507,9 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | A2 (**đã xong**: PR #80 merge 04/12) | **Màn mẫu danh sách admin**: `/admin/posts` (UC13 danh sách, lọc, xóa) | A1 | **Merge sớm** vì B2, B3, B4 copy theo. Có đủ: bảng, lọc trên query string, phân trang, skeleton, rỗng, `confirm-dialog` có `action`, toast |
 | A3 (**đã xong**: PR #85 merge 07/12) | Chi tiết bài `/posts/:slug` (UC06): nội dung, bài liên quan, dòng ngôn ngữ, đổi slug khi đổi ngôn ngữ; chỗ đặt khối bình luận | A1 | Mở đường cho B5, C4 |
 | A4 (**đã xong**: PR #87 merge 08/12) | Component `rich-text-editor` (mục 3.8) + upload ảnh | A1 | **Merge sớm** vì A5, B6 cần. Đặt một màn thử tạm trong PR để review, xóa trước khi merge. Màn thử `/admin/editor-demo` sót lại khi merge, đã xóa ở A5 (nhánh `feature/fe-post-form`) |
-| A5 (**đã xong**) | `/admin/posts/new`, `/admin/posts/:id/edit` (UC13): `thumb-upload`, ô chọn nhiều bản dịch, tab ngôn ngữ, xem trước, luồng lưu nhiều bước | A4 | Phần lớn nhất của phase. Có thể tách 2 PR: tạo bài, rồi sửa bài và bản dịch |
-| A6 (**đã xong**) | `/register` (UC01), `/forgot-password`, `/reset-password` (UC03), nút OAuth + `/oauth/callback` (UC20) | A1 | Nút OAuth trên `/login` đã có (A1); `/register` chép theo. `/login?oauthError=<code>` hiện `error.<code>` (câu chung cho Google và GitHub), nên `auth.error.oauth_no_email` (chỉ nhắc Github) không còn dùng ở Angular, chỉ cần sửa ở `html/` nếu giữ |
-| A7 | Tìm kiếm `/search` (UC19, Should) | A1 | Dùng lại `post-card`, `pagination` |
+| A5 (**đã xong**: PR #90, #94 merge 11/12) | `/admin/posts/new`, `/admin/posts/:id/edit` (UC13): `thumb-upload`, ô chọn nhiều bản dịch, tab ngôn ngữ, xem trước, luồng lưu nhiều bước | A4 | Phần lớn nhất của phase. Có thể tách 2 PR: tạo bài, rồi sửa bài và bản dịch |
+| A6 (**đã xong**: PR #97 merge 12/12) | `/register` (UC01), `/forgot-password`, `/reset-password` (UC03), nút OAuth + `/oauth/callback` (UC20) | A1 | Nút OAuth trên `/login` đã có (A1); `/register` chép theo. `/login?oauthError=<code>` hiện `error.<code>` (câu chung cho Google và GitHub), nên `auth.error.oauth_no_email` (chỉ nhắc Github) không còn dùng ở Angular, chỉ cần sửa ở `html/` nếu giữ |
+| A7 (**đã xong**) | Tìm kiếm `/search` (UC19, Should) | A1 | Dùng lại `post-card`, `pagination` |
 | A8 | Duyệt lỗi C báo ở C5 thuộc phần nền, kiểm tra `ng build` production, merge `dev` → `master` | C5 | |
 
 #### B
@@ -517,10 +519,10 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | B0 (**đã xong**: PR #72 merge 28/11) | B6 backend của phase 3 (trang tĩnh UC11, UC18) | | Việc còn lại của phase 3, làm trước |
 | B1 (**đã xong**: PR #79 merge 04/12) | Hồ sơ cá nhân `/profile` (UC12) | A1 | Copy cách làm của màn đăng nhập (A1). Đổi avatar, tên thì header đổi theo |
 | B2 (**đã xong**: PR #86 merge 08/12) | Ngôn ngữ `/admin/languages` (UC16) | A2 | Copy màn mẫu `/admin/posts`. Modal thêm/sửa dùng `NgbModal` |
-| B3 (**đã xong**) | Danh mục `/admin/categories` (UC15) | A2 | Cột và ô tên theo danh sách ngôn ngữ đang hoạt động |
-| B4 (**đã xong**) | Người dùng `/admin/users` (UC14) | A2 | |
-| B5 (**đã xong**) | Khối bình luận (UC08) trong `/posts/:slug` | A3 | Component `app-comment-section` trong `features/posts/comments/` (A3 đã tạo khung: section, tiêu đề `#comments` có số bình luận), nhận `translationId`, `[(commentCount)]` (gồm cả trả lời, từ `GET /posts/:slug`, đổi khi gửi, xóa). Quyền xóa theo `canDelete` của từng bình luận. Tải theo `translationId()`: đổi ngôn ngữ có thể chỉ đổi input mà giữ component |
-| B6 | `/pages/:key` (UC11), link header/footer từ `GET /pages`, `/admin/pages`, `/admin/pages/:key/edit` (UC18) | A4, B0 | Dùng lại `rich-text-editor`, tab ngôn ngữ giống màn sửa bài |
+| B3 (**đã xong**: PR #95 merge 12/12) | Danh mục `/admin/categories` (UC15) | A2 | Cột và ô tên theo danh sách ngôn ngữ đang hoạt động |
+| B4 (**đã xong**: PR #101 merge 15/12) | Người dùng `/admin/users` (UC14) | A2 | |
+| B5 (**đã xong**: PR #100 merge 15/12) | Khối bình luận (UC08) trong `/posts/:slug` | A3 | Component `app-comment-section` trong `features/posts/comments/` (A3 đã tạo khung: section, tiêu đề `#comments` có số bình luận), nhận `translationId`, `[(commentCount)]` (gồm cả trả lời, từ `GET /posts/:slug`, đổi khi gửi, xóa). Quyền xóa theo `canDelete` của từng bình luận. Tải theo `translationId()`: đổi ngôn ngữ có thể chỉ đổi input mà giữ component |
+| B6 (**đã xong**) | `/pages/:key` (UC11), link header/footer từ `GET /pages`, `/admin/pages`, `/admin/pages/:key/edit` (UC18) | A4, B0 | Dùng lại `rich-text-editor`, tab ngôn ngữ giống màn sửa bài |
 
 #### C
 
@@ -528,9 +530,9 @@ Việc chặn nhiều người nhất: **A1** (chặn tất cả), rồi **A2** 
 | --- | --- | --- | --- |
 | C0 (**đã xong**: PR #81 merge 04/12) | C3 của phase 3 (kiểm tra tổng backend) | | Việc còn lại của phase 3, làm trong lúc chờ A1 |
 | C1 (**đã xong**: PR #84 merge 07/12) | `ToastService` + component toast; `ThemeService` + nút đổi theme + script chặn trong `index.html` (UC10) | A1 | **Merge sớm** vì mọi màn có thông báo đều cần toast. Theo `html/js/theme.js` và `components/_toast.scss` |
-| C2 (**đã xong**) | Trang chủ `/` (UC05): chip danh mục, danh sách thẻ bài, phân trang, sidebar | A1 | Dùng `post-card`, `pagination`, `empty-state` của A1. Gặp chỗ chưa rõ thì hỏi A trước khi làm |
-| C3 (**đã xong**) | Bài theo danh mục `/categories/:slug` (UC07) | C2 | Dùng lại phần danh sách của C2 |
-| C4 (**đã xong**) | Bộ chọn ngôn ngữ trên header và offcanvas (UC09): danh sách từ `LanguageService`, đổi ngôn ngữ | A3, C3 | `LanguageService` đã có ở A1, C chỉ làm giao diện và gọi `use(code)`. Đổi slug khi đổi ngôn ngữ đã làm sẵn: chi tiết bài ở A3, trang danh mục ở C3 |
+| C2 (**đã xong**: PR #89 merge 11/12) | Trang chủ `/` (UC05): chip danh mục, danh sách thẻ bài, phân trang, sidebar | A1 | Dùng `post-card`, `pagination`, `empty-state` của A1. Gặp chỗ chưa rõ thì hỏi A trước khi làm |
+| C3 (**đã xong**: PR #96 merge 12/12) | Bài theo danh mục `/categories/:slug` (UC07) | C2 | Dùng lại phần danh sách của C2 |
+| C4 (**đã xong**: PR #98 merge 13/12) | Bộ chọn ngôn ngữ trên header và offcanvas (UC09): danh sách từ `LanguageService`, đổi ngôn ngữ | A3, C3 | `LanguageService` đã có ở A1, C chỉ làm giao diện và gọi `use(code)`. Đổi slug khi đổi ngôn ngữ đã làm sẵn: chi tiết bài ở A3, trang danh mục ở C3 |
 | C5 | Kiểm tra tổng theo mục 9: kịch bản mọi UC Must bằng 4 vai trò, 360px / 768px / 1280px, sáng/tối, `vi`/`en`, Chrome / Edge / Firefox; ghi lỗi thành danh sách, lỗi trong một màn chuyển người làm màn đó, lỗi phần nền chuyển A | Mọi việc Must | Làm sau cùng. Ghi danh sách lỗi vào mô tả PR |
 
 Hướng dẫn từng bước (cài máy, chạy frontend, quy trình làm một màn, checklist, Git): [phase-4-huong-dan.md](phase-4-huong-dan.md).

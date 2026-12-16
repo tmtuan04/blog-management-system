@@ -1,6 +1,10 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { switchMap } from 'rxjs';
+import { LanguageService } from '../../core/i18n/language.service';
+import { StaticPagesService } from '../../core/public/static-pages.service';
 import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
 import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
 
@@ -32,13 +36,26 @@ import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme
       </main>
 
       <footer class="auth-layout__footer">
-        <!-- B6: link lấy từ GET /pages, trang bị ẩn thì không hiện (UC11) -->
-        <a routerLink="/pages/about">{{ 'footer.about' | translate }}</a>
-        <a routerLink="/pages/contact">{{ 'footer.contact' | translate }}</a>
-        <a routerLink="/pages/privacy">{{ 'footer.privacy' | translate }}</a>
+        <!-- Trang bị ẩn thì không có link (UC11) -->
+        @for (link of staticPages.footerLinks(); track link.key) {
+          <a [routerLink]="['/pages', link.key]">{{
+            link.label | translate
+          }}</a>
+        }
       </footer>
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AuthLayoutComponent {}
+export class AuthLayoutComponent {
+  protected readonly staticPages = inject(StaticPagesService);
+
+  constructor() {
+    toObservable(inject(LanguageService).current)
+      .pipe(
+        switchMap(() => this.staticPages.refresh()),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
+  }
+}

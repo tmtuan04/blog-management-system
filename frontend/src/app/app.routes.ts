@@ -13,7 +13,7 @@ import { PublicLayoutComponent } from './layouts/public-layout/public-layout.com
  * Mỗi nhóm dưới đây là một layout, màn hình là route con của nhóm. Nạp lười:
  * - Khu vực nhiều màn: `features/<khu vực>/<khu vực>.routes.ts` export default Routes, rồi
  *   `{ path: 'categories', loadChildren: () => import('./features/categories/categories.routes') }`.
- * - Màn đơn lẻ: `{ path: 'search', title: 'search.title', loadComponent: () => import('...') }`.
+ * - Màn đơn lẻ: `{ path: 'search', title: 'common.search', loadComponent: () => import('...') }`.
  * - `title` là key dịch (TranslatedTitleStrategy). Màn có tiêu đề theo dữ liệu thì bỏ `title`, dùng `PageTitle`.
  *
  * Thứ tự các nhóm có ý nghĩa, không đổi:
@@ -60,6 +60,22 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/posts/post-detail-page.component').then(
             (m) => m.PostDetailPageComponent,
+          ),
+      },
+      // Không khai báo `title`: màn tự đặt tiêu đề trang bằng PageTitle
+      {
+        path: 'pages/:key',
+        loadComponent: () =>
+          import('./features/pages/static-page.component').then(
+            (m) => m.StaticPageComponent,
+          ),
+      },
+      {
+        path: 'search',
+        title: 'common.search',
+        loadComponent: () =>
+          import('./features/search/search-page.component').then(
+            (m) => m.SearchPageComponent,
           ),
       },
       {
@@ -144,7 +160,12 @@ export const routes: Routes = [
             data: { roles: ['super_admin'] },
             loadChildren: () => import('./features/admin/users/users.routes'),
           },
-          // 'pages', 'pages/:key/edit' (B6)
+          {
+            path: 'pages',
+            canActivate: [roleGuard],
+            data: { roles: ['super_admin'] },
+            loadChildren: () => import('./features/admin/pages/pages.routes'),
+          },
         ],
       },
     ],

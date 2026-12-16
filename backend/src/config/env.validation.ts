@@ -11,6 +11,8 @@ export const envValidationSchema = Joi.object({
     .valid('development', 'test', 'production')
     .default('development'),
   PORT: Joi.number().port().default(3000),
+  // Rỗng = nghe mọi địa chỉ. Production sau Nginx đặt 127.0.0.1 (phase 5)
+  HOST: Joi.string().allow('').default(''),
   FRONTEND_URL: Joi.string().uri().required(),
 
   DB_HOST: Joi.string().required(),

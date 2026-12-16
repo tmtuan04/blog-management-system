@@ -95,7 +95,9 @@
     "page_edit": {
       "content_placeholder": "Enter page content...",
       "default_language": "Default",
+      "document_title": "Edit static page",
       "error_summary": "Not saved yet. Fix the tabs marked with a red dot, then click Save again.",
+      "leave_warning": "Unsaved changes to this page will be lost.",
       "optional_hint": "Optional. Fill in both title and content, or leave both empty to show the {{default_language}} version on the {{language}} page.",
       "page_title": "Title",
       "public_url": "Public URL",
@@ -487,6 +489,7 @@
     "page_translation_pair": "Fill in both title and content, or leave both empty.",
     "password_mismatch": "The passwords do not match.",
     "password_weak": "Password must be at least 8 characters and include letters and numbers.",
+    "page_translation_title_length": "The title must be between 2 and 255 characters.",
     "post_title_length": "The title must be between 5 and 255 characters.",
     "required": "Please fill in this field.",
     "search_length": "Keywords must be between 2 and 100 characters."

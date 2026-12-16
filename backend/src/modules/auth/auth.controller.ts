@@ -165,11 +165,12 @@ export class AuthController {
   @ApiOperation({
     summary: 'UC20 - Đăng nhập bằng GitHub',
     description:
-      'Mở bằng trình duyệt (không gọi bằng XHR). Chuyển hướng sang trang đăng nhập GitHub, xong thì GitHub gọi /auth/github/callback.',
+      'Mở bằng trình duyệt (không gọi bằng XHR). Chuyển hướng sang trang đăng nhập GitHub, xong thì GitHub gọi /auth/github/callback. Chưa cấu hình GitHub: chuyển hướng về `/oauth/callback?error=OAUTH_FAILED` của frontend.',
   })
   @ApiFoundResponse({ description: 'Chuyển hướng sang GitHub' })
-  githubLogin(): void {
-    // GithubAuthGuard đã chuyển hướng sang GitHub
+  async githubLogin(@Res() res: Response): Promise<void> {
+    // Đã cấu hình thì GithubAuthGuard chuyển hướng sang GitHub, không chạy tới đây
+    res.redirect(await this.authService.oauthRedirectUrl(null));
   }
 
   @Public()
@@ -190,11 +191,12 @@ export class AuthController {
   @ApiOperation({
     summary: 'UC20 - Đăng nhập bằng Google',
     description:
-      'Mở bằng trình duyệt (không gọi bằng XHR). Chuyển hướng sang trang chọn tài khoản Google, xong thì Google gọi /auth/google/callback. Chỉ chạy với callback `localhost` (Google không nhận callback là địa chỉ IP).',
+      'Mở bằng trình duyệt (không gọi bằng XHR). Chuyển hướng sang trang chọn tài khoản Google, xong thì Google gọi /auth/google/callback. Chưa cấu hình Google: chuyển hướng về `/oauth/callback?error=OAUTH_FAILED` của frontend. Chỉ chạy với callback `localhost` (Google không nhận callback là địa chỉ IP).',
   })
   @ApiFoundResponse({ description: 'Chuyển hướng sang Google' })
-  googleLogin(): void {
-    // GoogleAuthGuard đã chuyển hướng sang Google
+  async googleLogin(@Res() res: Response): Promise<void> {
+    // Đã cấu hình thì GoogleAuthGuard chuyển hướng sang Google, không chạy tới đây
+    res.redirect(await this.authService.oauthRedirectUrl(null));
   }
 
   @Public()
