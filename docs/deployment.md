@@ -8,10 +8,10 @@ Làm theo từ trên xuống, từ máy ảo trống đến khi mở được bl
 | 2 | Hệ điều hành, SSH, tường lửa | Đã chạy 16/12/2026, trừ mục 2.4 |
 | 3 | MySQL | Đã chạy 16/12/2026 |
 | 4 | Redis | Đã chạy 16/12/2026 |
-| 5 | Backend | **Chưa chạy trên máy ảo**, trừ mục 5.1 |
-| 6 | Frontend | **Chưa chạy trên máy ảo** |
-| 7 | Nginx | **Chưa chạy trên máy ảo** |
-| 8 | Kiểm tra | **Chưa chạy trên máy ảo** |
+| 5 | Backend | Đã chạy 16/12/2026 (có `SEED_DEMO=true`, không dùng mục 5.5) |
+| 6 | Frontend | Đã chạy 16/12/2026 |
+| 7 | Nginx | Đã chạy 16/12/2026 |
+| 8 | Kiểm tra | Đã chạy 16/12/2026 |
 
 Quy ước:
 
@@ -83,7 +83,7 @@ Lỡ đặt username khác `deploy` thì tạo thêm, rồi dùng `deploy` từ 
 | Hiện tượng | Cách xử lý |
 | --- | --- |
 | `watchdog: BUG: soft lockup`, máy rất chậm | Windows thiếu RAM: tắt Docker Desktop, chạy `wsl --shutdown` |
-| Khởi động đứng yên quá 3 phút, chưa tới `login:` | **Machine → Reset**. Bị thường xuyên thì giảm còn 1 CPU |
+| Khởi động lâu | Đợi ít nhất 5 phút: có lần MySQL và blog mất hơn 3 phút mới lên. Quá 5 phút mà màn hình vẫn đứng yên, chưa tới `login:` thì **Machine → Reset**. Bị thường xuyên thì giảm còn 1 CPU |
 | SSH `Connection timed out` | Máy ảo chưa bật. Nó không tự bật cùng Windows |
 
 Tắt máy ảo bằng `sudo poweroff`, không tắt ngang.
@@ -361,7 +361,7 @@ npm ci
 npm run build
 sudo mkdir -p /var/www/blog
 sudo chown deploy:deploy /var/www/blog
-rsync -a --delete dist/blog-frontend/browser/ /var/www/blog/
+rsync -a --delete dist/frontend/browser/ /var/www/blog/
 ls /var/www/blog             # có index.html
 ```
 
@@ -397,7 +397,7 @@ curl -s http://127.0.0.1/api/v1/languages                      # "success":true
 - [ ] Đăng nhập GitHub được. Nút Google quay về màn đăng nhập kèm thông báo lỗi.
 - [ ] Email quên mật khẩu có link bắt đầu bằng `http://192.168.56.10/reset-password`.
 - [ ] Ảnh 2 MB tải lên được; ảnh 3 MB bị từ chối bằng thông báo của blog, không phải trang 413 của Nginx.
-- [ ] `sudo reboot`, đợi máy lên, không làm gì thêm, trang vẫn chạy.
+- [ ] `sudo reboot`, đợi khoảng 5 phút, không làm gì thêm, trang vẫn chạy.
 - [ ] `sudo mysql` bị từ chối.
 - [ ] `ls -l ~/blog/backend/.env` là `-rw-------`; `ps -o user= -p $(pgrep -f dist/main.js)` là `deploy`.
 - [ ] **[Windows]** Chỉ cổng 22 và 80 mở:
@@ -416,7 +416,7 @@ cd backend && npm ci && npm run build
 NODE_ENV=production npm run db:migrate
 pm2 reload blog-api
 cd ../frontend && npm ci && npm run build
-rsync -a --delete dist/blog-frontend/browser/ /var/www/blog/
+rsync -a --delete dist/frontend/browser/ /var/www/blog/
 ```
 
 Không chạy lại `db:seed`. `deploy/nginx.conf` có thay đổi thì copy lại như bước 7 rồi `sudo nginx -t && sudo systemctl reload nginx`.
