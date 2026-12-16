@@ -36,7 +36,9 @@ Tài khoản mẫu (sau khi seed), mật khẩu chung `Password123`:
 | `owner2@blog.local` (Trần Thị Bình) | `blog_owner` |
 | `user@blog.local` (Lê Minh Cường) | `user`, chỉ đăng nhập bằng Github nên không có mật khẩu |
 
-Seeder copy ảnh mẫu từ `database/seed-data/images/` vào `UPLOAD_DIR`. Khi `NODE_ENV=production`, seeder chỉ nạp dữ liệu hệ thống (roles, languages, trang tĩnh) và bỏ qua tài khoản, danh mục, bài viết, bình luận mẫu.
+Seeder copy ảnh mẫu từ `database/seed-data/images/` vào `UPLOAD_DIR`. Khi `NODE_ENV=production`, seeder chỉ nạp dữ liệu hệ thống (roles, languages, trang tĩnh) và bỏ qua tài khoản, danh mục, bài viết, bình luận mẫu. Đặt `SEED_DEMO=true` kèm `SEED_DEMO_PASSWORD` trước lần seed đầu tiên thì nạp cả dữ liệu mẫu, tài khoản mẫu dùng mật khẩu đó thay cho `Password123`.
+
+Deploy lên máy ảo: [docs/deployment.md](../docs/deployment.md).
 
 ## Lệnh
 
@@ -50,6 +52,7 @@ Seeder copy ảnh mẫu từ `database/seed-data/images/` vào `UPLOAD_DIR`. Khi
 | `npm run db:migrate` | Chạy migrations |
 | `npm run db:migrate:undo:all` | Rollback mọi migration |
 | `npm run db:seed` / `db:seed:undo` | Nạp / xóa dữ liệu mẫu |
+| `npm run admin:create` | Tạo tài khoản Super Admin (cần `npm run build` trước). Hỏi trên terminal, hoặc đọc `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` |
 | `npm run db:test:migrate` | Chạy migrations trên database test |
 
 Các lệnh `test*` chạy Jest với `node --experimental-vm-modules` vì `sanitize-html` 2.18 dùng `htmlparser2` dạng ESM. Gọi Jest trực tiếp (`npx jest`) sẽ báo lỗi "Must use import to load ES Module".
@@ -65,6 +68,7 @@ postman collection run docs/postman/blog-api.postman_collection.json -e docs/pos
 ```text
 database/            # sequelize-cli: config.js, migrations/, seeders/, seed-data/ (JSON + ảnh mẫu)
 src/
+  cli/               # Lệnh chạy tay: admin:create
   config/            # Đọc + validate biến môi trường (Joi)
   common/            # decorators, guards, filters, interceptors, pipes, middleware, dto, utils
   infra/             # database, redis (CacheService), upload, mail

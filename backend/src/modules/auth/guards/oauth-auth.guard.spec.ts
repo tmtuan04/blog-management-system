@@ -1,4 +1,5 @@
-import { Logger } from '@nestjs/common';
+import { ExecutionContext, Logger } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import { OauthProfile } from '../oauth.types';
 import {
   GithubAuthGuard,
@@ -10,6 +11,8 @@ import {
 interface OauthGuardInternals {
   getAuthenticateOptions(): object;
   handleRequest(err: unknown, user: unknown): unknown;
+  canActivate(context: ExecutionContext): unknown;
+  config: { get(): unknown };
 }
 
 const create = (guard: ReturnType<typeof OauthAuthGuard>) =>
@@ -63,5 +66,38 @@ describe('OauthAuthGuard', () => {
 
   it('GitHub không truyền tham số thêm', () => {
     expect(create(GithubAuthGuard).getAuthenticateOptions()).toEqual({});
+  });
+
+  describe('provider chưa cấu hình', () => {
+    const CONFIGURED = { clientId: 'id', clientSecret: 'secret' };
+    const context = {} as ExecutionContext;
+    let passport: jest.SpyInstance;
+
+    const guardWith = (google: object) => {
+      const guard = create(GoogleAuthGuard);
+      guard.config = { get: () => ({ google, github: CONFIGURED }) };
+      return guard;
+    };
+
+    beforeEach(() => {
+      const base = AuthGuard('google').prototype as {
+        canActivate: () => Promise<boolean>;
+      };
+      passport = jest.spyOn(base, 'canActivate').mockResolvedValue(true);
+    });
+
+    it.each([
+      { clientId: '', clientSecret: '' },
+      { clientId: 'id', clientSecret: '' },
+    ])('%j: cho qua, không gọi passport, có ghi log', (google) => {
+      expect(guardWith(google).canActivate(context)).toBe(true);
+      expect(passport).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledWith('Chưa cấu hình đăng nhập google');
+    });
+
+    it('đã cấu hình: giao cho passport', async () => {
+      await guardWith(CONFIGURED).canActivate(context);
+      expect(passport).toHaveBeenCalledWith(context);
+    });
   });
 });
