@@ -176,17 +176,13 @@ describe('PostCardComponent', () => {
     expect(el.querySelector('.post-card__category')).toBeNull();
   });
 
-  it('compact: h3, không tóm tắt, ảnh, ngày, danh mục', () => {
+  it('compact: h3, có ảnh, không tóm tắt, ngày, danh mục', () => {
     const el = render(POST, 'compact');
     expect(
       el.querySelector('.post-card--compact h3.post-card__title'),
     ).not.toBeNull();
-    for (const sel of [
-      '.post-card__excerpt',
-      '.post-card__thumb',
-      'time',
-      '.post-card__category',
-    ]) {
+    expect(el.querySelector('.post-card__thumb img')).not.toBeNull();
+    for (const sel of ['.post-card__excerpt', 'time', '.post-card__category']) {
       expect(el.querySelector(sel)).toBeNull();
     }
   });

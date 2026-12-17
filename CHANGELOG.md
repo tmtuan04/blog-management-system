@@ -656,6 +656,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Changed
 
+- Sidebar "Đọc nhiều nhất" (UC05) ở trang chủ, danh mục, tìm kiếm: mỗi bài có thêm ảnh thumbnail 80×53 bên phải; bài không có ảnh thì chữ giãn hết chiều rộng. `app-post-card` `variant="compact"` và `.post-card--compact` hiện `.post-card__thumb`, khung chờ cũng có ô ảnh; sửa cả `frontend/` và `html/`.
 - `docs/requirements.md`: máy ảo dùng GitHub OAuth App riêng (mỗi app chỉ có một callback); `ecosystem.config.js` nằm trong `backend/`; Super Admin ở production tạo bằng `npm run admin:create`.
 - `CLAUDE.md`: ghi dự án đang ở phase 4, thêm `frontend/` vào bảng thư mục, các lệnh của `frontend/` và tài liệu phase 4, 5. `README.md`: thêm `frontend/` vào địa chỉ local và cấu trúc, thêm tài liệu phase 4, 5 và `frontend/README.md`.
 - `docs/phase-4-frontend.md`: cập nhật trạng thái việc đến 15/12. Mục 8.2 đánh dấu `(**đã xong**)` cho các việc đợt 1-4 và ghi việc còn lại (B6, A7, C5, A8); mục 8.3 thêm số PR, ngày merge cho A5, A6, B3, B4, B5, C2, C3, C4.
