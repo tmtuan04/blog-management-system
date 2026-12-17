@@ -742,6 +742,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Fixed
 
+- Khách đăng nhập từ bài viết (UC02, UC08, UC20) quay lại đúng bài thay vì về `/`: đăng nhập Google / GitHub nhớ trang qua `sessionStorage` (`auth.oauthReturnUrl`), `/register` giữ `returnUrl` khi chuyển sang `/login`, "Đăng nhập" và "Bắt đầu" trên header kèm `returnUrl`. `safeReturnUrl` chuyển sang `core/auth/return-url.ts`.
 - `docs/deployment.md` bước 6 và mục cập nhật phiên bản: đường dẫn bản build Angular là `dist/frontend/browser/`, không phải `dist/blog-frontend/browser/`. Cập nhật trạng thái bước 5-8 (đã chạy trên máy ảo) và thời gian chờ khi khởi động.
 - `GET /auth/google`, `GET /auth/github` khi chưa đặt client id / secret (UC20): chuyển hướng về `/oauth/callback?error=OAUTH_FAILED` để màn đăng nhập báo lỗi, thay vì đưa người dùng sang trang lỗi của Google, GitHub.
 - Skeleton thẻ bài (`.post-card--skeleton`, ở trang chủ, danh mục, tìm kiếm và "Đọc nhiều nhất"): avatar chờ bị dẹt 24×12px vì nhận chiều cao của thanh chữ; nay tròn 24×24px. Sửa `_post-card.scss` ở cả `frontend/` và `html/` (build lại `html/css/main.css`).

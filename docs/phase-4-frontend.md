@@ -166,6 +166,7 @@ Theo Q1 của phase 3: refresh token gửi qua body, frontend lưu `localStorage
 | Hết hạn | `refreshInterceptor`: gặp 401 có `code: TOKEN_EXPIRED` thì gọi `POST /auth/refresh` **một lần** cho mọi request đang chờ (dùng chung một Observable), lưu cặp token mới, gửi lại request cũ. Refresh lỗi thì xóa token, chuyển `/login?returnUrl=<url hiện tại>&sessionError=TOKEN_EXPIRED` (UC02). Ngoài ra `authInterceptor` đọc `exp` của access token, đã hết hạn thì refresh **trước** khi gửi: route `optionalAuth` nhận token hết hạn không trả 401 mà coi như khách (mất quyền xóa bình luận). Refresh trước khi gửi mà lỗi thì xóa phiên, gửi request như khách |
 | Nhiều tab | Refresh token xoay vòng nên hai tab cùng refresh thì một tab bị 401. Trước khi refresh đọc lại `localStorage` (tab khác có thể vừa đổi token); nghe sự kiện `storage` để đồng bộ đăng nhập, đăng xuất giữa các tab |
 | Bị khóa | 403 `ACCOUNT_LOCKED` ở bất kỳ request nào: xóa phiên, chuyển `/login?sessionError=ACCOUNT_LOCKED`, hiện `error.account_locked`. 401 khác (không phải `TOKEN_EXPIRED`) cũng hết phiên với `sessionError=UNAUTHORIZED` |
+| Quay về trang cũ | Link tới `/login`, `/register` ở header và khối bình luận kèm `returnUrl`; hai màn chuyển tiếp cho nhau. Google / GitHub: bấm nút thì nhớ `returnUrl` vào `sessionStorage` (`auth.oauthReturnUrl`), `/oauth/callback` đọc rồi xóa. Chỉ nhận đường dẫn trong app (`safeReturnUrl`, `core/auth/return-url.ts`) |
 | Đăng xuất (UC04) | `POST /auth/logout` với `refreshToken`. Thành công hay lỗi đều xóa token và chuyển `/` |
 
 Guard (functional, khai báo trong route):
@@ -327,11 +328,11 @@ Cột "Người" theo requirements mục 1.4 và mục 8.3. Cột "API" là rout
 | --- | --- | --- | --- | --- | --- |
 | `/login` | UC02, UC20 | A | `public/login.html` | `POST /auth/login` | **Màn mẫu form** (A1). Sai → `auth.error.invalid_credentials` (một câu chung), khóa → `auth.error.account_locked`, 429 → `auth.error.too_many_attempts`. Thành công: lưu token, về `returnUrl` hoặc `/`. Có `?registered=1` thì hiện thông báo đăng ký thành công. Có `?oauthError=<code>` thì hiện lỗi OAuth. Có `?sessionError=<code>` (hết phiên, bị khóa khi đang dùng, mục 3.2) thì hiện `error.<code>` |
 | (header) | UC04 | A | menu avatar | `POST /auth/logout` | Làm cùng A1 |
-| `/register` | UC01 | A | `public/register.html` | `POST /auth/register` | 409 → lỗi dưới ô email. Thành công → `/login?registered=1` |
+| `/register` | UC01 | A | `public/register.html` | `POST /auth/register` | 409 → lỗi dưới ô email. Thành công → `/login?registered=1` (giữ `returnUrl`) |
 | `/forgot-password` | UC03 | A | `public/forgot-password.html` | `POST /auth/forgot-password` | Luôn hiện cùng một câu "Nếu email tồn tại..." |
 | `/reset-password?token=` | UC03 | A | `public/reset-password.html` | `POST /auth/reset-password` | `RESET_TOKEN_INVALID` → trạng thái token hết hạn, nút gửi lại yêu cầu. Thiếu `token` trên URL cũng hiện trạng thái đó |
 | (nút OAuth) | UC20 | A | `login.html`, `register.html` | `GET /auth/google`, `/auth/github` | Thẻ `<a href="/api/v1/auth/google">`, chuyển trang thật, không gọi bằng `HttpClient` |
-| `/oauth/callback` | UC20 | A | (không có, dùng `auth-layout` + spinner) | `POST /auth/oauth/exchange` | Có `?code=` thì đổi lấy token rồi về `/`. Có `?error=` hoặc đổi mã lỗi thì `/login?oauthError=<code>` |
+| `/oauth/callback` | UC20 | A | (không có, dùng `auth-layout` + spinner) | `POST /auth/oauth/exchange` | Có `?code=` thì đổi lấy token rồi về trang trước khi đăng nhập (mục 3.2), không có thì `/`. Có `?error=` hoặc đổi mã lỗi thì `/login?oauthError=<code>` |
 | `/profile` | UC12 | B | `public/profile.html` | `GET`, `PATCH /profile`, `POST /profile/avatar`, `PATCH /profile/password` | `hasPassword = false` thì ẩn ô mật khẩu cũ. Chọn ảnh là upload ngay, kiểm tra đuôi và 2MB trước. Đổi tên hoặc avatar thì cập nhật `AuthService.user` để header đổi theo. Đổi mật khẩu thành công thì mọi refresh token bị thu hồi: báo thành công rồi đăng xuất, chuyển `/login` |
 
 ### 4.3. Quản lý bài viết (A, quyền `blog_owner`)

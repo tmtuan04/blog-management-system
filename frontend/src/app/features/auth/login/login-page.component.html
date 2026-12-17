@@ -3,11 +3,19 @@
 
   <!-- UC20: chuyển trang thật sang backend, không gọi bằng HttpClient. Xong thì backend về /oauth/callback (A6) -->
   <div class="auth-card__oauth">
-    <a class="btn btn-outline-secondary" [href]="oauthGoogle">
+    <a
+      class="btn btn-outline-secondary"
+      [href]="oauthGoogle"
+      (click)="rememberReturnUrl()"
+    >
       <i class="bi bi-google auth-card__oauth-icon" aria-hidden="true"></i>
       <span>{{ 'auth.login_google' | translate }}</span>
     </a>
-    <a class="btn btn-outline-secondary" [href]="oauthGithub">
+    <a
+      class="btn btn-outline-secondary"
+      [href]="oauthGithub"
+      (click)="rememberReturnUrl()"
+    >
       <i class="bi bi-github auth-card__oauth-icon" aria-hidden="true"></i>
       <span>{{ 'auth.login_github' | translate }}</span>
     </a>
@@ -82,6 +90,7 @@
     <!-- &ngsp;: Angular bỏ khoảng trắng giữa hai thẻ, giữ lại một dấu cách như phase 2 -->
     <span>{{ 'auth.no_account' | translate }}</span>&ngsp;<a
       routerLink="/register"
+      [queryParams]="returnParams()"
       >{{ 'auth.register' | translate }}</a
     >
   </p>

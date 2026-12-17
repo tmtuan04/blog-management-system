@@ -11,6 +11,10 @@ import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ApiError, ApiErrorCode } from '../../../core/api';
 import { AuthService } from '../../../core/auth/auth.service';
+import {
+  returnUrlParams,
+  takeOauthReturnUrl,
+} from '../../../core/auth/return-url';
 import { ToastService } from '../../../shared/components/toast/toast.service';
 import { OAUTH_ERRORS } from '../login/login-page.component';
 
@@ -27,8 +31,9 @@ export function oauthErrorCode(code: string | undefined | null): ApiErrorCode {
 /**
  * Màn nhận kết quả OAuth `/oauth/callback` (UC20), không có HTML ở phase 2: `auth-card` + spinner.
  * Backend chuyển về đây sau Google / GitHub:
- * - `?code=`: mã dùng một lần (60 giây), đổi lấy phiên qua `POST /auth/oauth/exchange` rồi về `/`.
- * - `?error=<code>`, hoặc đổi mã lỗi: về `/login?oauthError=<code>`, màn đăng nhập hiện `error.<code>`.
+ * - `?code=`: mã dùng một lần (60 giây), đổi lấy phiên qua `POST /auth/oauth/exchange` rồi về trang
+ *   trước khi đăng nhập (`takeOauthReturnUrl`, không có thì `/`).
+ * - `?error=<code>`, hoặc đổi mã lỗi: về `/login?oauthError=<code>` (giữ `returnUrl`), màn đăng nhập hiện `error.<code>`.
  * Luôn chuyển trang bằng `replaceUrl` để mã không nằm lại trong lịch sử trình duyệt.
  */
 @Component({
@@ -53,7 +58,10 @@ export class OauthCallbackPageComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
+  private returnUrl = '/';
+
   ngOnInit(): void {
+    this.returnUrl = takeOauthReturnUrl();
     const code = this.code()?.trim();
     if (this.error() || !code) {
       this.failWith(oauthErrorCode(this.error()));
@@ -65,7 +73,7 @@ export class OauthCallbackPageComponent implements OnInit {
       .subscribe({
         next: () => {
           this.toast.success('auth.login_success');
-          void this.router.navigateByUrl('/', { replaceUrl: true });
+          void this.router.navigateByUrl(this.returnUrl, { replaceUrl: true });
         },
         error: (err: ApiError) => this.failWith(oauthErrorCode(err.code)),
       });
@@ -73,7 +81,7 @@ export class OauthCallbackPageComponent implements OnInit {
 
   private failWith(code: ApiErrorCode): void {
     void this.router.navigate(['/login'], {
-      queryParams: { oauthError: code },
+      queryParams: { oauthError: code, ...returnUrlParams(this.returnUrl) },
       replaceUrl: true,
     });
   }
