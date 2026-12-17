@@ -19,6 +19,8 @@ export interface AdminUser {
   isActive: boolean;
   /** `true` với chính người đang đăng nhập: khóa nút đổi vai trò và khóa tài khoản */
   isSelf: boolean;
+  /** Số bài là tác giả, mọi trạng thái (cả nháp) */
+  postCount: number;
   createdAt: string;
 }
 

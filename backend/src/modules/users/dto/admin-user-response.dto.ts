@@ -16,5 +16,7 @@ export class AdminUserDto {
   isActive!: boolean;
   /** true với chính người đang gọi API, để màn hình vô hiệu nút khóa và đổi vai trò */
   isSelf!: boolean;
+  /** Số bài là tác giả, tính cả bài nháp và đã ẩn; nhiều bản dịch vẫn là một bài */
+  postCount!: number;
   createdAt!: Date;
 }

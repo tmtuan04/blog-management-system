@@ -364,7 +364,7 @@ Màn soạn bài dùng `editor-layout`. `thumbnail: null` khi bỏ ảnh. Nút "
 | --- | --- | --- | --- | --- |
 | `/admin/languages` | UC16 | `admin/languages.html` | `GET`, `POST /admin/languages`, `PATCH /admin/languages/:id`, `PATCH /admin/languages/:id/default`, `DELETE /admin/languages/:id` | Ngôn ngữ mặc định: switch và nút xóa disabled + tooltip. `LANGUAGE_IN_USE` → báo chỉ được tắt. Xong mỗi thao tác gọi `languageService.reload()` |
 | `/admin/categories` | UC15 | `admin/categories.html` | `GET`, `POST`, `PATCH`, `DELETE /admin/categories` | Mỗi ngôn ngữ đang hoạt động một cột và một ô tên trong modal, ngôn ngữ mặc định đứng đầu và bắt buộc. Lỗi `names.<code>` hiện dưới ô của ngôn ngữ đó. `CATEGORY_IN_USE` → báo lỗi trong hộp xác nhận |
-| `/admin/users` | UC14 | `admin/users.html` | `GET`, `POST /admin/users`, `PATCH /admin/users/:id/role`, `PATCH /admin/users/:id/status` | `isSelf` thì khóa nút đổi role, khóa tài khoản. `LAST_SUPER_ADMIN` → toast. Khóa tài khoản qua `confirm-dialog` |
+| `/admin/users` | UC14 | `admin/users.html` | `GET`, `POST /admin/users`, `PATCH /admin/users/:id/role`, `PATCH /admin/users/:id/status` | Cột "Số bài" (`postCount`) cho Blog Owner, Super Admin; role `user` hiện "–". `isSelf` thì khóa nút đổi role, khóa tài khoản. `LAST_SUPER_ADMIN` → toast. Khóa tài khoản qua `confirm-dialog` |
 | `/admin/pages` | UC18 | `admin/pages.html` | `GET /admin/pages` | Không phân trang, không tìm kiếm |
 | `/admin/pages/:key/edit` | UC18 | `admin/page-edit.html` | `GET`, `PUT /admin/pages/:key`, `POST /uploads/images` | Mỗi ngôn ngữ đang hoạt động một tab, mỗi tab tiêu đề + `rich-text-editor`. Lưu mọi tab một lần. Lỗi `translations.<code>.<field>` đánh dấu chấm đỏ trên tab. "Xem trên trang public" mở `/pages/:key` ở tab mới |
 

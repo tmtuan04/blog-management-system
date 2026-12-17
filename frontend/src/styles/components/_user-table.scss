@@ -1,4 +1,4 @@
-// Bảng người dùng (UC14, admin/users.html): avatar + họ tên + email, vai trò, trạng thái, ngày tạo, menu ⋯.
+// Bảng người dùng (UC14, admin/users.html): avatar + họ tên + email, vai trò, trạng thái, số bài, ngày tạo, menu ⋯.
 //   <div class="user-table__user">
 //     <span class="avatar avatar--initials" aria-hidden="true">LC</span>
 //     <div class="user-table__info">
@@ -58,6 +58,15 @@
   color: var(--bl-btn-primary-text);
   background-color: var(--bl-btn-primary-bg);
   border-color: var(--bl-btn-primary-bg);
+}
+
+// Số bài (Blog Owner, Super Admin; role user hiện gạch ngang)
+// Hai class để thắng padding ô của Bootstrap, tách cột khỏi "Ngày tạo"
+.user-table .user-table__count {
+  width: 1%;
+  padding-inline: 2rem;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .user-table__created {

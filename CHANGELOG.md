@@ -6,6 +6,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Added
 
+- Cột "Số bài" ở `/admin/users` (UC14): số bài của Blog Owner và Super Admin, tính cả bài nháp, nhiều bản dịch là một bài; role `user` hiện "–"; ẩn dưới md như cột "Ngày tạo". `GET`, `POST /admin/users` và hai route `PATCH` trả thêm `postCount`. Key dịch mới `admin.users.col_posts`, class `.user-table__count`; sửa cả `html/admin/users.html`.
 - Chuẩn bị source để deploy lên máy ảo (việc A1 phase 5, nhánh `feature/deploy-prepare`):
   - `docs/deployment.md`: hướng dẫn deploy từng bước. Bước 1-4 (máy ảo, hệ điều hành, MySQL, Redis) ghi theo lần chạy thật, trừ mục 2.4; bước 5-8 chưa chạy trên máy ảo, có ghi rõ trong bảng trạng thái.
   - `deploy/nginx.conf`, `deploy/mysql-blog.cnf`, `backend/ecosystem.config.js` (PM2, app `blog-api`).

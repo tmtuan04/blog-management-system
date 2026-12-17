@@ -1,5 +1,8 @@
 import { compare } from 'bcrypt';
 import request from 'supertest';
+import { Category } from '../src/modules/categories/models/category.model';
+import { Language } from '../src/modules/languages/models/language.model';
+import { Post } from '../src/modules/posts/models/post.model';
 import { Role } from '../src/modules/users/models/role.model';
 import { User } from '../src/modules/users/models/user.model';
 import { TestContext, createTestApp } from './helpers/app';
@@ -120,6 +123,7 @@ describe('Admin Users UC14 (e2e)', () => {
           role: 'user',
           isActive: false,
           isSelf: false,
+          postCount: 0,
           createdAt: expect.any(String),
         },
         {
@@ -130,6 +134,7 @@ describe('Admin Users UC14 (e2e)', () => {
           role: 'blog_owner',
           isActive: true,
           isSelf: false,
+          postCount: 0,
           createdAt: expect.any(String),
         },
         {
@@ -140,10 +145,47 @@ describe('Admin Users UC14 (e2e)', () => {
           role: 'super_admin',
           isActive: true,
           isSelf: true,
+          postCount: 0,
           createdAt: expect.any(String),
         },
       ]);
       expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|password/i);
+    });
+
+    it('postCount đếm bài theo tác giả, đổi vai trò không làm mất', async () => {
+      const owner = await createUser('blog_owner', {
+        email: 'owner@test.local',
+      });
+      const language = (await Language.findOne({ where: { code: 'vi' } }))!;
+      const category = await Category.create({});
+      for (const userId of [owner.id, owner.id, adminId]) {
+        await Post.create({
+          userId,
+          languageId: language.id,
+          categoryId: category.id,
+        });
+      }
+
+      const res = await request(server())
+        .get(api())
+        .set(bearer(token))
+        .expect(200);
+      expect(
+        (res.body.data as { id: number; postCount: number }[]).map((u) => [
+          u.id,
+          u.postCount,
+        ]),
+      ).toEqual([
+        [owner.id, 2],
+        [adminId, 1],
+      ]);
+
+      const changed = await request(server())
+        .patch(api(`/${owner.id}/role`))
+        .set(bearer(token))
+        .send({ role: 'super_admin' })
+        .expect(200);
+      expect(changed.body.data.postCount).toBe(2);
     });
 
     it('phân trang theo page và limit', async () => {
@@ -269,6 +311,7 @@ describe('Admin Users UC14 (e2e)', () => {
         role: 'blog_owner',
         isActive: true,
         isSelf: false,
+        postCount: 0,
         createdAt: expect.any(String),
       });
       const saved = await User.scope('withPassword').findByPk(

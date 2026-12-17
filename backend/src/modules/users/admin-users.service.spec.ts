@@ -4,6 +4,7 @@ import { Sequelize } from 'sequelize-typescript';
 import { AppException } from '../../common/errors';
 import { TokenService } from '../auth/token.service';
 import { UserStatusService } from '../auth/user-status.service';
+import { Post } from '../posts/models/post.model';
 import { AdminUsersService } from './admin-users.service';
 import { Role, RoleCode } from './models/role.model';
 import { User } from './models/user.model';
@@ -16,6 +17,7 @@ describe('AdminUsersService', () => {
     findAll: jest.fn(),
   };
   const roleModel = { findOne: jest.fn() };
+  const postModel = { findAll: jest.fn() };
   const users = { emailExists: jest.fn(), create: jest.fn() };
   const tokens = { revokeAll: jest.fn() };
   const userStatus = { invalidate: jest.fn() };
@@ -29,6 +31,7 @@ describe('AdminUsersService', () => {
   const service = new AdminUsersService(
     userModel as unknown as typeof User,
     roleModel as unknown as typeof Role,
+    postModel as unknown as typeof Post,
     users as unknown as UsersService,
     tokens as unknown as TokenService,
     userStatus as unknown as UserStatusService,
@@ -85,6 +88,7 @@ describe('AdminUsersService', () => {
       async <T>(callback: (t: unknown) => Promise<T>): Promise<T> =>
         callback(transaction),
     );
+    postModel.findAll.mockResolvedValue([]);
     tokens.revokeAll.mockResolvedValue(undefined);
     userStatus.invalidate.mockResolvedValue(undefined);
   });
@@ -98,6 +102,7 @@ describe('AdminUsersService', () => {
         ],
         count: 25,
       });
+      postModel.findAll.mockResolvedValue([{ userId: 1, total: 4 }]);
 
       const result = await service.list({ page: 1, limit: 10 }, 1);
 
@@ -112,6 +117,14 @@ describe('AdminUsersService', () => {
         offset: 0,
         limit: 10,
       });
+      // Đếm bài của cả trang trong một câu
+      expect(postModel.findAll).toHaveBeenCalledTimes(1);
+      expect(postModel.findAll).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId: [1, 2] },
+          group: ['userId'],
+        }),
+      );
       expect(result.meta).toEqual({
         page: 1,
         limit: 10,
@@ -127,6 +140,7 @@ describe('AdminUsersService', () => {
           role: 'super_admin',
           isActive: true,
           isSelf: true,
+          postCount: 4,
           createdAt: new Date('2026-08-01T00:00:00Z'),
         },
         {
@@ -137,6 +151,7 @@ describe('AdminUsersService', () => {
           role: 'user',
           isActive: true,
           isSelf: false,
+          postCount: 0,
           createdAt: new Date('2026-08-01T00:00:00Z'),
         },
       ]);
@@ -232,6 +247,7 @@ describe('AdminUsersService', () => {
         role: 'blog_owner',
         isActive: true,
         isSelf: false,
+        postCount: 0,
       });
     });
 
