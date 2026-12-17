@@ -13,6 +13,7 @@ import {
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../core/auth/auth.service';
+import { OAUTH_RETURN_URL_KEY } from '../../../core/auth/return-url';
 import { API_INTERCEPTORS } from '../../../core/interceptors';
 import { apiFail, apiOk } from '../../../core/testing/provide-api-testing';
 import { REFRESH_TOKEN_KEY } from '../../../core/auth/token-storage';
@@ -46,6 +47,7 @@ describe('OauthCallbackPageComponent', () => {
 
   beforeEach(async () => {
     localStorage.clear();
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter(
@@ -68,6 +70,7 @@ describe('OauthCallbackPageComponent', () => {
   afterEach(() => {
     http.verify();
     localStorage.clear();
+    sessionStorage.clear();
   });
 
   const el = () => harness.fixture.nativeElement as HTMLElement;
@@ -102,6 +105,36 @@ describe('OauthCallbackPageComponent', () => {
     ]);
     expect(navigate).toHaveBeenCalledWith('/', { replaceUrl: true });
     expect(router.url).toBe('/');
+  });
+
+  it('có trang đã nhớ: đổi mã xong về trang đó, chỉ dùng một lần', async () => {
+    sessionStorage.setItem(OAUTH_RETURN_URL_KEY, '/posts/bai-1');
+    await harness.navigateByUrl('/oauth/callback?code=one-time');
+    http.expectOne('/api/v1/auth/oauth/exchange').flush(
+      apiOk({
+        accessToken: 'a',
+        refreshToken: 'r',
+        user: {
+          id: 5,
+          fullName: 'OAuth User',
+          email: 'oauth@example.com',
+          avatar: null,
+          role: 'user',
+        },
+      }),
+    );
+    await harness.fixture.whenStable();
+    expect(router.url).toBe('/posts/bai-1');
+    expect(sessionStorage.getItem(OAUTH_RETURN_URL_KEY)).toBeNull();
+  });
+
+  it('lỗi OAuth: về /login vẫn giữ returnUrl', async () => {
+    sessionStorage.setItem(OAUTH_RETURN_URL_KEY, '/posts/bai-1');
+    await harness.navigateByUrl('/oauth/callback?error=OAUTH_FAILED');
+    await harness.fixture.whenStable();
+    expect(router.url).toBe(
+      '/login?oauthError=OAUTH_FAILED&returnUrl=%2Fposts%2Fbai-1',
+    );
   });
 
   it('có error từ backend: về /login?oauthError=<code>, không gọi API', async () => {

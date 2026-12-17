@@ -88,6 +88,9 @@
             <th scope="col">{{ 'admin.users.col_user' | translate }}</th>
             <th scope="col">{{ 'admin.users.col_role' | translate }}</th>
             <th scope="col">{{ 'admin.users.col_status' | translate }}</th>
+            <th scope="col" class="user-table__count d-none d-md-table-cell">
+              {{ 'admin.users.col_posts' | translate }}
+            </th>
             <th scope="col" class="d-none d-md-table-cell">
               {{ 'admin.users.col_created' | translate }}
             </th>
@@ -105,6 +108,9 @@
                 <td><span class="placeholder col-8"></span></td>
                 <td><span class="placeholder col-6"></span></td>
                 <td><span class="placeholder col-6"></span></td>
+                <td class="user-table__count d-none d-md-table-cell">
+                  <span class="placeholder col-6"></span>
+                </td>
                 <td class="d-none d-md-table-cell">
                   <span class="placeholder col-6"></span>
                 </td>
@@ -155,6 +161,10 @@
                       'user.status.locked' | translate
                     }}</span>
                   }
+                </td>
+                <!-- Role user không viết bài (UC13) nên không hiện số -->
+                <td class="user-table__count d-none d-md-table-cell">
+                  {{ user.role === 'user' ? '–' : user.postCount }}
                 </td>
                 <td
                   class="user-table__created text-meta d-none d-md-table-cell"

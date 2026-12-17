@@ -2,6 +2,8 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { hash } from 'bcrypt';
 import {
+  col,
+  fn,
   Op,
   Transaction,
   UniqueConstraintError,
@@ -14,6 +16,7 @@ import { paginate, Paginated, toOffset } from '../../common/utils/paginate';
 import { BCRYPT_COST } from '../auth/auth.service';
 import { TokenService } from '../auth/token.service';
 import { UserStatusService } from '../auth/user-status.service';
+import { Post } from '../posts/models/post.model';
 import { AdminUserQueryDto } from './dto/admin-user-query.dto';
 import { AdminUserDto } from './dto/admin-user-response.dto';
 import { CreateAdminUserDto } from './dto/create-admin-user.dto';
@@ -34,6 +37,7 @@ export class AdminUsersService {
   constructor(
     @InjectModel(User) private readonly userModel: typeof User,
     @InjectModel(Role) private readonly roleModel: typeof Role,
+    @InjectModel(Post) private readonly postModel: typeof Post,
     private readonly users: UsersService,
     private readonly tokens: TokenService,
     private readonly userStatus: UserStatusService,
@@ -59,7 +63,7 @@ export class AdminUsersService {
       Object.assign(where, { isActive: query.isActive });
     }
 
-    // Một câu có JOIN roles, không gọi thêm câu nào cho từng dòng
+    // Một câu có JOIN roles; số bài của cả trang đếm gộp trong một câu nữa, không N+1
     const { rows, count } = await this.userModel.findAndCountAll({
       where,
       include: [
@@ -75,8 +79,11 @@ export class AdminUsersService {
       ],
       ...toOffset(query),
     });
+    const postCounts = await this.countPosts(rows.map((user) => user.id));
     return paginate(
-      rows.map((user) => this.toDto(user, actorId)),
+      rows.map((user) =>
+        this.toDto(user, actorId, postCounts.get(user.id) ?? 0),
+      ),
       count,
       query,
     );
@@ -97,7 +104,7 @@ export class AdminUsersService {
         passwordHash: await hash(dto.password, BCRYPT_COST),
         role: dto.role,
       });
-      return this.toDto(user, actorId);
+      return this.toDto(user, actorId, 0);
     } catch (error) {
       // Hai request cùng email chạy song song: ràng buộc UNIQUE của DB chặn request sau
       if (error instanceof UniqueConstraintError) {
@@ -139,7 +146,8 @@ export class AdminUsersService {
       target.role = role;
       return target;
     });
-    return this.toDto(user, actorId);
+    const postCounts = await this.countPosts([user.id]);
+    return this.toDto(user, actorId, postCounts.get(user.id) ?? 0);
   }
 
   /**
@@ -177,7 +185,8 @@ export class AdminUsersService {
       await this.tokens.revokeAll(user.id);
     }
     await this.userStatus.invalidate(user.id);
-    return this.toDto(user, actorId);
+    const postCounts = await this.countPosts([user.id]);
+    return this.toDto(user, actorId, postCounts.get(user.id) ?? 0);
   }
 
   /**
@@ -232,6 +241,22 @@ export class AdminUsersService {
     return user;
   }
 
+  /** Số bài theo tác giả, mọi trạng thái. Người chưa có bài thì không có trong Map */
+  private async countPosts(userIds: number[]): Promise<Map<number, number>> {
+    if (!userIds.length) {
+      return new Map();
+    }
+    const counts = (await this.postModel.findAll({
+      attributes: ['userId', [fn('COUNT', col('id')), 'total']],
+      where: { userId: userIds },
+      group: ['userId'],
+      raw: true,
+    })) as unknown as { userId: number; total: number }[];
+    return new Map(
+      counts.map((row) => [Number(row.userId), Number(row.total)]),
+    );
+  }
+
   private emailTaken(): AppException {
     return new AppException(
       HttpStatus.CONFLICT,
@@ -241,7 +266,7 @@ export class AdminUsersService {
     );
   }
 
-  private toDto(user: User, actorId: number): AdminUserDto {
+  private toDto(user: User, actorId: number, postCount: number): AdminUserDto {
     return {
       id: user.id,
       fullName: user.fullName,
@@ -251,6 +276,7 @@ export class AdminUsersService {
       role: user.role!.code,
       isActive: user.isActive,
       isSelf: user.id === actorId,
+      postCount,
       createdAt: user.createdAt,
     };
   }

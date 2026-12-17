@@ -14,6 +14,11 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { ApiError, ApiErrorCode } from '../../../core/api';
 import { AuthService } from '../../../core/auth/auth.service';
+import {
+  rememberOauthReturnUrl,
+  returnUrlParams,
+  safeReturnUrl,
+} from '../../../core/auth/return-url';
 import { errorKey } from '../../../core/i18n/error-key';
 import { SubmitButtonComponent } from '../../../shared/components/submit-button/submit-button.component';
 import { ToastService } from '../../../shared/components/toast/toast.service';
@@ -102,16 +107,6 @@ export function noticeFromError(err: ApiError): LoginNotice | null {
 }
 
 /**
- * Chỉ quay về đường dẫn trong app (`/admin/posts?page=2`). URL ngoài (`//evil.com`, `https://...`),
- * `/login` hay rỗng thì về `/`, để link đăng nhập không bị dùng để chuyển người dùng sang trang khác.
- */
-export function safeReturnUrl(url: string | undefined): string {
-  if (!url || !url.startsWith('/') || /^\/[/\\]/.test(url)) return '/';
-  if (/^\/login(?:[/?#]|$)/.test(url)) return '/';
-  return url;
-}
-
-/**
  * Màn đăng nhập `/login` (UC02; lỗi OAuth của UC20). **Màn mẫu form** của phase 4: màn có form khác
  * copy theo cách làm ở đây (docs/phase-4-frontend.md mục 4.2, `.claude/rules/frontend.md`).
  *
@@ -148,6 +143,11 @@ export class LoginPageComponent {
   protected readonly oauthGoogle = `${environment.apiBase}/auth/google`;
   protected readonly oauthGithub = `${environment.apiBase}/auth/github`;
 
+  /** Giữ `returnUrl` khi chuyển qua lại giữa đăng nhập và đăng ký */
+  protected readonly returnParams = computed(() =>
+    returnUrlParams(this.returnUrl()),
+  );
+
   protected readonly form = inject(FormBuilder).nonNullable.group({
     email: ['', [AppValidators.required, AppValidators.email]],
     password: ['', AppValidators.required],
@@ -167,6 +167,11 @@ export class LoginPageComponent {
       registered: this.registered(),
     });
   });
+
+  /** Bấm nút Google / GitHub: nhớ trang cần quay về, `/oauth/callback` đọc lại */
+  protected rememberReturnUrl(): void {
+    rememberOauthReturnUrl(this.returnUrl());
+  }
 
   protected submit(formElement: HTMLFormElement): void {
     if (this.loading() || !revealErrors(this.form, formElement)) return;

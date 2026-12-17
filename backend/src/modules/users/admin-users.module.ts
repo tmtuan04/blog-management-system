@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import { SequelizeModule } from '@nestjs/sequelize';
 import { AuthModule } from '../auth/auth.module';
+import { Post } from '../posts/models/post.model';
 import { AdminUsersController } from './admin-users.controller';
 import { AdminUsersService } from './admin-users.service';
 import { UsersModule } from './users.module';
@@ -11,6 +13,8 @@ import { UsersModule } from './users.module';
 @Module({
   imports: [
     UsersModule,
+    // Đếm số bài của từng người
+    SequelizeModule.forFeature([Post]),
     // TokenService: thu hồi refresh token. UserStatusService: xóa cache is_active
     AuthModule,
   ],

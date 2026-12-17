@@ -77,12 +77,18 @@
       @if (auth.isLoggedIn()) {
         <app-user-menu class="ms-1" variant="public" />
       } @else {
-        <a class="site-header__login" routerLink="/login">{{
-          'auth.login' | translate
-        }}</a>
-        <a class="btn btn-primary btn-sm px-3" routerLink="/register">{{
-          'auth.get_started' | translate
-        }}</a>
+        <a
+          class="site-header__login"
+          routerLink="/login"
+          [queryParams]="returnParams()"
+          >{{ 'auth.login' | translate }}</a
+        >
+        <a
+          class="btn btn-primary btn-sm px-3"
+          routerLink="/register"
+          [queryParams]="returnParams()"
+          >{{ 'auth.get_started' | translate }}</a
+        >
       }
     </div>
   </div>

@@ -402,7 +402,7 @@ Mỗi bài viết gồm phần dùng chung cho mọi ngôn ngữ và các bản 
 
 **UC14 - Quản lý người dùng**
 
-- Danh sách người dùng: tìm theo tên hoặc email, lọc theo role và trạng thái, có phân trang.
+- Danh sách người dùng: tìm theo tên hoặc email, lọc theo role và trạng thái, có phân trang. Blog Owner và Super Admin có số bài đã viết (tính cả bài nháp).
 - Tạo tài khoản mới và chọn role.
 - Đổi role: `user`, `blog_owner` hoặc `super_admin`.
 - Khóa và mở khóa tài khoản. Khóa tài khoản thì thu hồi luôn refresh token của tài khoản đó.
