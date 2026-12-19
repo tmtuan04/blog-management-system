@@ -5,7 +5,11 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { Router, provideRouter } from '@angular/router';
+import {
+  Router,
+  provideRouter,
+  withComponentInputBinding,
+} from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -48,10 +52,13 @@ describe('RegisterPageComponent', () => {
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([
-          { path: 'register', component: RegisterPageComponent },
-          { path: '**', component: BlankComponent },
-        ]),
+        provideRouter(
+          [
+            { path: 'register', component: RegisterPageComponent },
+            { path: '**', component: BlankComponent },
+          ],
+          withComponentInputBinding(),
+        ),
         provideHttpClient(withInterceptors(API_INTERCEPTORS)),
         provideHttpClientTesting(),
         provideTranslateService(),
@@ -170,6 +177,22 @@ describe('RegisterPageComponent', () => {
     await harness.fixture.whenStable();
     expect(TestBed.inject(AuthService).isLoggedIn()).toBe(false);
     expect(TestBed.inject(Router).url).toBe('/login?registered=1');
+  });
+
+  it('có returnUrl: link Đăng nhập và chuyển trang sau đăng ký đều giữ lại', async () => {
+    await harness.navigateByUrl('/register?returnUrl=%2Fposts%2Fbai-1');
+    expect(
+      el().querySelector('.auth-card__switch a')!.getAttribute('href'),
+    ).toBe('/login?returnUrl=%2Fposts%2Fbai-1');
+    await fillAndSubmit({});
+    http.expectOne('/api/v1/auth/register').flush(apiOk({}), {
+      status: 201,
+      statusText: 'Created',
+    });
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe(
+      '/login?registered=1&returnUrl=%2Fposts%2Fbai-1',
+    );
   });
 
   it('409 email trùng: câu "đã được đăng ký" kèm link Đăng nhập dưới ô email, không có thông báo chung', async () => {

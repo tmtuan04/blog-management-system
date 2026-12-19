@@ -16,6 +16,7 @@ const user: AdminUser = {
   role: 'blog_owner',
   isActive: true,
   isSelf: false,
+  postCount: 3,
   createdAt: '2026-12-01T10:00:00.000Z',
 };
 

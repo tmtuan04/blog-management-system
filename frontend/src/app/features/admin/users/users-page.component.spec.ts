@@ -31,6 +31,7 @@ const admin: AdminUser = {
   role: 'super_admin',
   isActive: true,
   isSelf: true,
+  postCount: 0,
   createdAt: '2026-08-01T10:00:00.000Z',
 };
 const owner: AdminUser = {
@@ -41,6 +42,7 @@ const owner: AdminUser = {
   role: 'blog_owner',
   isActive: true,
   isSelf: false,
+  postCount: 12,
   createdAt: '2026-08-10T10:00:00.000Z',
 };
 const locked: AdminUser = {
@@ -141,6 +143,20 @@ describe('UsersPageComponent', () => {
     expect(rows()[1].querySelector('.user-table__role--admin')).toBeNull();
     expect(rows()[1].querySelector('.status-badge--success')).not.toBeNull();
     expect(rows()[2].querySelector('.status-badge--danger')).not.toBeNull();
+  });
+
+  it('cột Số bài: Blog Owner, Super Admin hiện số (cả 0), role user hiện gạch ngang', async () => {
+    await open('/admin/users', [
+      admin,
+      owner,
+      { ...owner, id: 4, role: 'user', postCount: 0 },
+    ]);
+
+    expect(
+      rows().map((row) =>
+        row.querySelector('.user-table__count')!.textContent!.trim(),
+      ),
+    ).toEqual(['0', '12', '–']);
   });
 
   it('hàng của chính mình: có "(Bạn)", nút thao tác bị khóa, không có menu đổi vai trò', async () => {

@@ -9,6 +9,10 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ApiError } from '../../../core/api';
 import { AuthService } from '../../../core/auth/auth.service';
+import {
+  OAUTH_RETURN_URL_KEY,
+  safeReturnUrl,
+} from '../../../core/auth/return-url';
 import { API_INTERCEPTORS } from '../../../core/interceptors';
 import { apiFail, apiOk } from '../../../core/testing/provide-api-testing';
 import { ToastService } from '../../../shared/components/toast/toast.service';
@@ -16,7 +20,6 @@ import {
   LoginPageComponent,
   noticeFromError,
   noticeFromQuery,
-  safeReturnUrl,
 } from './login-page.component';
 
 const err = (
@@ -241,6 +244,26 @@ describe('LoginPageComponent', () => {
     );
     await harness.fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/');
+  });
+
+  it('có returnUrl: link Đăng ký giữ lại, nút OAuth nhớ vào sessionStorage', async () => {
+    const clickGoogle = () => {
+      const link = el().querySelector('.auth-card__oauth a')!;
+      // jsdom không chuyển trang được
+      link.addEventListener('click', (e) => e.preventDefault(), { once: true });
+      link.dispatchEvent(new MouseEvent('click', { cancelable: true }));
+    };
+    await harness.navigateByUrl('/login?returnUrl=%2Fposts%2Fbai-1');
+    expect(
+      el().querySelector('.auth-card__switch a')!.getAttribute('href'),
+    ).toBe('/register?returnUrl=%2Fposts%2Fbai-1');
+    clickGoogle();
+    expect(sessionStorage.getItem(OAUTH_RETURN_URL_KEY)).toBe('/posts/bai-1');
+
+    // Lần sau không có returnUrl: xóa giá trị cũ
+    await harness.navigateByUrl('/login');
+    clickGoogle();
+    expect(sessionStorage.getItem(OAUTH_RETURN_URL_KEY)).toBeNull();
   });
 
   it('sai thông tin: một câu chung, không chuyển trang, nút mở lại', async () => {

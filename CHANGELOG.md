@@ -6,6 +6,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Added
 
+- Cột "Số bài" ở `/admin/users` (UC14): số bài của Blog Owner và Super Admin, tính cả bài nháp, nhiều bản dịch là một bài; role `user` hiện "–"; ẩn dưới md như cột "Ngày tạo". `GET`, `POST /admin/users` và hai route `PATCH` trả thêm `postCount`. Key dịch mới `admin.users.col_posts`, class `.user-table__count`; sửa cả `html/admin/users.html`.
 - Chuẩn bị source để deploy lên máy ảo (việc A1 phase 5, nhánh `feature/deploy-prepare`):
   - `docs/deployment.md`: hướng dẫn deploy từng bước. Bước 1-4 (máy ảo, hệ điều hành, MySQL, Redis) ghi theo lần chạy thật, trừ mục 2.4; bước 5-8 chưa chạy trên máy ảo, có ghi rõ trong bảng trạng thái.
   - `deploy/nginx.conf`, `deploy/mysql-blog.cnf`, `backend/ecosystem.config.js` (PM2, app `blog-api`).
@@ -656,6 +657,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Changed
 
+- Sidebar "Đọc nhiều nhất" (UC05) ở trang chủ, danh mục, tìm kiếm: mỗi bài có thêm ảnh thumbnail 80×53 bên phải; bài không có ảnh thì chữ giãn hết chiều rộng. `app-post-card` `variant="compact"` và `.post-card--compact` hiện `.post-card__thumb`, khung chờ cũng có ô ảnh; sửa cả `frontend/` và `html/`.
 - `docs/requirements.md`: máy ảo dùng GitHub OAuth App riêng (mỗi app chỉ có một callback); `ecosystem.config.js` nằm trong `backend/`; Super Admin ở production tạo bằng `npm run admin:create`.
 - `CLAUDE.md`: ghi dự án đang ở phase 4, thêm `frontend/` vào bảng thư mục, các lệnh của `frontend/` và tài liệu phase 4, 5. `README.md`: thêm `frontend/` vào địa chỉ local và cấu trúc, thêm tài liệu phase 4, 5 và `frontend/README.md`.
 - `docs/phase-4-frontend.md`: cập nhật trạng thái việc đến 15/12. Mục 8.2 đánh dấu `(**đã xong**)` cho các việc đợt 1-4 và ghi việc còn lại (B6, A7, C5, A8); mục 8.3 thêm số PR, ngày merge cho A5, A6, B3, B4, B5, C2, C3, C4.
@@ -741,6 +743,8 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Fixed
 
+- Khách đăng nhập từ bài viết (UC02, UC08, UC20) quay lại đúng bài thay vì về `/`: đăng nhập Google / GitHub nhớ trang qua `sessionStorage` (`auth.oauthReturnUrl`), `/register` giữ `returnUrl` khi chuyển sang `/login`, "Đăng nhập" và "Bắt đầu" trên header kèm `returnUrl`. `safeReturnUrl` chuyển sang `core/auth/return-url.ts`.
+- `docs/deployment.md` bước 6 và mục cập nhật phiên bản: đường dẫn bản build Angular là `dist/frontend/browser/`, không phải `dist/blog-frontend/browser/`. Cập nhật trạng thái bước 5-8 (đã chạy trên máy ảo) và thời gian chờ khi khởi động.
 - `GET /auth/google`, `GET /auth/github` khi chưa đặt client id / secret (UC20): chuyển hướng về `/oauth/callback?error=OAUTH_FAILED` để màn đăng nhập báo lỗi, thay vì đưa người dùng sang trang lỗi của Google, GitHub.
 - Skeleton thẻ bài (`.post-card--skeleton`, ở trang chủ, danh mục, tìm kiếm và "Đọc nhiều nhất"): avatar chờ bị dẹt 24×12px vì nhận chiều cao của thanh chữ; nay tròn 24×24px. Sửa `_post-card.scss` ở cả `frontend/` và `html/` (build lại `html/css/main.css`).
 - `/admin/posts` (UC13), `/admin/categories` (UC15): đổi bộ lọc hoặc trang mà tải lỗi thì bỏ danh sách và phân trang cũ, trước đây vẫn hiện kết quả cũ dưới bộ lọc mới.

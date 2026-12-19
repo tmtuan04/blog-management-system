@@ -3,11 +3,19 @@
 
   <!-- UC20: chuyển trang thật sang backend như màn đăng nhập. Chưa có tài khoản thì backend tạo mới -->
   <div class="auth-card__oauth">
-    <a class="btn btn-outline-secondary" [href]="oauthGoogle">
+    <a
+      class="btn btn-outline-secondary"
+      [href]="oauthGoogle"
+      (click)="rememberReturnUrl()"
+    >
       <i class="bi bi-google auth-card__oauth-icon" aria-hidden="true"></i>
       <span>{{ 'auth.register_google' | translate }}</span>
     </a>
-    <a class="btn btn-outline-secondary" [href]="oauthGithub">
+    <a
+      class="btn btn-outline-secondary"
+      [href]="oauthGithub"
+      (click)="rememberReturnUrl()"
+    >
       <i class="bi bi-github auth-card__oauth-icon" aria-hidden="true"></i>
       <span>{{ 'auth.register_github' | translate }}</span>
     </a>
@@ -60,6 +68,7 @@
         <div id="regEmailError" class="invalid-feedback d-block">
           <span>{{ 'validation.email_taken' | translate }}</span>&ngsp;<a
             routerLink="/login"
+            [queryParams]="returnParams()"
             >{{ 'auth.login_question' | translate }}</a
           >
         </div>
@@ -126,6 +135,7 @@
     <!-- &ngsp;: Angular bỏ khoảng trắng giữa hai thẻ, giữ lại một dấu cách như phase 2 -->
     <span>{{ 'auth.have_account' | translate }}</span>&ngsp;<a
       routerLink="/login"
+      [queryParams]="returnParams()"
       >{{ 'auth.login' | translate }}</a
     >
   </p>

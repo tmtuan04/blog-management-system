@@ -187,6 +187,7 @@
                 <th scope="col" data-i18n="admin.users.col_user">Người dùng</th>
                 <th scope="col" data-i18n="admin.users.col_role">Vai trò</th>
                 <th scope="col" data-i18n="admin.users.col_status">Trạng thái</th>
+                <th scope="col" class="user-table__count d-none d-md-table-cell" data-i18n="admin.users.col_posts">Số bài</th>
                 <th scope="col" class="d-none d-md-table-cell" data-i18n="admin.users.col_created">Ngày tạo</th>
                 <th scope="col" class="user-table__actions"><span class="visually-hidden" data-i18n="common.actions">Thao tác</span></th>
               </tr>
@@ -205,6 +206,7 @@
                 </td>
                 <td><span class="user-table__role user-table__role--admin" data-i18n="role.super_admin">Super Admin</span></td>
                 <td><span class="status-badge status-badge--success" data-i18n="user.status.active">Hoạt động</span></td>
+                <td class="user-table__count d-none d-md-table-cell">3</td>
                 <td class="user-table__created text-meta d-none d-md-table-cell">01/08/2026</td>
                 <td class="user-table__actions">
                   <span class="d-inline-block" tabindex="0" title="Không thể tự khóa hoặc đổi vai trò của chính mình" data-i18n-title="admin.users.self_disabled">
@@ -229,6 +231,7 @@
                 </td>
                 <td><span class="user-table__role" data-i18n="role.blog_owner">Blog Owner</span></td>
                 <td><span class="status-badge status-badge--success" data-i18n="user.status.active">Hoạt động</span></td>
+                <td class="user-table__count d-none d-md-table-cell">12</td>
                 <td class="user-table__created text-meta d-none d-md-table-cell">10/08/2026</td>
                 <td class="user-table__actions">
                   <div class="dropdown">
@@ -270,6 +273,7 @@
                 </td>
                 <td><span class="user-table__role" data-i18n="role.blog_owner">Blog Owner</span></td>
                 <td><span class="status-badge status-badge--success" data-i18n="user.status.active">Hoạt động</span></td>
+                <td class="user-table__count d-none d-md-table-cell">8</td>
                 <td class="user-table__created text-meta d-none d-md-table-cell">12/08/2026</td>
                 <td class="user-table__actions">
                   <div class="dropdown">
@@ -311,6 +315,7 @@
                 </td>
                 <td><span class="user-table__role" data-i18n="role.user">Người dùng</span></td>
                 <td><span class="status-badge status-badge--success" data-i18n="user.status.active">Hoạt động</span></td>
+                <td class="user-table__count d-none d-md-table-cell">–</td>
                 <td class="user-table__created text-meta d-none d-md-table-cell">20/08/2026</td>
                 <td class="user-table__actions">
                   <div class="dropdown">
@@ -352,6 +357,7 @@
                 </td>
                 <td><span class="user-table__role" data-i18n="role.user">Người dùng</span></td>
                 <td><span class="status-badge status-badge--danger" data-i18n="user.status.locked">Đã khóa</span></td>
+                <td class="user-table__count d-none d-md-table-cell">–</td>
                 <td class="user-table__created text-meta d-none d-md-table-cell">02/09/2026</td>
                 <td class="user-table__actions">
                   <div class="dropdown">
@@ -393,6 +399,7 @@
                 </td>
                 <td><span class="user-table__role" data-i18n="role.user">Người dùng</span></td>
                 <td><span class="status-badge status-badge--success" data-i18n="user.status.active">Hoạt động</span></td>
+                <td class="user-table__count d-none d-md-table-cell">–</td>
                 <td class="user-table__created text-meta d-none d-md-table-cell">15/09/2026</td>
                 <td class="user-table__actions">
                   <div class="dropdown">
@@ -435,6 +442,7 @@
                 </td>
                 <td><span class="placeholder col-8"></span></td>
                 <td><span class="placeholder col-8"></span></td>
+                <td class="user-table__count d-none d-md-table-cell"><span class="placeholder col-10"></span></td>
                 <td class="d-none d-md-table-cell"><span class="placeholder col-10"></span></td>
                 <td class="user-table__actions"></td>
               </tr>
@@ -450,6 +458,7 @@
                 </td>
                 <td><span class="placeholder col-8"></span></td>
                 <td><span class="placeholder col-8"></span></td>
+                <td class="user-table__count d-none d-md-table-cell"><span class="placeholder col-10"></span></td>
                 <td class="d-none d-md-table-cell"><span class="placeholder col-10"></span></td>
                 <td class="user-table__actions"></td>
               </tr>
@@ -465,6 +474,7 @@
                 </td>
                 <td><span class="placeholder col-8"></span></td>
                 <td><span class="placeholder col-8"></span></td>
+                <td class="user-table__count d-none d-md-table-cell"><span class="placeholder col-10"></span></td>
                 <td class="d-none d-md-table-cell"><span class="placeholder col-10"></span></td>
                 <td class="user-table__actions"></td>
               </tr>
@@ -480,6 +490,7 @@
                 </td>
                 <td><span class="placeholder col-8"></span></td>
                 <td><span class="placeholder col-8"></span></td>
+                <td class="user-table__count d-none d-md-table-cell"><span class="placeholder col-10"></span></td>
                 <td class="d-none d-md-table-cell"><span class="placeholder col-10"></span></td>
                 <td class="user-table__actions"></td>
               </tr>
@@ -495,6 +506,7 @@
                 </td>
                 <td><span class="placeholder col-8"></span></td>
                 <td><span class="placeholder col-8"></span></td>
+                <td class="user-table__count d-none d-md-table-cell"><span class="placeholder col-10"></span></td>
                 <td class="d-none d-md-table-cell"><span class="placeholder col-10"></span></td>
                 <td class="user-table__actions"></td>
               </tr>

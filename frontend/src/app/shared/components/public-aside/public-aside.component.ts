@@ -54,6 +54,7 @@ import { PostCardComponent } from '../post-card/post-card.component';
               </div>
               <span class="placeholder col-11 post-card__title"></span>
             </div>
+            <span class="post-card__thumb placeholder"></span>
           </div>
         }
       </section>

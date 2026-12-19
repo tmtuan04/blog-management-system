@@ -313,7 +313,7 @@ Mọi route có quyền `admin`.
 
 | Method | Route | Ghi chú |
 | --- | --- | --- |
-| GET | `/admin/users` | `?q=` (tên hoặc email), `?role=`, `?isActive=`, phân trang. Trả thêm `isSelf` để phase 4 vô hiệu nút ở hàng của chính mình |
+| GET | `/admin/users` | `?q=` (tên hoặc email), `?role=`, `?isActive=`, phân trang. Trả thêm `isSelf` để phase 4 vô hiệu nút ở hàng của chính mình, `postCount` (số bài là tác giả, mọi trạng thái) |
 | POST | `/admin/users` | Body `{ fullName, email, password, role }`. Ràng buộc giống UC01. 201 |
 | PATCH | `/admin/users/:id/role` | Body `{ role }`. Tự hạ quyền chính mình → 400. Hạ quyền Super Admin hoạt động cuối cùng → 409 `LAST_SUPER_ADMIN` |
 | PATCH | `/admin/users/:id/status` | Body `{ isActive }`. Tự khóa mình → 400. Khóa Super Admin hoạt động cuối cùng → 409. Khóa thì thu hồi mọi refresh token và xóa `auth:user-active` |

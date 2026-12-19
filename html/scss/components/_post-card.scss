@@ -1,6 +1,6 @@
 // Thẻ bài viết kiểu Medium (UC05): dòng tác giả + danh mục, tiêu đề, tóm tắt, dòng meta; thumbnail bên phải.
 // Dùng ở trang chủ, trang danh mục, kết quả tìm kiếm, bài cùng danh mục. Mẫu ở public/index.html.
-//   .post-card--compact   Không tóm tắt, không thumbnail, chữ nhỏ (sidebar "Đọc nhiều nhất")
+//   .post-card--compact   Không tóm tắt, chữ nhỏ, thumbnail 80×53 (sidebar "Đọc nhiều nhất")
 //   .post-card--skeleton  Khung chờ khi đang tải, bọc trong .placeholder-glow
 // Bài không có thumbnail thì bỏ hẳn .post-card__thumb, phần chữ tự giãn hết chiều rộng.
 .post-card {
@@ -113,13 +113,21 @@
 // Biến thể compact: sidebar "Đọc nhiều nhất"
 // ---------------------------------------------------------------------------
 .post-card--compact {
+  gap: 1rem;
   padding-bottom: 0;
   margin-bottom: 1.25rem;
   border-bottom: 0;
 
   @include media-breakpoint-up(md) {
+    gap: 1rem;
     padding-bottom: 0;
     margin-bottom: 1.25rem;
+  }
+
+  // Giữ cỡ ảnh mobile ở mọi màn hình: sidebar hẹp
+  .post-card__thumb {
+    width: 5rem;
+    height: 3.3125rem;
   }
 
   .post-card__author {

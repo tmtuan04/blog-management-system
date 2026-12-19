@@ -9,7 +9,7 @@ import { AvatarComponent } from '../avatar/avatar.component';
 /**
  * - `default`: trang chủ, danh mục, tìm kiếm. Tác giả · danh mục, tiêu đề h2, tóm tắt, ngày · lượt xem, ảnh phải.
  * - `grid`: "Bài viết cùng danh mục", đặt trong `.row.row-cols-1.row-cols-md-2 > .col`. Ảnh trên, tiêu đề h3.
- * - `compact`: sidebar "Đọc nhiều nhất". Không tóm tắt, không ảnh, chỉ lượt xem.
+ * - `compact`: sidebar "Đọc nhiều nhất". Không tóm tắt, không ngày, ảnh nhỏ bên phải.
  */
 export type PostCardVariant = 'default' | 'grid' | 'compact';
 

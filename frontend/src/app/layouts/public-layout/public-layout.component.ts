@@ -5,8 +5,13 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import {
+  takeUntilDestroyed,
+  toObservable,
+  toSignal,
+} from '@angular/core/rxjs-interop';
+import {
+  NavigationEnd,
   NavigationStart,
   Router,
   RouterLink,
@@ -15,8 +20,9 @@ import {
 } from '@angular/router';
 import { NgbCollapse, NgbOffcanvas } from '@ng-bootstrap/ng-bootstrap';
 import { TranslatePipe } from '@ngx-translate/core';
-import { filter, switchMap } from 'rxjs';
+import { filter, map, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { returnUrlParams } from '../../core/auth/return-url';
 import { LanguageService } from '../../core/i18n/language.service';
 import { StaticPagesService } from '../../core/public/static-pages.service';
 import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
@@ -56,6 +62,15 @@ export class PublicLayoutComponent {
   /** Thanh tìm kiếm toàn chiều rộng dưới md, mở bằng nút 🔍 */
   protected readonly searchOpen = signal(false);
   protected readonly year = new Date().getFullYear();
+
+  /** "Đăng nhập", "Bắt đầu" trên header: đăng nhập xong quay lại trang đang đọc */
+  protected readonly returnParams = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => returnUrlParams(this.router.url)),
+    ),
+    { initialValue: returnUrlParams(this.router.url) },
+  );
 
   constructor() {
     toObservable(this.language.current)

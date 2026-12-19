@@ -4,6 +4,7 @@ import {
   DestroyRef,
   computed,
   inject,
+  input,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -13,6 +14,10 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { ApiError } from '../../../core/api';
 import { AuthService } from '../../../core/auth/auth.service';
+import {
+  rememberOauthReturnUrl,
+  returnUrlParams,
+} from '../../../core/auth/return-url';
 import { authFormErrorKey } from '../auth-form-error';
 import { SubmitButtonComponent } from '../../../shared/components/submit-button/submit-button.component';
 import {
@@ -49,12 +54,20 @@ export const EMAIL_TAKEN_KEY = 'validation.email_taken';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RegisterPageComponent {
+  /** Đăng nhập xong quay về đây, chuyển tiếp sang `/login` */
+  readonly returnUrl = input<string>();
+
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly oauthGoogle = `${environment.apiBase}/auth/google`;
   protected readonly oauthGithub = `${environment.apiBase}/auth/github`;
+
+  /** Giữ `returnUrl` khi chuyển qua lại giữa đăng nhập và đăng ký */
+  protected readonly returnParams = computed(() =>
+    returnUrlParams(this.returnUrl()),
+  );
 
   /** Ràng buộc giống `RegisterDto` của backend */
   protected readonly form = inject(FormBuilder).nonNullable.group({
@@ -99,6 +112,11 @@ export class RegisterPageComponent {
       );
   }
 
+  /** Bấm nút Google / GitHub: nhớ trang cần quay về, `/oauth/callback` đọc lại */
+  protected rememberReturnUrl(): void {
+    rememberOauthReturnUrl(this.returnUrl());
+  }
+
   protected submit(formElement: HTMLFormElement): void {
     if (this.loading() || !revealErrors(this.form, formElement)) return;
     const { fullName, email, password, confirmPassword } =
@@ -120,7 +138,7 @@ export class RegisterPageComponent {
       .subscribe({
         next: () =>
           void this.router.navigate(['/login'], {
-            queryParams: { registered: 1 },
+            queryParams: { registered: 1, ...this.returnParams() },
           }),
         error: (err: ApiError) => {
           // 400 `VALIDATION_ERROR` và 409 `CONFLICT` (email trùng) đều có `errors[]` theo field

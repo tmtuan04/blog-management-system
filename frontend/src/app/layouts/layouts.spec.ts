@@ -112,6 +112,18 @@ describe('layouts', () => {
       expect(root().querySelector('app-user-menu')).toBeNull();
     });
 
+    it('khách đang đọc bài: link đăng nhập, đăng ký kèm returnUrl, đổi theo trang', async () => {
+      await open('/posts/bai-1', null);
+      expect(hrefs('.site-header__actions a')).toEqual([
+        '/login?returnUrl=%2Fposts%2Fbai-1',
+        '/register?returnUrl=%2Fposts%2Fbai-1',
+      ]);
+      await open('/search?q=abc', null);
+      expect(hrefs('.site-header__login')).toEqual([
+        '/login?returnUrl=%2Fsearch%3Fq%3Dabc',
+      ]);
+    });
+
     it('user: menu tài khoản có họ tên, email; không có "Viết bài", mục quản trị', async () => {
       await open('/', 'user');
       expect(root().querySelector('.site-header__write')).toBeNull();
