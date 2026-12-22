@@ -346,6 +346,7 @@
     "error": "Error",
     "language": "Language",
     "loading": "Loading...",
+    "notice": "Notice",
     "open_menu": "Open menu",
     "optional": "(optional)",
     "or": "or",
@@ -422,6 +423,7 @@
     "latest": "Latest posts",
     "min_read": "min read",
     "most_read": "Most read",
+    "no_translation": "This post is not available in {{language}} yet, so you have been taken to the home page.",
     "posts_count": "posts",
     "related": "More in this category",
     "status": {

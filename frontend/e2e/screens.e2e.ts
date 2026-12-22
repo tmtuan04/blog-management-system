@@ -209,6 +209,23 @@ const SCREENS: {
     ready: '.post-list app-post-card:first-child',
     open: openLanguageSwitcher,
   },
+  // Đổi ngôn ngữ ở bài không có bản en đã đăng: về trang chủ kèm toast info (UC06, UC09)
+  {
+    name: 'post-no-translation',
+    path: '/posts/gioi-thieu-ve-git-va-github',
+    ready: '.post-detail__title',
+    open: async (page) => {
+      await openLanguageSwitcher(page);
+      const switcher = isMobile(page)
+        ? page.locator('.public-offcanvas .btn-group')
+        : page.locator('.site-header .dropdown-menu.show');
+      await switcher.getByRole('button', { name: 'English' }).click();
+      await expect(page.locator('.toast .toast__icon--info')).toBeVisible();
+      await expect(
+        page.locator('.post-list app-post-card:first-child'),
+      ).toBeVisible();
+    },
+  },
   { name: '404', path: '/khong-co-trang-nay', ready: '.not-found' },
   { name: '403', path: '/403', ready: '.not-found' },
 ];

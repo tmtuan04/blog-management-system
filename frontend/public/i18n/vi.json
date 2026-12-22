@@ -346,6 +346,7 @@
     "error": "Lỗi",
     "language": "Ngôn ngữ",
     "loading": "Đang tải...",
+    "notice": "Thông báo",
     "open_menu": "Mở menu",
     "optional": "(không bắt buộc)",
     "or": "hoặc",
@@ -422,6 +423,7 @@
     "latest": "Bài viết mới nhất",
     "min_read": "phút đọc",
     "most_read": "Đọc nhiều nhất",
+    "no_translation": "Bài viết này chưa có bản {{language}} nên bạn được chuyển về trang chủ.",
     "posts_count": "bài viết",
     "related": "Bài viết cùng danh mục",
     "status": {
