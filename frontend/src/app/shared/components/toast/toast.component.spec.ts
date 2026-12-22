@@ -44,6 +44,20 @@ describe('ToastComponent', () => {
     expect(polite?.querySelector('.toast__icon--error')).toBeNull();
   });
 
+  it('toast info vào vùng polite, tiêu đề "Thông báo" và icon riêng', async () => {
+    toast.info('post.no_translation', { language: 'English' });
+    await vi.advanceTimersByTimeAsync(0);
+
+    const polite = region('polite');
+    expect(polite?.querySelectorAll('.toast')).toHaveLength(1);
+    expect(polite?.querySelector('.toast__icon--info')).not.toBeNull();
+    expect(polite?.querySelector('.bi-check-circle-fill')).toBeNull();
+    expect(region('assertive')?.querySelectorAll('.toast')).toHaveLength(0);
+    expect(polite?.querySelector('strong')?.textContent?.trim()).toBe(
+      'common.notice',
+    );
+  });
+
   it('rê chuột lên toast thì không tự ẩn', async () => {
     toast.success('admin.posts.delete_success');
     await vi.advanceTimersByTimeAsync(0);

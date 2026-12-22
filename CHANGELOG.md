@@ -6,6 +6,7 @@ Ghi lại các thay đổi của dự án. Định dạng theo [Keep a Changelog
 
 ### Added
 
+- Toast khi đổi ngôn ngữ ở trang chi tiết bài mà bài chưa có bản dịch đã đăng ở ngôn ngữ mới (UC06, UC09): vẫn về trang chủ như trước, kèm toast "Bài viết này chưa có bản <ngôn ngữ> nên bạn được chuyển về trang chủ." (key `post.no_translation`, tên ngôn ngữ lấy từ `GET /languages`, chưa tải được thì dùng mã). `ToastService` (phần nền `shared/components/toast`) thêm loại `info(key, params?)`: tiêu đề "Thông báo" (key `common.notice`), icon `bi-info-circle-fill` với class mới `.toast__icon--info` (màu `--bl-text-secondary`, thêm cả ở `html/scss/components/_toast.scss`), nằm trong vùng `aria-live="polite"` cùng toast thành công. Test: `toast.component.spec.ts`, `post-detail-page.component.spec.ts` (tên ngôn ngữ, chưa có tên thì dùng mã, có bản dịch thì không toast); e2e `language.e2e.ts` kiểm tra toast; `screens.e2e.ts` thêm `post-no-translation`.
 - Cột "Số bài" ở `/admin/users` (UC14): số bài của Blog Owner và Super Admin, tính cả bài nháp, nhiều bản dịch là một bài; role `user` hiện "–"; ẩn dưới md như cột "Ngày tạo". `GET`, `POST /admin/users` và hai route `PATCH` trả thêm `postCount`. Key dịch mới `admin.users.col_posts`, class `.user-table__count`; sửa cả `html/admin/users.html`.
 - Chuẩn bị source để deploy lên máy ảo (việc A1 phase 5, nhánh `feature/deploy-prepare`):
   - `docs/deployment.md`: hướng dẫn deploy từng bước. Bước 1-4 (máy ảo, hệ điều hành, MySQL, Redis) ghi theo lần chạy thật, trừ mục 2.4; bước 5-8 chưa chạy trên máy ảo, có ghi rõ trong bảng trạng thái.
