@@ -223,7 +223,7 @@ Guard (functional, khai báo trong route):
 
 Màn có dữ liệu theo ngôn ngữ đọc API bằng `toObservable(language.current)` kết hợp với tham số route rồi `switchMap`, nên đổi ngôn ngữ là tự gọi lại. Hai màn có slug phụ thuộc ngôn ngữ xử lý riêng (UC09):
 
-- Chi tiết bài `/posts/:slug`: lấy slug mới trong `availableLanguages` của bài đang xem; không có bản dịch ở ngôn ngữ mới thì chuyển `/`.
+- Chi tiết bài `/posts/:slug`: lấy slug mới trong `availableLanguages` của bài đang xem; không có bản dịch ở ngôn ngữ mới thì chuyển `/` kèm toast `info` `post.no_translation` ("Bài viết này chưa có bản <ngôn ngữ>...").
 - Danh mục `/categories/:slug`: lấy slug mới trong `translations` của danh mục, rồi chuyển route.
 
 ### 3.5. Giao diện sáng/tối (UC10, C làm ở C1)
@@ -274,7 +274,7 @@ Router bật `withComponentInputBinding()` (tham số route vào thẳng `input(
 | `avatar` | `.avatar`, `--initials` | Chưa có ảnh thì hiện chữ cái đầu của tên |
 | `language-switcher` | Bộ chọn `[VI ▾]`, nhóm nút "Ngôn ngữ" trong offcanvas | Khung do A1 đặt trên header; C4 làm hành vi: bấm gọi `use(code)`, `variant="buttons"` cho offcanvas mobile |
 | `theme-toggle` | `.theme-toggle` | C1 làm |
-| `toast` + `ToastService` | `.toast-container`, `.toast__icon` | C1 làm. `toast.success(key, params?)`, `toast.error(key)` |
+| `toast` + `ToastService` | `.toast-container`, `.toast__icon` | C1 làm. `toast.success(key, params?)`, `toast.error(key)`, `toast.info(key, params?)` (thông báo trung tính, tiêu đề "Thông báo") |
 | `rich-text-editor` | `.editor` | A4 làm (mục 3.8) |
 | `thumb-upload` | `.thumb-upload`, `.image-crop` | A5 làm, B1 dùng lại cho avatar nếu hợp. Chọn ảnh thì mở hộp cắt ảnh 3:2 (`ImageCropService`), bấm "Dùng ảnh này" mới tải lên. "Cắt lại" cắt ảnh đang dùng: tải ảnh về, mở cùng hộp, tải bản cắt lên thành file mới |
 

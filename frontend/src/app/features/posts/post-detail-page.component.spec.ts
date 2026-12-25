@@ -9,6 +9,7 @@ import {
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { LanguageService } from '../../core/i18n/language.service';
+import { ToastService } from '../../shared/components/toast/toast.service';
 import { PostCard } from '../../core/models/post-card.model';
 import { registerAppLocales } from '../../core/i18n/locale';
 import {
@@ -550,6 +551,58 @@ describe('PostDetailPageComponent', () => {
       expect(navigateByUrl).toHaveBeenCalledWith('/', { replaceUrl: true });
       expect(TestBed.inject(Router).url).toBe('/');
       // backend.verify() ở afterEach: không có request bài
+    });
+
+    it('bài không có bản dịch ở ngôn ngữ mới: toast info kèm tên ngôn ngữ', async () => {
+      const language = TestBed.inject(LanguageService);
+      vi.spyOn(language, 'languages').mockReturnValue([
+        { code: 'vi', name: 'Tiếng Việt', isDefault: true },
+        { code: 'en', name: 'English', isDefault: false },
+      ]);
+      const info = vi.spyOn(TestBed.inject(ToastService), 'info');
+      await open('huong-dan-angular');
+      respond('huong-dan-angular', apiOk(post('huong-dan-angular')));
+
+      await changeLanguage('en');
+
+      expect(info).toHaveBeenCalledOnce();
+      expect(info).toHaveBeenCalledWith('post.no_translation', {
+        language: 'English',
+      });
+    });
+
+    it('không biết tên ngôn ngữ (danh sách chưa tải được): toast dùng mã ngôn ngữ', async () => {
+      vi.spyOn(TestBed.inject(LanguageService), 'languages').mockReturnValue(
+        [],
+      );
+      const info = vi.spyOn(TestBed.inject(ToastService), 'info');
+      await open('huong-dan-angular');
+      respond('huong-dan-angular', apiOk(post('huong-dan-angular')));
+
+      await changeLanguage('en');
+
+      expect(info).toHaveBeenCalledWith('post.no_translation', {
+        language: 'en',
+      });
+    });
+
+    it('bài có bản dịch ở ngôn ngữ mới: không hiện toast', async () => {
+      const info = vi.spyOn(TestBed.inject(ToastService), 'info');
+      await open('huong-dan-angular');
+      respond(
+        'huong-dan-angular',
+        apiOk({
+          ...post('huong-dan-angular'),
+          availableLanguages: twoLanguages,
+        }),
+      );
+
+      await changeLanguage('en');
+      expectRequest('angular-guide', 'en').flush(
+        apiOk(post('angular-guide', 'Angular guide')),
+      );
+
+      expect(info).not.toHaveBeenCalled();
     });
 
     it('bản dịch trùng slug (slug chỉ duy nhất trong cùng ngôn ngữ): URL giữ nguyên, tải lại bằng ngôn ngữ mới', async () => {

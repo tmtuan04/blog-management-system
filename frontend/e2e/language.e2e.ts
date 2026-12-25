@@ -118,7 +118,7 @@ test.describe('bộ chọn ngôn ngữ', () => {
     ).toBeVisible();
   });
 
-  test('chi tiết bài không có bản dịch đã đăng: về trang chủ', async ({
+  test('chi tiết bài không có bản dịch đã đăng: về trang chủ kèm toast', async ({
     page,
   }) => {
     await page.goto('/posts/gioi-thieu-ve-git-va-github');
@@ -133,5 +133,10 @@ test.describe('bộ chọn ngôn ngữ', () => {
 
     await expect(page).toHaveURL('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    const toast = page.locator('.toast', { hasText: 'Notice' });
+    await expect(toast).toContainText(
+      'This post is not available in English yet, so you have been taken to the home page.',
+    );
+    await expect(toast.locator('.toast__icon--info')).toBeVisible();
   });
 });

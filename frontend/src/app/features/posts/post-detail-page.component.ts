@@ -24,6 +24,7 @@ import { isApiError } from '../../core/api';
 import { PostCard } from '../../core/models/post-card.model';
 import { LanguageService } from '../../core/i18n/language.service';
 import { PageTitle } from '../../core/i18n/page-title.service';
+import { ToastService } from '../../shared/components/toast/toast.service';
 import { AvatarComponent } from '../../shared/components/avatar/avatar.component';
 import { PostCardComponent } from '../../shared/components/post-card/post-card.component';
 import { LocalDatePipe } from '../../shared/pipes/local-date.pipe';
@@ -73,6 +74,7 @@ export class PostDetailPageComponent {
   private readonly pageTitle = inject(PageTitle);
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
   protected readonly language = inject(LanguageService);
 
   /** Slug của bản dịch ở ngôn ngữ đang chọn, từ route `posts/:slug` */
@@ -166,7 +168,9 @@ export class PostDetailPageComponent {
    * - Bài đang hiện có bản dịch ở ngôn ngữ mới: chuyển sang `/posts/<slug của bản dịch>`. Slug chỉ
    *   duy nhất trong cùng ngôn ngữ, nên bản dịch có thể trùng slug với bản đang xem: URL không đổi,
    *   tự tải lại.
-   * - Không có bản dịch: về trang chủ `/` (mục 3.4).
+   * - Không có bản dịch: về trang chủ `/` (mục 3.4) kèm toast `info` `post.no_translation` để người
+   *   đọc biết vì sao bài biến mất. Tên ngôn ngữ lấy từ danh sách ngôn ngữ đang hoạt động, không có
+   *   thì dùng mã.
    * - Chưa có bài (đang tải, 404, lỗi): tải lại slug đang mở bằng ngôn ngữ mới. Request đang chạy
    *   mang ngôn ngữ cũ thì bị hủy. Link bản `en` mở khi đang chọn `vi` (404) sẽ hiện được sau khi đổi.
    *
@@ -182,6 +186,10 @@ export class PostDetailPageComponent {
       (lang) => lang.code === code,
     );
     if (!translation) {
+      const language =
+        this.language.languages().find((lang) => lang.code === code)?.name ??
+        code;
+      this.toast.info('post.no_translation', { language });
       void this.router.navigateByUrl('/', { replaceUrl: true });
     } else if (translation.slug === this.slug()) {
       this.reload$.next();

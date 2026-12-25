@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
-export type ToastType = 'success' | 'error';
+/** `info`: thông báo trung tính, không phải lỗi cũng không phải thao tác vừa xong (ví dụ bài chưa có bản dịch) */
+export type ToastType = 'success' | 'error' | 'info';
 
 export interface Toast {
   id: number;
@@ -39,6 +40,10 @@ export class ToastService {
 
   error(key: string, params?: Record<string, unknown>): void {
     this.push('error', key, params);
+  }
+
+  info(key: string, params?: Record<string, unknown>): void {
+    this.push('info', key, params);
   }
 
   dismiss(id: number): void {

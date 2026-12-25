@@ -12,7 +12,7 @@ import { ToastService } from './toast.service';
  * Đặt một lần trong AppComponent.
  *
  * Trình đọc màn hình chỉ đọc chắc chắn khi vùng aria-live có sẵn rồi nội dung mới đổi, nên hai vùng
- * (lỗi: assertive, thành công: polite) luôn được render, toast chỉ chèn vào trong. Hai vùng không gắn
+ * (lỗi: assertive; thành công, thông báo: polite) luôn được render, toast chỉ chèn vào trong. Hai vùng không gắn
  * `role` để không lẫn với `getByRole('alert' | 'status')` của từng màn.
  * `aria-relevant="additions"`: đổi ngôn ngữ hay đóng toast không đọc lại.
  */
@@ -23,7 +23,7 @@ import { ToastService } from './toast.service';
     <div class="toast-container position-fixed top-0 end-0 p-3">
       <div
         class="toast-container position-static"
-        [class.mb-3]="errors().length > 0 && successes().length > 0"
+        [class.mb-3]="errors().length > 0 && notices().length > 0"
         aria-live="assertive"
         aria-relevant="additions"
       >
@@ -60,7 +60,7 @@ import { ToastService } from './toast.service';
         aria-live="polite"
         aria-relevant="additions"
       >
-        @for (toast of successes(); track toast.id) {
+        @for (toast of notices(); track toast.id) {
           <div
             class="toast show"
             aria-atomic="true"
@@ -70,13 +70,23 @@ import { ToastService } from './toast.service';
             (focusout)="toasts.resume(toast.id, 'focus')"
           >
             <div class="toast-header">
-              <i
-                class="bi bi-check-circle-fill toast__icon me-2"
-                aria-hidden="true"
-              ></i>
-              <strong class="me-auto">{{
-                'common.success' | translate
-              }}</strong>
+              @if (toast.type === 'info') {
+                <i
+                  class="bi bi-info-circle-fill toast__icon toast__icon--info me-2"
+                  aria-hidden="true"
+                ></i>
+                <strong class="me-auto">{{
+                  'common.notice' | translate
+                }}</strong>
+              } @else {
+                <i
+                  class="bi bi-check-circle-fill toast__icon me-2"
+                  aria-hidden="true"
+                ></i>
+                <strong class="me-auto">{{
+                  'common.success' | translate
+                }}</strong>
+              }
               <button
                 type="button"
                 class="btn-close"
@@ -99,7 +109,8 @@ export class ToastComponent {
   protected readonly errors = computed(() =>
     this.toasts.toasts().filter((toast) => toast.type === 'error'),
   );
-  protected readonly successes = computed(() =>
-    this.toasts.toasts().filter((toast) => toast.type === 'success'),
+  /** Thành công và thông báo `info`: cùng vùng polite, theo thứ tự hiện */
+  protected readonly notices = computed(() =>
+    this.toasts.toasts().filter((toast) => toast.type !== 'error'),
   );
 }

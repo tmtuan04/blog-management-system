@@ -17,3 +17,8 @@
 .toast__icon--error {
   color: var(--bl-danger);
 }
+
+// Thông báo trung tính (toast.info): không phải lỗi, không phải thao tác thành công
+.toast__icon--info {
+  color: var(--bl-text-secondary);
+}
