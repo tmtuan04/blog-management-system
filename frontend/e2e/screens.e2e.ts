@@ -107,6 +107,21 @@ const SCREENS: {
     ready: '.post-table tbody:not(.placeholder-glow), .empty-state',
   },
   {
+    name: 'admin-posts-super',
+    path: '/admin/posts',
+    as: 'super_admin',
+    ready: '.post-table tbody:not(.placeholder-glow)',
+  },
+  {
+    name: 'admin-posts-super-menu',
+    path: '/admin/posts?status=published',
+    as: 'super_admin',
+    ready: '.post-table tbody:not(.placeholder-glow)',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Thao tác' }).first().click();
+    },
+  },
+  {
     name: 'admin-posts-no-match',
     path: '/admin/posts?status=archived&q=khong-co-bai-nao',
     as: 'blog_owner',

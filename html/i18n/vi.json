@@ -163,8 +163,13 @@
       "mobile": "Mobile"
     },
     "posts": {
+      "all_authors": "Tất cả tác giả",
       "all_categories": "Tất cả danh mục",
       "all_languages": "Tất cả ngôn ngữ",
+      "archive": "Gỡ bài",
+      "archive_title": "Gỡ bài viết?",
+      "archive_warning": "Mọi bản dịch đang đăng sẽ chuyển sang \"Lưu trữ\" và không còn hiện trên blog. Bài vẫn nằm trong danh sách của tác giả.",
+      "author_label": "Tác giả",
       "category_label": "Danh mục",
       "col_post": "Bài viết",
       "col_thumbnail": "Ảnh",
@@ -183,6 +188,7 @@
       "search_placeholder": "Tìm theo tiêu đề ở mọi bản dịch...",
       "tab_all": "Tất cả",
       "title": "Bài viết của bạn",
+      "title_all": "Tất cả bài viết",
       "view_on_blog": "Xem trên blog",
       "write_first": "Viết bài đầu tiên"
     },

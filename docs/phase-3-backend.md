@@ -287,15 +287,17 @@ Mọi route có prefix `/api/v1`. Cột "Quyền": `public` (không cần đăng
 
 ### 4.5. Quản lý bài viết (A)
 
-Mọi route có quyền `owner` và chỉ làm việc với bài của người đang đăng nhập. Super Admin cũng chỉ thấy bài của chính mình (UC13). Bài của người khác → 403. Bài không tồn tại → 404.
+Mọi route có quyền `owner`, trừ `/authors` và `/:id/archive` là `admin`. Blog Owner chỉ làm việc với bài của mình. Super Admin (UC13) còn xem danh sách, gỡ, xóa được bài của người khác nếu bài có ít nhất một bản dịch không phải nháp; tạo, xem chi tiết, sửa vẫn chỉ với bài của mình. Bản nháp của người khác không có trong response và không ảnh hưởng tìm kiếm, lọc ngôn ngữ. Ngoài phạm vi đó → 403. Bài không tồn tại → 404.
 
 | Method | Route | Ghi chú |
 | --- | --- | --- |
-| GET | `/admin/posts` | `?status=` (theo bản gốc), `?language=` (có bản dịch ở ngôn ngữ đó), `?categoryId=`, `?q=` (tìm `LIKE` trong tiêu đề mọi bản dịch), phân trang. Mỗi dòng: `id`, tiêu đề + ngôn ngữ gốc, danh mục, `thumbnail`, `translations [{ code, status, slug }]` (`slug` cho link "Xem trên blog" của màn danh sách), `updatedAt` (lớn nhất giữa bài và các bản dịch) |
-| GET | `/admin/posts/counts` | Số bài theo trạng thái bản gốc `{ all, draft, published, archived }`, cho số đếm trên tab của màn danh sách (phase 4). Nhận `?language=`, `?categoryId=`, `?q=` như `GET /admin/posts`; không nhận `status`, `page`, `limit` (gửi → 400), để số đếm không đổi theo tab đang chọn. Khai báo trước `GET /admin/posts/:id` |
+| GET | `/admin/posts` | `?status=` (theo bản gốc), `?language=` (có bản dịch ở ngôn ngữ đó), `?categoryId=`, `?authorId=`, `?q=` (tìm `LIKE` trong tiêu đề mọi bản dịch), phân trang. Mỗi dòng: `id`, tiêu đề + ngôn ngữ gốc, `author { id, fullName }`, danh mục, `thumbnail`, `translations [{ code, status, slug }]` (`slug` cho link "Xem trên blog" của màn danh sách), `updatedAt` (lớn nhất giữa bài và các bản dịch) |
+| GET | `/admin/posts/counts` | Số bài theo trạng thái bản gốc `{ all, draft, published, archived }`, cho số đếm trên tab của màn danh sách (phase 4). Nhận `?language=`, `?categoryId=`, `?authorId=`, `?q=` như `GET /admin/posts`; không nhận `status`, `page`, `limit` (gửi → 400), để số đếm không đổi theo tab đang chọn. Khai báo trước `GET /admin/posts/:id` |
+| GET | `/admin/posts/authors` | `admin`. `[{ id, fullName }]`: tác giả có bài trong danh sách của Super Admin, xếp theo tên, cho ô lọc tác giả |
 | POST | `/admin/posts` | Body: `languageCode`, `categoryId`, `thumbnail?`, `translation { title, excerpt?, content, status }`. Tạo bài và bản gốc trong cùng một transaction, lỗi ghi field dạng `translation.title`. Ngôn ngữ gốc phải đang hoạt động, danh mục phải tồn tại. 201. Không nhận bản dịch (gửi `translations` → 400): màn viết bài lưu bài + bản gốc trước, rồi gọi `POST /admin/posts/:id/translations` cho từng tab bản dịch, để một bản lỗi chỉ báo lỗi ở tab đó và không làm mất bài cùng các bản đã lưu (góp ý của mentor, xem CHANGELOG) |
 | GET | `/admin/posts/:id` | Phần dùng chung + mọi bản dịch (kể cả bản dịch ở ngôn ngữ đã tắt) + `slug`, `viewCount`, `publishedAt` của từng bản dịch. Dùng cho màn sửa bài |
 | PATCH | `/admin/posts/:id` | Body `{ categoryId?, thumbnail? }` (`thumbnail: null` là bỏ ảnh). Không nhận `languageCode` |
+| PATCH | `/admin/posts/:id/archive` | `admin`. Gỡ bài: mọi bản dịch `published` chuyển sang `archived`, bản nháp giữ nguyên. `data: null` |
 | DELETE | `/admin/posts/:id` | Xóa bài, mọi bản dịch, bình luận (cascade) và file thumbnail |
 | POST | `/admin/posts/:id/translations` | Body `{ languageCode, title, excerpt?, content, status }`. Ngôn ngữ phải đang hoạt động; đã có bản dịch ở ngôn ngữ đó → 409 |
 | PATCH | `/admin/posts/:id/translations/:code` | Sửa một bản dịch. Lần đầu chuyển sang `published` thì ghi `published_at`, các lần sau giữ nguyên. Sửa tiêu đề thì sinh lại slug |

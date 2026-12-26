@@ -38,6 +38,15 @@ export class AdminPostQueryDto extends PaginationQueryDto {
   @Min(1, { message: 'Danh mục không hợp lệ.' })
   categoryId?: number;
 
+  /** Lọc theo tác giả. Blog Owner chỉ thấy bài của mình nên id khác thì ra rỗng */
+  @Transform(({ value }: { value: unknown }) =>
+    value === '' || value === undefined ? undefined : Number(value),
+  )
+  @IsOptional()
+  @IsInt({ message: 'Tác giả không hợp lệ.' })
+  @Min(1, { message: 'Tác giả không hợp lệ.' })
+  authorId?: number;
+
   /** Tìm trong tiêu đề của mọi bản dịch */
   @optionalQuery
   @IsOptional()
@@ -50,5 +59,6 @@ export class AdminPostQueryDto extends PaginationQueryDto {
 export class AdminPostCountsQueryDto extends PickType(AdminPostQueryDto, [
   'language',
   'categoryId',
+  'authorId',
   'q',
 ] as const) {}

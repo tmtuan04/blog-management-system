@@ -33,6 +33,7 @@ import {
   tap,
 } from 'rxjs';
 import { PageMeta } from '../../../core/api';
+import { AuthService } from '../../../core/auth/auth.service';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { ConfirmService } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
@@ -44,6 +45,7 @@ import { SEARCH_DEBOUNCE_MS } from '../admin-search';
 import {
   AdminPostFilters,
   AdminPostListItem,
+  AuthorOption,
   CategoryOption,
   PostStatus,
   PostStatusCounts,
@@ -111,6 +113,10 @@ export class AdminPostsPageComponent {
   private readonly language = inject(LanguageService);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService);
+
+  /** Super Admin thấy bài của mọi người (trừ bản nháp của người khác): có ô lọc và tên tác giả */
+  readonly isSuperAdmin = this.auth.isSuperAdmin;
 
   readonly tabs = STATUS_TABS;
   /** Số dòng skeleton, giống phase 2 */
@@ -123,8 +129,8 @@ export class AdminPostsPageComponent {
   );
   /** Có tab hoặc bộ lọc đang áp dụng: danh sách rỗng là "không khớp", không phải "chưa có bài" */
   readonly filtered = computed(() => {
-    const { status, language, categoryId, q } = this.query();
-    return !!(status || language || categoryId || q);
+    const { status, language, categoryId, authorId, q } = this.query();
+    return !!(status || language || categoryId || authorId || q);
   });
 
   readonly loading = signal(true);
@@ -148,6 +154,16 @@ export class AdminPostsPageComponent {
     { initialValue: [] as CategoryOption[] },
   );
 
+  /** Ô lọc tác giả: chỉ Super Admin tải, tải lại sau khi gỡ, xóa thì không cần */
+  readonly authors = toSignal(
+    this.isSuperAdmin()
+      ? this.postsService
+          .authors()
+          .pipe(catchError(() => of<AuthorOption[]>([])))
+      : of<AuthorOption[]>([]),
+    { initialValue: [] as AuthorOption[] },
+  );
+
   /**
    * Chữ trong ô tìm. Theo `q` trên URL khi URL đổi từ nơi khác (Back, "Xóa bộ lọc"), nhưng giữ nguyên chữ
    * người dùng đang gõ nếu chữ đó đã khớp `q` (ví dụ còn dấu cách ở cuối), để ô không bị sửa giữa chừng.
@@ -157,7 +173,7 @@ export class AdminPostsPageComponent {
     computation: (q, previous) =>
       previous && normalizeSearch(previous.value) === q ? previous.value : q,
   });
-  /** Tải lại danh sách và số đếm mà không đổi URL (sau khi xóa) */
+  /** Tải lại danh sách và số đếm mà không đổi URL (sau khi gỡ, xóa) */
   private readonly reload$ = new Subject<void>();
   /** Chữ người dùng gõ, debounce rồi mới ghi lên URL */
   private readonly searchInput$ = new Subject<string>();
@@ -205,13 +221,14 @@ export class AdminPostsPageComponent {
     // Xóa bài thì số đếm đổi dù bộ lọc giữ nguyên: reload$ gọi lại.
     const filters$ = this.route.queryParamMap.pipe(
       map((params): AdminPostFilters => {
-        const { language, categoryId, q } = queryFromParams(params);
-        return { language, categoryId, q };
+        const { language, categoryId, authorId, q } = queryFromParams(params);
+        return { language, categoryId, authorId, q };
       }),
       distinctUntilChanged(
         (a, b) =>
           a.language === b.language &&
           a.categoryId === b.categoryId &&
+          a.authorId === b.authorId &&
           a.q === b.q,
       ),
     );
@@ -255,6 +272,10 @@ export class AdminPostsPageComponent {
     this.applyFilters({ categoryId: id || null });
   }
 
+  onAuthorChange(id: string): void {
+    this.applyFilters({ authorId: id || null });
+  }
+
   /** Nút "Xóa bộ lọc" khi không có bài khớp: bỏ hết tab, bộ lọc, trang */
   clearFilters(): void {
     void this.router.navigate([], { relativeTo: this.route });
@@ -276,6 +297,34 @@ export class AdminPostsPageComponent {
     if (!deleted) return;
     this.toast.success('admin.posts.delete_success');
     this.reload$.next();
+  }
+
+  /** Super Admin gỡ bài của người khác khỏi blog; tác giả vẫn giữ bài ở trạng thái "Lưu trữ" */
+  async archive(post: AdminPostListItem): Promise<void> {
+    const archived = await this.confirm.open({
+      title: 'admin.posts.archive_title',
+      message: 'admin.posts.archive_warning',
+      subject: post.title,
+      confirmText: 'admin.posts.archive',
+      loadingText: 'common.saving',
+      action: () => this.postsService.archive(post.id),
+    });
+    if (!archived) return;
+    this.toast.success('admin.posts.archive_success');
+    this.reload$.next();
+  }
+
+  /** Bài của mình thì sửa được. Bài của người khác (chỉ Super Admin thấy) chỉ xem, gỡ, xóa */
+  canEdit(post: AdminPostListItem): boolean {
+    return !this.isSuperAdmin() || post.author.id === this.auth.user()?.id;
+  }
+
+  /** Nút "Gỡ bài": bài của người khác còn bản đang đăng */
+  canArchive(post: AdminPostListItem): boolean {
+    return (
+      !this.canEdit(post) &&
+      post.translations.some((t) => t.status === 'published')
+    );
   }
 
   /** Tên ngôn ngữ gốc theo danh sách ngôn ngữ đang hoạt động; ngôn ngữ đã tắt thì hiện mã */

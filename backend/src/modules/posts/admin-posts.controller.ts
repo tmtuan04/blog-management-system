@@ -25,6 +25,7 @@ import {
   AdminPostQueryDto,
 } from './dto/admin-post-query.dto';
 import {
+  AdminPostAuthorDto,
   AdminPostCountsDto,
   AdminPostDetailDto,
   AdminPostListItemDto,
@@ -44,15 +45,15 @@ export class AdminPostsController {
 
   @Get()
   @ApiOperation({
-    summary: 'UC13 - Danh sách bài viết của tôi',
+    summary: 'UC13 - Danh sách bài viết',
     description:
-      'Lọc theo trạng thái bản gốc, ngôn ngữ có bản dịch, danh mục, tìm tiêu đề. Phân trang.',
+      'Blog Owner: bài của mình. Super Admin: bài của mọi người, trừ bản nháp của người khác. Lọc theo tác giả, trạng thái bản gốc, ngôn ngữ có bản dịch, danh mục, tìm tiêu đề. Phân trang.',
   })
   @ApiPaginatedResponse(AdminPostListItemDto)
   @ApiErrorResponses(400, 401, 403)
   @ResponseMessage('Lấy danh sách bài viết thành công')
   list(@CurrentUser() user: AuthUser, @Query() query: AdminPostQueryDto) {
-    return this.adminPostsService.list(user.id, query);
+    return this.adminPostsService.list(user, query);
   }
 
   // Khai báo trước GET :id, nếu không `counts` bị hiểu là `:id` và ParseIntPipe trả 400
@@ -60,7 +61,7 @@ export class AdminPostsController {
   @ApiOperation({
     summary: 'UC13 - Số bài theo trạng thái',
     description:
-      'Số bài của tôi theo trạng thái bản gốc, cho số đếm trên tab của màn danh sách. Cùng bộ lọc với `GET /admin/posts` trừ `status` và phân trang.',
+      'Số bài theo trạng thái bản gốc, cho số đếm trên tab của màn danh sách. Cùng bộ lọc với `GET /admin/posts` trừ `status` và phân trang.',
   })
   @ApiDataResponse(AdminPostCountsDto)
   @ApiErrorResponses(400, 401, 403)
@@ -69,7 +70,22 @@ export class AdminPostsController {
     @CurrentUser() user: AuthUser,
     @Query() query: AdminPostCountsQueryDto,
   ): Promise<AdminPostCountsDto> {
-    return this.adminPostsService.counts(user.id, query);
+    return this.adminPostsService.counts(user, query);
+  }
+
+  // Khai báo trước GET :id như `counts`
+  @Get('authors')
+  @Roles('super_admin')
+  @ApiOperation({
+    summary: 'UC13 - Tác giả cho ô lọc của Super Admin',
+    description:
+      'Tác giả có bài trong danh sách của Super Admin, theo tên. Blog Owner → 403.',
+  })
+  @ApiDataResponse(AdminPostAuthorDto, { isArray: true })
+  @ApiErrorResponses(401, 403)
+  @ResponseMessage('Lấy danh sách tác giả thành công')
+  authors(@CurrentUser() user: AuthUser): Promise<AdminPostAuthorDto[]> {
+    return this.adminPostsService.authors(user);
   }
 
   @Post()
@@ -121,11 +137,29 @@ export class AdminPostsController {
     return this.adminPostsService.update(user.id, id, dto);
   }
 
+  @Patch(':id/archive')
+  @Roles('super_admin')
+  @ApiOperation({
+    summary: 'UC13 - Super Admin gỡ bài viết',
+    description:
+      'Mọi bản dịch đang `published` chuyển sang `archived`. Bài của người khác chỉ có bản nháp → 403. Blog Owner → 403.',
+  })
+  @ApiDataResponse(null)
+  @ApiErrorResponses(401, 403, 404)
+  @ResponseMessage('Đã gỡ bài viết.')
+  async archive(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<null> {
+    await this.adminPostsService.archive(user, id);
+    return null;
+  }
+
   @Delete(':id')
   @ApiOperation({
     summary: 'UC13 - Xóa bài viết',
     description:
-      'Xóa bài, mọi bản dịch, bình luận (cascade) và file thumbnail.',
+      'Xóa bài, mọi bản dịch, bình luận (cascade) và file thumbnail. Super Admin xóa được bài của người khác, trừ bài chỉ có bản nháp.',
   })
   @ApiDataResponse(null)
   @ApiErrorResponses(401, 403, 404)
@@ -134,7 +168,7 @@ export class AdminPostsController {
     @CurrentUser() user: AuthUser,
     @Param('id', ParseIntPipe) id: number,
   ): Promise<null> {
-    await this.adminPostsService.remove(user.id, id);
+    await this.adminPostsService.remove(user, id);
     return null;
   }
 

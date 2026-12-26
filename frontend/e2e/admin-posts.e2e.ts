@@ -1,5 +1,6 @@
 import { APIRequestContext, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
+import { storageFile } from './support/accounts';
 import { Owner, newOwner as createOwner, unique } from './support/owners';
 
 /**
@@ -188,5 +189,47 @@ test.describe('danh sách bài viết admin', () => {
     await expect(
       menu.getByRole('link', { name: 'Xem trên blog', exact: true }),
     ).toHaveCount(0);
+  });
+
+  test('Super Admin gỡ rồi xóa bài của người khác, không thấy bản nháp', async ({
+    page,
+    request,
+    browser,
+  }) => {
+    test.slow();
+    const owner = await newOwner(page, request);
+    const key = unique();
+    await createPost(request, owner, `E2E gỡ ${key} đã đăng`, 'published');
+    await createPost(request, owner, `E2E gỡ ${key} còn nháp`, 'draft');
+
+    const context = await browser.newContext({
+      storageState: storageFile('super_admin'),
+      viewport: page.viewportSize(),
+    });
+    const admin = await context.newPage();
+    await admin.goto(`/admin/posts?q=${key}`);
+    await expect(
+      admin.getByRole('heading', { name: 'Tất cả bài viết' }),
+    ).toBeVisible();
+    await expect(admin.locator('.post-table tbody tr')).toHaveCount(1);
+    const target = row(admin, 'đã đăng');
+    await expect(target).toContainText('Người Thử Bài Viết');
+    await expect(target.getByRole('link')).toHaveCount(0);
+
+    const menu = admin.locator('.dropdown-menu.show');
+    const dialog = admin.getByRole('dialog');
+    await target.getByRole('button', { name: 'Thao tác' }).click();
+    await menu.getByRole('button', { name: 'Gỡ bài' }).click();
+    await dialog.getByRole('button', { name: 'Gỡ bài' }).click();
+    await expect(admin.getByText('Đã gỡ bài viết.')).toBeVisible();
+    await expect(target).toContainText('Lưu trữ');
+
+    await target.getByRole('button', { name: 'Thao tác' }).click();
+    await expect(menu.getByRole('button', { name: 'Gỡ bài' })).toHaveCount(0);
+    await menu.getByRole('button', { name: 'Xóa' }).click();
+    await dialog.getByRole('button', { name: 'Xóa' }).click();
+    await expect(admin.getByText('Đã xóa bài viết.')).toBeVisible();
+    await expect(target).toHaveCount(0);
+    await context.close();
   });
 });

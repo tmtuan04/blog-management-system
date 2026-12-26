@@ -38,7 +38,7 @@ describe('app.routes', () => {
     translate.setTranslation('vi', {
       common: { site_name: 'Inkwell' },
       admin: {
-        posts: { title: 'Bài viết của bạn' },
+        posts: { title: 'Bài viết của bạn', title_all: 'Tất cả bài viết' },
         post_form: {
           create_title: 'Viết bài mới',
           edit_title: 'Sửa bài viết',
@@ -125,18 +125,17 @@ describe('app.routes', () => {
       expect(el('.admin-layout')).toBeNull();
     });
 
-    it.each<RoleCode>(['blog_owner', 'super_admin'])(
+    it.each<[RoleCode, string]>([
+      ['blog_owner', 'Bài viết của bạn'],
+      ['super_admin', 'Tất cả bài viết'],
+    ])(
       '%s: vào màn trong admin-layout, tiêu đề theo key dịch',
-      async (role) => {
+      async (role, title) => {
         loginAs(role);
         await harness.navigateByUrl('/admin/posts');
         expect(el('.admin-layout')).not.toBeNull();
-        expect(el('.admin-content h1')?.textContent?.trim()).toBe(
-          'Bài viết của bạn',
-        );
-        expect(TestBed.inject(Title).getTitle()).toBe(
-          'Bài viết của bạn · Inkwell',
-        );
+        expect(el('.admin-content h1')?.textContent?.trim()).toBe(title);
+        expect(TestBed.inject(Title).getTitle()).toBe(`${title} · Inkwell`);
       },
     );
 
@@ -162,7 +161,10 @@ describe('app.routes', () => {
       expect(el('.editor-topbar')).toBeNull();
     });
 
-    it.each<RoleCode>(['blog_owner', 'super_admin'])(
+    it.each<[RoleCode, string]>([
+      ['blog_owner', 'Bài viết của bạn'],
+      ['super_admin', 'Tất cả bài viết'],
+    ])(
       '%s: /admin/posts/new trong editor-layout, không có admin-layout',
       async (role) => {
         loginAs(role);

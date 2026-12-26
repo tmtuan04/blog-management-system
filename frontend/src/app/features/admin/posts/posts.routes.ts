@@ -1,4 +1,6 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
 
 /**
  * Quản lý bài viết (docs/phase-4-frontend.md mục 4.3), nạp lười trong nhóm admin-layout của app.routes.ts,
@@ -9,7 +11,11 @@ import { Routes } from '@angular/router';
 const routes: Routes = [
   {
     path: '',
-    title: 'admin.posts.title',
+    // Super Admin thấy bài của mọi người nên tiêu đề khác
+    title: () =>
+      inject(AuthService).isSuperAdmin()
+        ? 'admin.posts.title_all'
+        : 'admin.posts.title',
     loadComponent: () =>
       import('./admin-posts-page.component').then(
         (m) => m.AdminPostsPageComponent,

@@ -14,6 +14,7 @@ export interface AdminPostListItem {
   title: string;
   /** Mã ngôn ngữ gốc, ví dụ `vi` */
   languageCode: string;
+  author: AuthorOption;
   /** Tên danh mục theo ngôn ngữ mặc định */
   category: { id: number; name: string };
   /** Đường dẫn trong uploads/ (hiện qua pipe `uploadUrl`), `null` nếu không có ảnh */
@@ -38,6 +39,8 @@ export interface AdminPostFilters {
   /** Bài có bản dịch ở ngôn ngữ này */
   language?: string;
   categoryId?: number;
+  /** Ô lọc tác giả, chỉ Super Admin thấy */
+  authorId?: number;
   /** Tìm trong tiêu đề mọi bản dịch, tối đa 100 ký tự */
   q?: string;
 }
@@ -47,6 +50,12 @@ export interface AdminPostQuery extends AdminPostFilters {
   /** Theo trạng thái bản gốc; bỏ trống là tab "Tất cả" */
   status?: PostStatus;
   page?: number;
+}
+
+/** Tác giả của bài; cũng là một mục của `GET /admin/posts/authors` (`AdminPostAuthorDto`) */
+export interface AuthorOption {
+  id: number;
+  fullName: string;
 }
 
 /** Một mục của ô lọc danh mục, theo `PublicCategoryDto` của `GET /categories` (tên theo ngôn ngữ đang chọn) */
