@@ -12,12 +12,13 @@ import {
   AdminPostFilters,
   AdminPostListItem,
   AdminPostQuery,
+  AuthorOption,
   CategoryOption,
   PostStatusCounts,
 } from './admin-posts.models';
 
 /**
- * API danh sách bài viết của tôi (UC13, docs/phase-3-backend.md mục 4.5).
+ * API danh sách bài viết (UC13, docs/phase-3-backend.md mục 4.5).
  * Chỉ gọi API và lấy `data`, không giữ trạng thái giao diện: trạng thái nằm trong AdminPostsPageComponent.
  * `/api/v1`, `Authorization`, `Accept-Language` do interceptor thêm.
  */
@@ -38,10 +39,10 @@ export class AdminPostsService {
    * nên không truyền thẳng `AdminPostQuery` vào đây.
    */
   counts(filters: AdminPostFilters): Observable<PostStatusCounts> {
-    const { language, categoryId, q } = filters;
+    const { language, categoryId, authorId, q } = filters;
     return this.http
       .get<ApiResponse<PostStatusCounts>>('/admin/posts/counts', {
-        params: toParams({ language, categoryId, q }),
+        params: toParams({ language, categoryId, authorId, q }),
       })
       .pipe(unwrap());
   }
@@ -55,6 +56,20 @@ export class AdminPostsService {
       unwrap(),
       map((items) => items.map(({ id, name }) => ({ id, name }))),
     );
+  }
+
+  /** Tác giả cho ô lọc, chỉ Super Admin gọi được */
+  authors(): Observable<AuthorOption[]> {
+    return this.http
+      .get<ApiResponse<AuthorOption[]>>('/admin/posts/authors')
+      .pipe(unwrap());
+  }
+
+  /** Super Admin gỡ bài: mọi bản dịch đang đăng chuyển sang `archived` */
+  archive(id: number): Observable<void> {
+    return this.http
+      .patch<ApiResponse<null>>(`/admin/posts/${id}/archive`, {})
+      .pipe(map(() => undefined));
   }
 
   /** Xóa bài, mọi bản dịch, bình luận và thumbnail */

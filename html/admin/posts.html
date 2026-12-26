@@ -140,7 +140,7 @@
 
       <main class="admin-content">
         <div class="admin-page-header">
-          <h1 class="text-page-title mb-0" data-i18n="admin.posts.title">Bài viết của bạn</h1>
+          <h1 class="text-page-title mb-0"><span data-demo-auth="blog_owner" data-i18n="admin.posts.title">Bài viết của bạn</span><span data-demo-auth="super_admin" data-i18n="admin.posts.title_all">Tất cả bài viết</span></h1>
           <a class="btn btn-primary" href="post-create.html">
             <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>
             <span data-i18n="post.write">Viết bài</span>
@@ -193,6 +193,14 @@
               <option value="5">Công nghệ</option>
             </select>
           </div>
+          <!-- Super Admin thấy bài của mọi người (trừ bản nháp của người khác) nên có thêm ô lọc tác giả -->
+          <div class="col-12 col-md-auto" data-demo-auth="super_admin">
+            <label class="visually-hidden" for="postAuthor" data-i18n="admin.posts.author_label">Tác giả</label>
+            <select class="form-select" id="postAuthor" name="author">
+              <option value="" data-i18n="admin.posts.all_authors">Tất cả tác giả</option>
+              <option value="2">Nguyễn Văn An</option>
+            </select>
+          </div>
         </form>
         <!-- /component: post-filter -->
 
@@ -216,8 +224,11 @@
                   <img class="post-table__image" src="../assets/img/posts/3.svg" alt="" loading="lazy">
                 </td>
                 <td class="post-table__main">
-                  <a class="post-table__title" href="post-edit.html">Tối ưu truy vấn MySQL với index: những điều tôi ước mình biết sớm hơn</a>
+                  <!-- Bài của người khác: Super Admin không có link sửa, có tên tác giả và nút "Gỡ bài" -->
+                  <a class="post-table__title" href="post-edit.html" data-demo-auth="blog_owner">Tối ưu truy vấn MySQL với index: những điều tôi ước mình biết sớm hơn</a>
+                  <span class="post-table__title" data-demo-auth="super_admin">Tối ưu truy vấn MySQL với index: những điều tôi ước mình biết sớm hơn</span>
                   <div class="post-table__meta text-meta">
+                    <span class="post-table__author" data-demo-auth="super_admin">Nguyễn Văn An · </span>
                     <span data-i18n="admin.posts.original_language">Gốc</span>: Tiếng Việt · Lập trình<span class="d-md-none"> · 05/10/2026</span>
                   </div>
                 </td>
@@ -233,7 +244,7 @@
                       <i class="bi bi-three-dots" aria-hidden="true"></i>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
-                      <li>
+                      <li data-demo-auth="blog_owner">
                         <a class="dropdown-item" href="post-edit.html">
                           <i class="bi bi-pencil" aria-hidden="true"></i>
                           <span data-i18n="common.edit">Sửa</span>
@@ -244,6 +255,12 @@
                           <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
                           <span data-i18n="admin.posts.view_on_blog">Xem trên blog</span>
                         </a>
+                      </li>
+                      <li data-demo-auth="super_admin">
+                        <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#archivePostModal">
+                          <i class="bi bi-archive" aria-hidden="true"></i>
+                          <span data-i18n="admin.posts.archive">Gỡ bài</span>
+                        </button>
                       </li>
                       <li><hr class="dropdown-divider"></li>
                       <li>
@@ -770,6 +787,24 @@
           <button type="button" class="btn btn-danger" data-demo-loading="deleting" data-loading-text="Đang xóa..." data-loading-i18n="common.deleting">
             <span data-i18n="common.delete">Xóa</span>
           </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal fade" id="archivePostModal" tabindex="-1" aria-labelledby="archivePostModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header border-0 pb-0">
+          <h2 class="modal-title fs-5" id="archivePostModalTitle" data-i18n="admin.posts.archive_title">Gỡ bài viết?</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng" data-i18n-aria-label="common.close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="fw-semibold mb-2">Tối ưu truy vấn MySQL với index: những điều tôi ước mình biết sớm hơn</p>
+          <p class="text-body-secondary mb-0" data-i18n="admin.posts.archive_warning">Mọi bản dịch đang đăng sẽ chuyển sang "Lưu trữ" và không còn hiện trên blog. Bài vẫn nằm trong danh sách của tác giả.</p>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-i18n="common.cancel">Hủy</button>
+          <button type="button" class="btn btn-danger" data-i18n="admin.posts.archive">Gỡ bài</button>
         </div>
       </div>
     </div>

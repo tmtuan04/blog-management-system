@@ -194,8 +194,14 @@
       "mobile": "Mobile"
     },
     "posts": {
+      "all_authors": "All authors",
       "all_categories": "All categories",
       "all_languages": "All languages",
+      "archive": "Take down",
+      "archive_success": "Post taken down.",
+      "archive_title": "Take down this post?",
+      "archive_warning": "All published translations will be archived and no longer appear on the blog. The post stays in the author's list.",
+      "author_label": "Author",
       "category_label": "Category",
       "clear_filters": "Clear filters",
       "col_post": "Post",
@@ -217,6 +223,7 @@
       "search_placeholder": "Search titles in all translations...",
       "tab_all": "All",
       "title": "Your posts",
+      "title_all": "All posts",
       "view_on_blog": "View on blog",
       "write_first": "Write your first post"
     },

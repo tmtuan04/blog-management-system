@@ -9,6 +9,7 @@ describe('queryFromParams', () => {
           status: 'draft',
           language: 'en',
           categoryId: '5',
+          authorId: '3',
           q: ' du lịch ',
           page: '2',
         }),
@@ -17,6 +18,7 @@ describe('queryFromParams', () => {
       status: 'draft',
       language: 'en',
       categoryId: 5,
+      authorId: 3,
       q: 'du lịch',
       page: 2,
     });
@@ -27,6 +29,7 @@ describe('queryFromParams', () => {
       status: undefined,
       language: undefined,
       categoryId: undefined,
+      authorId: undefined,
       q: undefined,
       page: undefined,
     });
@@ -38,6 +41,7 @@ describe('queryFromParams', () => {
         status: 'deleted',
         language: '  ',
         categoryId: 'abc',
+        authorId: '-1',
         q: '   ',
         page: '0',
       }),
@@ -46,6 +50,7 @@ describe('queryFromParams', () => {
       status: undefined,
       language: undefined,
       categoryId: undefined,
+      authorId: undefined,
       q: undefined,
       page: undefined,
     });

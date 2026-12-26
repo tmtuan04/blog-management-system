@@ -1,6 +1,11 @@
 <main class="admin-content">
   <div class="admin-page-header">
-    <h1 class="text-page-title mb-0">{{ 'admin.posts.title' | translate }}</h1>
+    <h1 class="text-page-title mb-0">
+      {{
+        (isSuperAdmin() ? 'admin.posts.title_all' : 'admin.posts.title')
+          | translate
+      }}
+    </h1>
     <a class="btn btn-primary" routerLink="/admin/posts/new">
       <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>
       <span>{{ 'post.write' | translate }}</span>
@@ -100,6 +105,31 @@
         }
       </select>
     </div>
+    @if (isSuperAdmin()) {
+      <div class="col-12 col-md-auto">
+        <label class="visually-hidden" for="postAuthor">{{
+          'admin.posts.author_label' | translate
+        }}</label>
+        <select
+          class="form-select"
+          id="postAuthor"
+          name="author"
+          (change)="onAuthorChange($any($event.target).value)"
+        >
+          <option value="" [selected]="!query().authorId">
+            {{ 'admin.posts.all_authors' | translate }}
+          </option>
+          @for (author of authors(); track author.id) {
+            <option
+              [value]="author.id"
+              [selected]="query().authorId === author.id"
+            >
+              {{ author.fullName }}
+            </option>
+          }
+        </select>
+      </div>
+    }
   </form>
 
   @if (loading()) {
@@ -171,12 +201,21 @@
                 }
               </td>
               <td class="post-table__main">
-                <a
-                  class="post-table__title"
-                  [routerLink]="['/admin/posts', post.id, 'edit']"
-                  >{{ post.title }}</a
-                >
+                @if (canEdit(post)) {
+                  <a
+                    class="post-table__title"
+                    [routerLink]="['/admin/posts', post.id, 'edit']"
+                    >{{ post.title }}</a
+                  >
+                } @else {
+                  <span class="post-table__title">{{ post.title }}</span>
+                }
                 <div class="post-table__meta text-meta">
+                  @if (isSuperAdmin()) {
+                    <span class="post-table__author"
+                      >{{ post.author.fullName }} ·
+                    </span>
+                  }
                   <span>{{
                     'admin.posts.original_language' | translate
                   }}</span>: {{ languageName(post.languageCode) }} ·
@@ -220,13 +259,15 @@
                     <i class="bi bi-three-dots" aria-hidden="true"></i>
                   </button>
                   <div class="dropdown-menu dropdown-menu-end" ngbDropdownMenu>
-                    <a
-                      ngbDropdownItem
-                      [routerLink]="['/admin/posts', post.id, 'edit']"
-                    >
-                      <i class="bi bi-pencil" aria-hidden="true"></i>
-                      <span>{{ 'common.edit' | translate }}</span>
-                    </a>
+                    @if (canEdit(post)) {
+                      <a
+                        ngbDropdownItem
+                        [routerLink]="['/admin/posts', post.id, 'edit']"
+                      >
+                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                        <span>{{ 'common.edit' | translate }}</span>
+                      </a>
+                    }
                     @if (blogSlug(post); as slug) {
                       <a
                         ngbDropdownItem
@@ -243,7 +284,19 @@
                         }}</span>
                       </a>
                     }
-                    <hr class="dropdown-divider" />
+                    @if (canArchive(post)) {
+                      <button
+                        type="button"
+                        ngbDropdownItem
+                        (click)="archive(post)"
+                      >
+                        <i class="bi bi-archive" aria-hidden="true"></i>
+                        <span>{{ 'admin.posts.archive' | translate }}</span>
+                      </button>
+                    }
+                    @if (canEdit(post) || blogSlug(post) || canArchive(post)) {
+                      <hr class="dropdown-divider" />
+                    }
                     <button
                       type="button"
                       class="text-danger"

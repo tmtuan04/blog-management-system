@@ -2,10 +2,13 @@ import {
   HttpTestingController,
   TestRequest,
 } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, lastValueFrom } from 'rxjs';
+import { AuthService } from '../../../core/auth/auth.service';
+import { AuthUser } from '../../../core/models/auth-user.model';
 import { registerAppLocales } from '../../../core/i18n/locale';
 import {
   apiFail,
@@ -26,6 +29,7 @@ const post = (id: number, overrides: Partial<AdminPostListItem> = {}) =>
     id,
     title: `Bài viết ${id}`,
     languageCode: 'vi',
+    author: { id: 1, fullName: 'Nguyễn Văn An' },
     category: { id: 5, name: 'Du lịch' },
     thumbnail: null,
     translations: [
@@ -473,5 +477,108 @@ describe('AdminPostsPageComponent', () => {
       expect(toast).not.toHaveBeenCalled();
       // afterEach: backend.verify() báo lỗi nếu có DELETE hay request tải lại
     });
+  });
+
+  describe('Super Admin', () => {
+    const user = signal<AuthUser | null>(null);
+
+    beforeEach(() => {
+      user.set({
+        id: 9,
+        fullName: 'Super Admin',
+        email: 'admin@blog.local',
+        avatar: null,
+        role: 'super_admin',
+      });
+      const auth = TestBed.inject(AuthService);
+      Object.assign(auth, { user, isSuperAdmin: signal(true) });
+    });
+
+    function flushAuthors(): void {
+      backend
+        .expectOne('/api/v1/admin/posts/authors')
+        .flush(apiOk([{ id: 1, fullName: 'Nguyễn Văn An' }]));
+      harness.detectChanges();
+    }
+
+    const rows = () => all('tbody:not(.placeholder-glow) tr');
+
+    it('bài của người khác: có tên tác giả, không có link sửa; bài của mình thì sửa được', async () => {
+      await open('/admin/posts', {
+        items: [
+          post(1),
+          post(2, { author: { id: 9, fullName: 'Super Admin' } }),
+        ],
+      });
+      flushAuthors();
+
+      expect(el('h1')?.textContent?.trim()).toBe('admin.posts.title_all');
+      expect(rows()[0].textContent).toContain('Nguyễn Văn An');
+      expect(rows()[0].querySelector('a[href$="/edit"]')).toBeNull();
+      expect(rows()[0].querySelector('.bi-archive')).not.toBeNull();
+      expect(rows()[1].querySelector('a[href$="/edit"]')).not.toBeNull();
+      expect(rows()[1].querySelector('.bi-archive')).toBeNull();
+    });
+
+    it('bài đã gỡ: không còn nút "Gỡ bài", vẫn xóa được', async () => {
+      await open('/admin/posts', {
+        items: [
+          post(1, {
+            translations: [{ code: 'vi', status: 'archived', slug: 'a' }],
+          }),
+        ],
+      });
+      flushAuthors();
+
+      expect(rows()[0].querySelector('.bi-archive')).toBeNull();
+      expect(rows()[0].querySelector('.dropdown-divider')).toBeNull();
+      expect(rows()[0].querySelector('button.text-danger')).not.toBeNull();
+    });
+
+    it('chọn tác giả: ghi authorId lên URL, tải lại cả số đếm', async () => {
+      await open('/admin/posts', { items: [post(1)] });
+      flushAuthors();
+
+      const select = el<HTMLSelectElement>('#postAuthor')!;
+      select.value = '1';
+      select.dispatchEvent(new Event('change'));
+      await settle();
+
+      expect(router.url).toBe('/admin/posts?authorId=1');
+      expectList('authorId=1').flush(apiOk([post(1)], meta(1, 1)));
+      expectCounts('authorId=1').flush(apiOk(counts));
+    });
+
+    it('gỡ bài: hỏi lại, gọi PATCH archive, toast, tải lại', async () => {
+      const toast = vi.spyOn(TestBed.inject(ToastService), 'success');
+      await open('/admin/posts', { items: [post(1)] });
+      flushAuthors();
+
+      rows()[0]
+        .querySelector('.bi-archive')!
+        .closest<HTMLButtonElement>('button')!
+        .click();
+      expect(confirmOpen).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'admin.posts.archive_title',
+          subject: 'Bài viết 1',
+        }),
+      );
+      const req = backend.expectOne('/api/v1/admin/posts/1/archive');
+      expect(req.request.method).toBe('PATCH');
+      req.flush(apiOk(null));
+      await settle();
+
+      expect(toast).toHaveBeenCalledWith('admin.posts.archive_success');
+      expectList().flush(apiOk([post(1)], meta(1, 1)));
+      expectCounts().flush(apiOk(counts));
+    });
+  });
+
+  it('Blog Owner: không có ô lọc tác giả, không gọi /authors', async () => {
+    await open('/admin/posts', { items: [post(1)] });
+
+    expect(el('#postAuthor')).toBeNull();
+    expect(el('.post-table__author')).toBeNull();
   });
 });

@@ -396,7 +396,7 @@ describe('Admin Posts (e2e)', () => {
       expect(list.body.meta.total).toBe(byCategory.body.data.published);
     });
 
-    it('GET /counts: Super Admin đếm bài của chính mình, 400 khi từ khóa quá dài hoặc có status, 403 với user', async () => {
+    it('GET /counts: Super Admin chưa có bài nào thì mọi số là 0, 400 khi từ khóa quá dài hoặc có status, 403 với user', async () => {
       const admin = await tokenFor(ctx.app, 'super_admin');
       const res = await request(server())
         .get(api('/counts'))
@@ -531,6 +531,180 @@ describe('Admin Posts (e2e)', () => {
 
       expect(await Post.findByPk(id)).toBeNull();
       expect(await PostTranslation.count({ where: { postId: id } })).toBe(0);
+    });
+  });
+
+  describe('Super Admin với bài của người khác', () => {
+    async function setup() {
+      const admin = await tokenFor(ctx.app, 'super_admin');
+      const owner = await tokenFor(ctx.app, 'blog_owner', {
+        fullName: 'Tac Gia',
+      });
+      const category = await createCategory();
+      const create = async (token: string, title: string, status: string) => {
+        const res = await request(server())
+          .post(api())
+          .set(bearer(token))
+          .send({
+            languageCode: 'vi',
+            categoryId: category.id,
+            translation: translationBody({ title, status }),
+          })
+          .expect(201);
+        return res.body.data.id as number;
+      };
+      const published = await create(owner.token, 'Bai da dang', 'published');
+      const draft = await create(owner.token, 'Bai con nhap', 'draft');
+      const mine = await create(admin.token, 'Nhap cua admin', 'draft');
+      // Bản dịch nháp của bài đã đăng: không lộ ra với Super Admin
+      await request(server())
+        .post(api(`/${published}/translations`))
+        .set(bearer(owner.token))
+        .send({
+          languageCode: 'en',
+          ...translationBody({ title: 'Secret draft' }),
+        })
+        .expect(201);
+      return { admin, owner, published, draft, mine };
+    }
+
+    const ids = (body: { data: { id: number }[] }) =>
+      body.data.map((row) => row.id).sort((a, b) => a - b);
+
+    it('danh sách, số đếm, tác giả: thấy bài mọi người, trừ bản nháp của người khác', async () => {
+      const { admin, owner, published, mine } = await setup();
+      const get = (path = '', query = {}) =>
+        request(server())
+          .get(api(path))
+          .query(query)
+          .set(bearer(admin.token))
+          .expect(200);
+
+      const list = await get();
+      expect(ids(list.body)).toEqual([published, mine]);
+      const row = (
+        list.body.data as {
+          id: number;
+          author: unknown;
+          translations: unknown;
+        }[]
+      ).find((item) => item.id === published);
+      expect(row).toMatchObject({
+        author: { id: owner.user.id, fullName: 'Tac Gia' },
+        translations: [{ code: 'vi', status: 'published' }],
+      });
+
+      const counts = await get('/counts');
+      expect(counts.body.data).toEqual({
+        all: 2,
+        draft: 1,
+        published: 1,
+        archived: 0,
+      });
+
+      // Không dò được bản nháp qua ô tìm, bộ lọc ngôn ngữ
+      expect((await get('', { q: 'Secret' })).body.meta.total).toBe(0);
+      expect((await get('', { language: 'en' })).body.meta.total).toBe(0);
+
+      const byAuthor = await get('', { authorId: owner.user.id });
+      expect(ids(byAuthor.body)).toEqual([published]);
+      const authors = await get('/authors');
+      expect(authors.body.data).toHaveLength(2);
+      expect(authors.body.data).toContainEqual({
+        id: owner.user.id,
+        fullName: 'Tac Gia',
+      });
+
+      await request(server())
+        .get(api())
+        .query({ authorId: 'abc' })
+        .set(bearer(admin.token))
+        .expect(400);
+      // Blog Owner lọc theo người khác: vẫn chỉ trong bài của mình
+      const asOwner = await request(server())
+        .get(api())
+        .query({ authorId: admin.user.id })
+        .set(bearer(owner.token))
+        .expect(200);
+      expect(asOwner.body.meta.total).toBe(0);
+    });
+
+    it('gỡ bài: bản đang đăng thành archived, bản nháp giữ nguyên, blog trả 404', async () => {
+      const { admin, owner, published, draft } = await setup();
+      const slug = (await PostTranslation.findOne({
+        where: { postId: published, status: 'published' },
+      }))!.slug;
+      const view = (status: number) =>
+        request(server())
+          .get(`/api/v1/posts/${slug}`)
+          .set('Accept-Language', 'vi')
+          .expect(status);
+      await view(200);
+
+      await request(server())
+        .patch(api(`/${published}/archive`))
+        .set(bearer(owner.token))
+        .expect(403);
+      const res = await request(server())
+        .patch(api(`/${published}/archive`))
+        .set(bearer(admin.token))
+        .expect(200);
+      expect(res.body).toEqual({
+        success: true,
+        message: 'Đã gỡ bài viết.',
+        data: null,
+      });
+
+      const rows = await PostTranslation.findAll({
+        where: { postId: published },
+      });
+      expect(rows.map((row) => row.status).sort()).toEqual([
+        'archived',
+        'draft',
+      ]);
+      await view(404);
+
+      await request(server())
+        .patch(api(`/${draft}/archive`))
+        .set(bearer(admin.token))
+        .expect(403);
+      await request(server())
+        .patch(api('/999999/archive'))
+        .set(bearer(admin.token))
+        .expect(404);
+      await request(server())
+        .patch(api(`/${published}/archive`))
+        .expect(401);
+    });
+
+    it('xóa được bài đã đăng, không xóa bài nháp, không xem chi tiết hay sửa', async () => {
+      const { admin, owner, published, draft } = await setup();
+      const auth = bearer(admin.token);
+
+      await request(server())
+        .get(api(`/${published}`))
+        .set(auth)
+        .expect(403);
+      await request(server())
+        .patch(api(`/${published}/translations/vi`))
+        .set(auth)
+        .send({ title: 'Admin sua tieu de' })
+        .expect(403);
+      await request(server())
+        .delete(api(`/${draft}`))
+        .set(auth)
+        .expect(403);
+      await request(server())
+        .delete(api(`/${published}`))
+        .set(auth)
+        .expect(200);
+      expect(await Post.findByPk(published)).toBeNull();
+      expect(await Post.findByPk(draft)).not.toBeNull();
+
+      await request(server())
+        .get(api('/authors'))
+        .set(bearer(owner.token))
+        .expect(403);
     });
   });
 

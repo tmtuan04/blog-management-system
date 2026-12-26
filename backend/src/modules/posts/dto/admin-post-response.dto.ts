@@ -10,6 +10,12 @@ export class AdminPostCategoryDto {
   name!: string;
 }
 
+/** Tác giả của bài; cũng là một mục của GET /admin/posts/authors */
+export class AdminPostAuthorDto {
+  id!: number;
+  fullName!: string;
+}
+
 /** Badge ngôn ngữ + trạng thái trên dòng danh sách */
 export class AdminPostTranslationStatusDto {
   code!: string;
@@ -24,10 +30,11 @@ export class AdminPostTranslationStatusDto {
 /** Một dòng của GET /admin/posts */
 export class AdminPostListItemDto {
   id!: number;
-  /** Tiêu đề bản gốc */
+  /** Tiêu đề bản gốc. Bản gốc là nháp của người khác thì lấy bản dịch đầu tiên được thấy */
   title!: string;
   /** Mã ngôn ngữ gốc */
   languageCode!: string;
+  author!: AdminPostAuthorDto;
   category!: AdminPostCategoryDto;
   /** Đường dẫn trong uploads/, null nếu không có ảnh */
   thumbnail!: string | null;

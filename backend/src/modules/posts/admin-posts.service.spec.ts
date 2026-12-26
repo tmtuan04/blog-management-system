@@ -4,6 +4,7 @@ import { Op } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { AppException } from '../../common/errors';
 import { CachePrefix } from '../../common/utils/redis-keys';
+import type { AuthUser } from '../../common/types/request-context';
 import { CacheService } from '../../infra/redis/cache.service';
 import { UploadService } from '../../infra/upload/upload.service';
 import { Category } from '../categories/models/category.model';
@@ -16,6 +17,8 @@ import { Post } from './models/post.model';
 
 describe('AdminPostsService', () => {
   let service: AdminPostsService;
+  const owner: AuthUser = { id: 1, role: 'blog_owner', jti: 'a' };
+  const admin: AuthUser = { id: 9, role: 'super_admin', jti: 'b' };
 
   const postModel = {
     findAndCountAll: jest.fn(),
@@ -27,6 +30,7 @@ describe('AdminPostsService', () => {
     create: jest.fn(),
     findAll: jest.fn(),
     findOne: jest.fn(),
+    update: jest.fn(),
   };
   const languageModel = { findOne: jest.fn() };
   const categoryModel = { findByPk: jest.fn() };
@@ -82,6 +86,7 @@ describe('AdminPostsService', () => {
       createdAt: now,
       updatedAt: now,
       language: { id: 1, code: 'vi' },
+      author: { id: 1, fullName: 'Nguyễn Văn An' },
       translations: [en, vi],
       category: {
         translations: [
@@ -171,7 +176,7 @@ describe('AdminPostsService', () => {
     it('trả trang rỗng khi không có bài', async () => {
       postModel.findAndCountAll.mockResolvedValue({ rows: [], count: 0 });
 
-      const result = await service.list(1, { page: 1, limit: 10 });
+      const result = await service.list(owner, { page: 1, limit: 10 });
 
       expect(postModel.findAll).not.toHaveBeenCalled();
       expect(result.items).toEqual([]);
@@ -210,7 +215,7 @@ describe('AdminPostsService', () => {
       });
       postModel.findAll.mockResolvedValue([second, first]);
 
-      const result = await service.list(1, {
+      const result = await service.list(owner, {
         page: 1,
         limit: 10,
         categoryId: 5,
@@ -227,6 +232,7 @@ describe('AdminPostsService', () => {
         id: 2,
         title: 'Bai viet tieng Viet',
         languageCode: 'vi',
+        author: { id: 1, fullName: 'Nguyễn Văn An' },
         category: { id: 5, name: 'Du lịch' },
         translations: [
           { code: 'vi', status: 'published', slug: 'bai-viet-tieng-viet' },
@@ -236,13 +242,40 @@ describe('AdminPostsService', () => {
       expect(result.items[0].updatedAt).toEqual(later);
       expect(result.meta.total).toBe(2);
     });
+
+    it('Super Admin: ẩn bản nháp của người khác, bản gốc là nháp thì lấy tiêu đề bản dịch', async () => {
+      const [en, vi] = ownedPost().translations;
+      const post = ownedPost({
+        translations: [
+          { ...vi, status: 'draft', updatedAt: later },
+          { ...en, status: 'published', updatedAt: now },
+        ],
+      });
+      postModel.findAndCountAll.mockResolvedValue({
+        rows: [{ id: 10 }],
+        count: 1,
+      });
+      postModel.findAll.mockResolvedValue([post]);
+
+      const query = { page: 1, limit: 10 };
+      const forAdmin = await service.list(admin, query);
+      expect(forAdmin.items[0].title).toBe('English post');
+      expect(forAdmin.items[0].translations).toEqual([
+        { code: 'en', status: 'published', slug: 'english-post' },
+      ]);
+      expect(forAdmin.items[0].updatedAt).toEqual(now);
+
+      // Chính tác giả vẫn thấy đủ
+      const forOwner = await service.list(owner, query);
+      expect(forOwner.items[0].translations).toHaveLength(2);
+    });
   });
 
   describe('counts', () => {
     it('trả 0 cho mọi trạng thái khi không có bài', async () => {
       postModel.findAll.mockResolvedValue([]);
 
-      const result = await service.counts(1, {});
+      const result = await service.counts(owner, {});
 
       expect(result).toEqual({ all: 0, draft: 0, published: 0, archived: 0 });
     });
@@ -254,7 +287,7 @@ describe('AdminPostsService', () => {
         { status: 'published', total: 8 },
       ]);
 
-      const result = await service.counts(1, {});
+      const result = await service.counts(owner, {});
 
       expect(result).toEqual({ all: 11, draft: 3, published: 8, archived: 0 });
     });
@@ -262,7 +295,7 @@ describe('AdminPostsService', () => {
     it('dùng bộ lọc của danh sách: bài của mình, danh mục, ngôn ngữ, từ khóa', async () => {
       postModel.findAll.mockResolvedValue([]);
 
-      await service.counts(1, { categoryId: 5, language: 'en', q: '100%' });
+      await service.counts(owner, { categoryId: 5, language: 'en', q: '100%' });
 
       const options = postModel.findAll.mock.calls[0][0] as {
         where: Record<symbol, unknown[]>;
@@ -277,6 +310,83 @@ describe('AdminPostsService', () => {
       expect(options.group).toEqual(['status']);
       expect(sequelize.escape).toHaveBeenCalledWith('en');
       expect(sequelize.escape).toHaveBeenCalledWith('%100\\%%');
+    });
+  });
+
+  describe('quyền của Super Admin', () => {
+    it('bộ lọc: không giới hạn theo mình, có điều kiện ẩn nháp, lọc theo tác giả', async () => {
+      postModel.findAll.mockResolvedValue([]);
+
+      await service.counts(admin, { authorId: 2 });
+
+      const options = postModel.findAll.mock.calls[0][0] as {
+        where: Record<symbol, unknown[]>;
+      };
+      const conditions = options.where[Op.and];
+      expect(conditions).toHaveLength(2);
+      expect(conditions).toContainEqual({ userId: 2 });
+      expect(conditions).not.toContainEqual({ userId: 9 });
+      expect(JSON.stringify(conditions)).toContain("pt.status <> 'draft'");
+    });
+
+    it('authors: map id và tên tác giả', async () => {
+      postModel.findAll.mockResolvedValue([ownedPost()]);
+      expect(await service.authors(admin)).toEqual([
+        { id: 1, fullName: 'Nguyễn Văn An' },
+      ]);
+    });
+
+    it('archive: chỉ đổi bản đang đăng, xóa cache', async () => {
+      postModel.findByPk.mockResolvedValue(ownedPost());
+      translationModel.findOne.mockResolvedValue({ id: 20 });
+
+      await service.archive(admin, 10);
+
+      expect(translationModel.update).toHaveBeenCalledWith(
+        { status: 'archived' },
+        { where: { postId: 10, status: 'published' } },
+      );
+      expect(cache.invalidate).toHaveBeenCalledWith(CachePrefix.posts);
+      expect(cache.invalidate).toHaveBeenCalledWith(CachePrefix.categories);
+    });
+
+    it('xóa được bài của người khác đã có bản không phải nháp', async () => {
+      const post = ownedPost();
+      postModel.findByPk.mockResolvedValue(post);
+      translationModel.findOne.mockResolvedValue({ id: 20 });
+
+      await service.remove(admin, 10);
+
+      expect(post.destroy).toHaveBeenCalled();
+    });
+
+    it('403 khi gỡ, xóa bài của người khác chỉ có bản nháp; 404 khi không có bài', async () => {
+      const post = ownedPost();
+      postModel.findByPk.mockResolvedValue(post);
+      translationModel.findOne.mockResolvedValue(null);
+
+      for (const call of [
+        () => service.archive(admin, 10),
+        () => service.remove(admin, 10),
+      ]) {
+        expect((await errorOf(call())).getStatus()).toBe(403);
+      }
+      expect(post.destroy).not.toHaveBeenCalled();
+      expect(translationModel.update).not.toHaveBeenCalled();
+
+      postModel.findByPk.mockResolvedValue(null);
+      expect((await errorOf(service.archive(admin, 99))).getStatus()).toBe(404);
+    });
+
+    it('vẫn 403 khi xem chi tiết, sửa bài của người khác', async () => {
+      postModel.findByPk.mockResolvedValue(ownedPost());
+      for (const call of [
+        () => service.findOne(admin.id, 10),
+        () => service.update(admin.id, 10, { categoryId: 5 }),
+        () => service.updateTranslation(admin.id, 10, 'vi', { title: 'Khac' }),
+      ]) {
+        expect((await errorOf(call())).getStatus()).toBe(403);
+      }
     });
   });
 
@@ -637,7 +747,7 @@ describe('AdminPostsService', () => {
       const post = ownedPost();
       postModel.findByPk.mockResolvedValue(post);
 
-      await service.remove(1, 10);
+      await service.remove(owner, 10);
 
       expect(post.destroy).toHaveBeenCalled();
       expect(upload.remove).toHaveBeenCalledWith(post.thumbnail);
@@ -647,7 +757,7 @@ describe('AdminPostsService', () => {
 
     it('403 khi xóa bài của người khác', async () => {
       postModel.findByPk.mockResolvedValue(ownedPost({ userId: 99 }));
-      const error = await errorOf(service.remove(1, 10));
+      const error = await errorOf(service.remove(owner, 10));
       expect(error.getStatus()).toBe(403);
       expect(upload.remove).not.toHaveBeenCalled();
     });

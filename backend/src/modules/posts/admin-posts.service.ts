@@ -11,16 +11,19 @@ import { Paginated, paginate, toOffset } from '../../common/utils/paginate';
 import { CachePrefix } from '../../common/utils/redis-keys';
 import { generateUniqueSlug } from '../../common/utils/slug';
 import { escapeLike } from '../../common/utils/sql';
+import type { AuthUser } from '../../common/types/request-context';
 import { CacheService } from '../../infra/redis/cache.service';
 import { UploadService } from '../../infra/upload/upload.service';
 import { CategoryTranslation } from '../categories/models/category-translation.model';
 import { Category } from '../categories/models/category.model';
 import { Language } from '../languages/models/language.model';
+import { User } from '../users/models/user.model';
 import {
   AdminPostCountsQueryDto,
   AdminPostQueryDto,
 } from './dto/admin-post-query.dto';
 import {
+  AdminPostAuthorDto,
   AdminPostCategoryDto,
   AdminPostCountsDto,
   AdminPostDetailDto,
@@ -60,6 +63,7 @@ interface PreparedTranslation {
 function postInclude(withContent: boolean): Includeable[] {
   return [
     { model: Language, attributes: ['id', 'code'] },
+    { model: User, attributes: ['id', 'fullName'] },
     {
       model: PostTranslation,
       attributes: withContent ? undefined : { exclude: ['content'] },
@@ -80,8 +84,9 @@ function postInclude(withContent: boolean): Includeable[] {
 }
 
 /**
- * UC13 - Quản lý bài viết (phase 3 doc mục 4.5). Mọi thao tác chỉ làm việc với
- * bài của người đang đăng nhập, kể cả Super Admin.
+ * UC13 - Quản lý bài viết (phase 3 doc mục 4.5). Blog Owner chỉ làm việc với bài
+ * của mình. Super Admin còn xem danh sách, gỡ và xóa được bài của người khác,
+ * trừ bài mà mọi bản dịch đều là nháp; không xem chi tiết, không sửa nội dung.
  */
 @Injectable()
 export class AdminPostsService {
@@ -98,10 +103,10 @@ export class AdminPostsService {
 
   /** GET /admin/posts */
   async list(
-    userId: number,
+    viewer: AuthUser,
     query: AdminPostQueryDto,
   ): Promise<Paginated<AdminPostListItemDto>> {
-    const conditions = this.filterConditions(userId, query);
+    const conditions = this.filterConditions(viewer, query);
     if (query.status) {
       conditions.push(
         this.translationExists(
@@ -117,7 +122,7 @@ export class AdminPostsService {
         // updatedAt lớn nhất giữa bài và các bản dịch, khớp với cột "Cập nhật"
         [
           Sequelize.literal(
-            'GREATEST(`Post`.`updated_at`, COALESCE((SELECT MAX(pt.updated_at) FROM post_translations pt WHERE pt.post_id = `Post`.`id`), `Post`.`updated_at`))',
+            `GREATEST(\`Post\`.\`updated_at\`, COALESCE((SELECT MAX(pt.updated_at) FROM post_translations pt WHERE pt.post_id = \`Post\`.\`id\` AND ${this.visibleTranslation(viewer)}), \`Post\`.\`updated_at\`))`,
           ),
           'DESC',
         ],
@@ -137,7 +142,7 @@ export class AdminPostsService {
     const items = ids
       .map((id) => byId.get(id))
       .filter((post): post is Post => post !== undefined)
-      .map((post) => this.toListItem(post));
+      .map((post) => this.toListItem(post, viewer));
 
     return paginate(items, count, query);
   }
@@ -148,7 +153,7 @@ export class AdminPostsService {
    * để tab đang chọn khớp với `meta.total` của danh sách.
    */
   async counts(
-    userId: number,
+    viewer: AuthUser,
     query: AdminPostCountsQueryDto,
   ): Promise<AdminPostCountsDto> {
     const rows = (await this.postModel.findAll({
@@ -156,7 +161,7 @@ export class AdminPostsService {
         [Sequelize.literal(ORIGINAL_STATUS), 'status'],
         [Sequelize.fn('COUNT', Sequelize.col('Post.id')), 'total'],
       ],
-      where: { [Op.and]: this.filterConditions(userId, query) },
+      where: { [Op.and]: this.filterConditions(viewer, query) },
       group: ['status'],
       raw: true,
     })) as unknown as { status: PostStatus | null; total: number | string }[];
@@ -173,6 +178,24 @@ export class AdminPostsService {
       if (row.status) counts[row.status] += total;
     }
     return counts;
+  }
+
+  /**
+   * GET /admin/posts/authors: tác giả của các bài Super Admin thấy trong danh
+   * sách, cho ô lọc tác giả.
+   */
+  async authors(viewer: AuthUser): Promise<AdminPostAuthorDto[]> {
+    const rows = await this.postModel.findAll({
+      attributes: ['userId'],
+      where: { [Op.and]: this.filterConditions(viewer, {}) },
+      include: [{ model: User, attributes: ['id', 'fullName'] }],
+      group: ['Post.user_id', 'author.id', 'author.full_name'],
+      order: [
+        [Sequelize.col('author.full_name'), 'ASC'],
+        ['userId', 'ASC'],
+      ],
+    });
+    return rows.map((row) => this.toAuthor(row));
   }
 
   /**
@@ -257,9 +280,23 @@ export class AdminPostsService {
     return this.findOne(userId, id);
   }
 
+  /**
+   * PATCH /admin/posts/:id/archive: Super Admin gỡ bài khỏi blog. Mọi bản dịch
+   * đang `published` chuyển sang `archived`, bản nháp giữ nguyên. Gọi lại khi
+   * không còn bản nào đang đăng thì không đổi gì.
+   */
+  async archive(viewer: AuthUser, id: number): Promise<void> {
+    const post = await this.findManageablePost(viewer, id);
+    await this.translationModel.update(
+      { status: 'archived' },
+      { where: { postId: post.id, status: 'published' } },
+    );
+    await this.invalidateCache();
+  }
+
   /** DELETE /admin/posts/:id: bản dịch và bình luận xóa theo FK CASCADE */
-  async remove(userId: number, id: number): Promise<void> {
-    const post = await this.findOwnedPost(userId, id);
+  async remove(viewer: AuthUser, id: number): Promise<void> {
+    const post = await this.findManageablePost(viewer, id);
     await post.destroy();
     await this.upload.remove(post.thumbnail);
     await this.invalidateCache();
@@ -373,6 +410,35 @@ export class AdminPostsService {
     return post;
   }
 
+  /**
+   * Bài gỡ, xóa được: bài của mình, hoặc với Super Admin là bài của người khác
+   * đã có bản dịch không phải nháp (đúng những bài thấy trong danh sách).
+   */
+  private async findManageablePost(
+    viewer: AuthUser,
+    id: number,
+  ): Promise<Post> {
+    if (viewer.role !== 'super_admin') {
+      return this.findOwnedPost(viewer.id, id);
+    }
+    const post = await this.postModel.findByPk(id);
+    if (!post) {
+      throw AppException.notFound('Không tìm thấy bài viết');
+    }
+    if (post.userId !== viewer.id) {
+      const visible = await this.translationModel.findOne({
+        where: { postId: post.id, status: { [Op.ne]: 'draft' } },
+        attributes: ['id'],
+      });
+      if (!visible) {
+        throw AppException.forbidden(
+          'Bài viết của người khác đang là bản nháp nên không quản lý được',
+        );
+      }
+    }
+    return post;
+  }
+
   /** Bản dịch của bài theo mã ngôn ngữ. Không có → 404 */
   private async findTranslation(
     postId: number,
@@ -472,34 +538,52 @@ export class AdminPostsService {
   }
 
   /**
-   * Điều kiện lọc dùng chung cho `list()` và `counts()`: bài của người dùng,
-   * danh mục, ngôn ngữ có bản dịch, từ khóa trong tiêu đề. Lọc theo bản dịch
+   * Điều kiện lọc dùng chung cho `list()` và `counts()`: bài được
+   * thấy, tác giả, danh mục, ngôn ngữ có bản dịch, từ khóa trong tiêu đề. Lọc theo bản dịch
    * bằng EXISTS: include + where sẽ làm sai số đếm và chỉ trả về một phần bản
    * dịch của mỗi bài.
    */
   private filterConditions(
-    userId: number,
+    viewer: AuthUser,
     query: AdminPostCountsQueryDto,
   ): WhereOptions[] {
-    const conditions: WhereOptions[] = [{ userId }];
+    const visible = this.visibleTranslation(viewer);
+    const conditions: WhereOptions[] = [
+      viewer.role === 'super_admin'
+        ? this.translationExists(visible)
+        : { userId: viewer.id },
+    ];
+    if (query.authorId) {
+      conditions.push({ userId: query.authorId });
+    }
     if (query.categoryId) {
       conditions.push({ categoryId: query.categoryId });
     }
     if (query.language) {
       conditions.push(
         this.translationExists(
-          `pt.language_id = (SELECT l.id FROM languages l WHERE l.code = ${this.sequelize.escape(query.language)})`,
+          `pt.language_id = (SELECT l.id FROM languages l WHERE l.code = ${this.sequelize.escape(query.language)}) AND ${visible}`,
         ),
       );
     }
     if (query.q) {
       conditions.push(
         this.translationExists(
-          `pt.title LIKE ${this.sequelize.escape(`%${escapeLike(query.q)}%`)}`,
+          `pt.title LIKE ${this.sequelize.escape(`%${escapeLike(query.q)}%`)} AND ${visible}`,
         ),
       );
     }
     return conditions;
+  }
+
+  /**
+   * Điều kiện SQL cho bản dịch `pt` mà người xem được thấy. Bản nháp của người
+   * khác bị ẩn với Super Admin; Blog Owner chỉ có bài của mình nên thấy hết.
+   */
+  private visibleTranslation(viewer: AuthUser): string {
+    return viewer.role === 'super_admin'
+      ? `(\`Post\`.\`user_id\` = ${this.sequelize.escape(viewer.id)} OR pt.status <> 'draft')`
+      : 'TRUE';
   }
 
   private translationExists(condition: string) {
@@ -528,8 +612,16 @@ export class AdminPostsService {
     return { id: post.categoryId, name };
   }
 
-  private toListItem(post: Post): AdminPostListItemDto {
-    const translations = this.sortTranslations(post);
+  private toAuthor(post: Post): AdminPostAuthorDto {
+    return { id: post.userId, fullName: post.author?.fullName ?? '' };
+  }
+
+  private toListItem(post: Post, viewer: AuthUser): AdminPostListItemDto {
+    // Bản nháp của người khác không trả về, khớp với visibleTranslation()
+    const translations = this.sortTranslations(post).filter(
+      (translation) =>
+        post.userId === viewer.id || translation.status !== 'draft',
+    );
     const updatedAt = Math.max(
       post.updatedAt.getTime(),
       ...translations.map((translation) => translation.updatedAt.getTime()),
@@ -538,6 +630,7 @@ export class AdminPostsService {
       id: post.id,
       title: translations[0]?.title ?? '',
       languageCode: post.language?.code ?? '',
+      author: this.toAuthor(post),
       category: this.toCategory(post),
       thumbnail: post.thumbnail,
       translations: translations.map((translation) => ({
