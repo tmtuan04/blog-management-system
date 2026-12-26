@@ -12,6 +12,7 @@ const post: AdminPostListItem = {
   id: 10,
   title: 'Bài viết tiếng Việt',
   languageCode: 'vi',
+  author: { id: 1, fullName: 'Nguyễn Văn An' },
   category: { id: 5, name: 'Du lịch' },
   thumbnail: null,
   translations: [
@@ -64,7 +65,7 @@ describe('AdminPostsService', () => {
     req.flush(apiOk([], { page: 1, limit: 10, total: 0, totalPages: 0 }));
   });
 
-  it('counts: chỉ gửi language, categoryId, q, bỏ status và page dù được truyền vào', () => {
+  it('counts: chỉ gửi language, categoryId, authorId, q, bỏ status và page dù được truyền vào', () => {
     const counts: PostStatusCounts = {
       all: 4,
       draft: 1,
@@ -77,6 +78,7 @@ describe('AdminPostsService', () => {
       status: 'draft' as const,
       page: 3,
       language: 'en',
+      authorId: 3,
       q: 'abc',
     };
     service.counts(query).subscribe((r) => (result = r));
@@ -85,7 +87,7 @@ describe('AdminPostsService', () => {
       (r) => r.url === '/api/v1/admin/posts/counts',
     );
     expect(req.request.method).toBe('GET');
-    expect(req.request.params.toString()).toBe('language=en&q=abc');
+    expect(req.request.params.toString()).toBe('language=en&authorId=3&q=abc');
     req.flush(apiOk(counts));
 
     expect(result).toEqual(counts);
@@ -102,6 +104,29 @@ describe('AdminPostsService', () => {
     );
 
     expect(result).toEqual([{ id: 7, name: 'Du lịch' }]);
+  });
+
+  it('authors: GET /api/v1/admin/posts/authors', () => {
+    const authors = [{ id: 1, fullName: 'Nguyễn Văn An' }];
+    let result: unknown;
+    service.authors().subscribe((r) => (result = r));
+
+    const req = backend.expectOne('/api/v1/admin/posts/authors');
+    expect(req.request.method).toBe('GET');
+    req.flush(apiOk(authors));
+
+    expect(result).toEqual(authors);
+  });
+
+  it('archive: PATCH /api/v1/admin/posts/:id/archive', () => {
+    let done = false;
+    service.archive(10).subscribe(() => (done = true));
+
+    const req = backend.expectOne('/api/v1/admin/posts/10/archive');
+    expect(req.request.method).toBe('PATCH');
+    req.flush(apiOk(null));
+
+    expect(done).toBe(true);
   });
 
   it('remove: DELETE /api/v1/admin/posts/:id', () => {

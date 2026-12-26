@@ -35,7 +35,7 @@ Bảng đầy đủ ở `docs/phase-3-backend.md` mục 3.5.
 
 - Mặc định mọi route cần đăng nhập. Route public phải có `@Public()`; public nhưng cần biết ai đang xem thì `@Public({ optionalAuth: true })`.
 - `@Roles('blog_owner')` thì Super Admin tự qua. Quyền "admin" trong tài liệu là `@Roles('super_admin')`.
-- Blog Owner chỉ thao tác trên bài của chính mình: kiểm tra chủ bài trong service, không chỉ dựa vào role.
+- Blog Owner chỉ thao tác trên bài của chính mình: kiểm tra chủ bài trong service, không chỉ dựa vào role. Super Admin xem danh sách, gỡ, xóa được bài của người khác (trừ bản nháp), không sửa nội dung.
 
 ## DTO và đặt tên
 

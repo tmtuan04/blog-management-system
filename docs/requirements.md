@@ -231,7 +231,7 @@ Mức độ ưu tiên theo MoSCoW: **Must** (bắt buộc), **Should** (nên có
 | UC10 | Đổi giao diện sáng/tối (Change theme) | Guest, Authenticated User | Should | C | Mở rộng |
 | UC11 | Xem trang tĩnh (Giới thiệu, Liên hệ, Chính sách bảo mật) | Guest, Authenticated User | Must | B | |
 | UC12 | Quản lý hồ sơ cá nhân | Authenticated User | Should | B | Bổ sung, đề bài không ghi |
-| UC13 | Quản lý bài viết (Manage posts) | Blog Owner | Must | A | Thêm, sửa, xóa, xem danh sách, thêm/sửa/xóa bản dịch theo ngôn ngữ |
+| UC13 | Quản lý bài viết (Manage posts) | Blog Owner | Must | A | Thêm, sửa, xóa, xem danh sách, thêm/sửa/xóa bản dịch theo ngôn ngữ. Super Admin xem, gỡ, xóa được bài của người khác |
 | UC14 | Quản lý người dùng (Manage users) | Super Admin | Must | B | |
 | UC15 | Quản lý danh mục (Manage categories) | Super Admin | Must | B | |
 | UC16 | Quản lý ngôn ngữ (Manage languages) | Super Admin | Must | B | |
@@ -384,7 +384,7 @@ Mỗi bài viết gồm phần dùng chung cho mọi ngôn ngữ và các bản 
 | Nội dung | Có | Rich text (HTML), backend lọc bỏ thẻ và thuộc tính nguy hiểm để chống XSS |
 | Trạng thái | Có | `draft`, `published` hoặc `archived`, riêng cho từng bản dịch |
 
-- **Danh sách**: chỉ hiện bài của chính mình, mỗi dòng là một bài: tiêu đề (theo bản gốc), ngôn ngữ gốc, danh mục, các ngôn ngữ đã có bản dịch kèm trạng thái của từng bản, ngày cập nhật. Lọc theo trạng thái của bản gốc, theo ngôn ngữ (bài có bản dịch ở ngôn ngữ đó), theo danh mục; tìm theo tiêu đề ở mọi bản dịch; có phân trang.
+- **Danh sách**: Blog Owner chỉ thấy bài của chính mình, Super Admin thấy bài của mọi người (xem "Super Admin với bài của người khác"). Mỗi dòng là một bài: tiêu đề (theo bản gốc), ngôn ngữ gốc, danh mục, các ngôn ngữ đã có bản dịch kèm trạng thái của từng bản, ngày cập nhật. Lọc theo trạng thái của bản gốc, theo ngôn ngữ (bài có bản dịch ở ngôn ngữ đó), theo danh mục; tìm theo tiêu đề ở mọi bản dịch; có phân trang.
 - **Thêm bài**: nhập phần dùng chung và bản gốc. Bản gốc là bản dịch ở ngôn ngữ gốc.
 - **Sửa bài**: màn hình gồm phần dùng chung ở trên và các tab ngôn ngữ ở dưới, mỗi ngôn ngữ đang hoạt động là một tab. Tab ngôn ngữ gốc luôn có dữ liệu. Tab ngôn ngữ chưa có bản dịch hiện nút "Thêm bản dịch"; khi thêm, form điền sẵn nội dung của bản gốc để tác giả dịch lại.
 - **Bản dịch**:
@@ -395,8 +395,12 @@ Mỗi bài viết gồm phần dùng chung cho mọi ngôn ngữ và các bản 
   - Sửa bản gốc không làm thay đổi các bản dịch khác.
 - **Slug**: mỗi bản dịch có slug riêng, tự sinh từ tiêu đề của bản dịch đó (bỏ dấu tiếng Việt) và là duy nhất trong cùng một ngôn ngữ. Nếu trùng thì thêm hậu tố `-2`, `-3`...
 - **Ngày đăng** (`published_at`): ghi lại vào lần đầu tiên bản dịch chuyển sang `published`, riêng cho từng bản dịch.
-- **Quyền**: chỉ sửa được bài và bản dịch của mình. Vào trang sửa bài của người khác thì trả lỗi 403.
-- **Xóa bài**: chỉ xóa được bài của mình, phải xác nhận trước khi xóa. Xóa bài thì xóa luôn mọi bản dịch, bình luận và ảnh thumbnail.
+- **Quyền**: chỉ sửa được bài và bản dịch của mình, kể cả Super Admin. Vào trang sửa bài của người khác thì trả lỗi 403.
+- **Xóa bài**: Blog Owner chỉ xóa được bài của mình, Super Admin xóa được cả bài của người khác. Phải xác nhận trước khi xóa. Xóa bài thì xóa luôn mọi bản dịch, bình luận và ảnh thumbnail.
+- **Super Admin với bài của người khác** (để kiểm duyệt):
+  - Danh sách có tên tác giả và ô lọc theo tác giả.
+  - Không thấy bản nháp của người khác: bài chỉ có bản nháp thì không hiện, không gỡ, không xóa được (403); bài có cả bản đã đăng và bản nháp thì chỉ hiện bản đã đăng, đã lưu trữ.
+  - Gỡ bài (phải xác nhận): mọi bản dịch đang `published` chuyển sang `archived`, bản nháp giữ nguyên. Tác giả vẫn quản lý bài như bình thường, kể cả đăng lại.
 
 ### 4.4. Super Admin
 
@@ -496,6 +500,7 @@ Trang tĩnh là trang chỉ gồm chữ và hình, nội dung ít thay đổi v�
 | Xóa mọi bình luận | | | | X |
 | Hồ sơ cá nhân, đăng xuất | | X | X | X |
 | Quản lý bài viết của mình | | | X | X |
+| Xem, gỡ, xóa bài viết của người khác (trừ bản nháp) | | | | X |
 | Quản lý người dùng, danh mục, ngôn ngữ, trang tĩnh | | | | X |
 
 Super Admin cũng có quyền viết bài, vì Super Admin kế thừa mọi quyền của Blog Owner.

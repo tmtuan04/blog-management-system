@@ -29,6 +29,7 @@ export function queryFromParams(params: ParamMap): AdminPostQuery {
       : undefined,
     language: language || undefined,
     categoryId: positiveInt(params.get('categoryId')),
+    authorId: positiveInt(params.get('authorId')),
     q: q || undefined,
     page: positiveInt(params.get('page')),
   };
